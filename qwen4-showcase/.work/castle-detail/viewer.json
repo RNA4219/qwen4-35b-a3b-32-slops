@@ -1,0 +1,1 @@
+{"id": "castle-detail-viewer-checked", "model": "qwen4-showcase", "seconds": 135.9, "finish": "stop", "usage": {"completion_tokens": 3788, "prompt_tokens": 943, "total_tokens": 4731, "prompt_tokens_details": {"cached_tokens": 187}}}

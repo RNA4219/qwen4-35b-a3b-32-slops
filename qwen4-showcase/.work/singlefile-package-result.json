@@ -1,0 +1,1 @@
+{"id": "singlefile-package", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 57.0, "finish": "stop", "usage": {"prompt_tokens": 1973, "total_tokens": 4205, "completion_tokens": 2232, "completion_tokens_details": {"reasoning_tokens": 0}}}

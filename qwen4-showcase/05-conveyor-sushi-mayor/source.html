@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>潮止まりの回転寿司街</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;overflow:hidden;font-family:"Hiragino Kaku Gothic Pro","Yu Gothic",sans-serif;
+  width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;position:relative}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
+#start{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:all;background:#1a2a3a;color:#c8dce8;border:2px solid #4a6a7a;
+  padding:18px 36px;font-size:20px;cursor:pointer;z-index:20;font-family:inherit;
+  letter-spacing:2px;transition:background 0.3s}
+#start:hover,#start:focus{background:#2a3a4a;outline:2px solid #6a9ab8}
+#hud{position:absolute;top:8px;left:8px;color:#8ab4c8;font-size:13px;
+  text-shadow:1px 1px 2px #000;display:none;line-height:1.6}
+#prompt{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);
+  color:#e8d8a0;font-size:15px;text-shadow:1px 1px 3px #000;display:none;
+  background:rgba(0,0,0,0.6);padding:6px 16px;border-radius:4px;white-space:nowrap}
+#touch{position:absolute;bottom:10px;left:10px;pointer-events:all;display:none;z-index:15}
+#touch button{width:52px;height:52px;margin:2px;background:rgba(100,140,170,0.35);
+  border:1px solid rgba(150,190,220,0.5);color:#cde;font-size:18px;border-radius:6px;
+  cursor:pointer;-webkit-user-select:none;user-select:none}
+#touch button:active{background:rgba(100,140,170,0.6)}
+#touch-grid{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:2px}
+#interact-btn{position:absolute;bottom:20px;right:20px;pointer-events:all;display:none;z-index:15}
+#interact-btn button{width:56px;height:56px;background:rgba(200,180,100,0.4);
+  border:2px solid rgba(230,210,120,0.6);color:#fea;font-size:16px;border-radius:50%;
+  cursor:pointer;font-family:inherit}
+#interact-btn button:active{background:rgba(200,180,100,0.7)}
+#msgbox{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  color:#f0e8d0;font-size:14px;text-shadow:1px 1px 3px #000;display:none;
+  background:rgba(10,15,25,0.85);padding:16px 24px;border:1px solid #4a6a7a;
+  max-width:320px;line-height:1.7;z-index:18;pointer-events:none}
+#restart{position:absolute;top:50%;left:50%;transform:translate(-50%,40px);
+  pointer-events:all;background:#1a2a3a;color:#c8dce8;border:2px solid #4a6a7a;
+  padding:12px 28px;font-size:16px;cursor:pointer;display:none;z-index:20;font-family:inherit}
+</style>
+</head>
+<body>
+<div id="ui">
+  <button id="start" aria-label="ゲームを開始する">潮止まりの回転寿司街</button>
+  <div id="hud" aria-live="polite">印: 0/3</div>
+  <div id="prompt"></div>
+  <div id="touch" aria-label="移動操作">
+    <div id="touch-grid">
+      <div></div><button data-k="w" aria-label="前へ">▲</button><div></div>
+      <button data-k="a" aria-label="左へ">◀</button><button data-k="s" aria-label="後へ">▼</button><button data-k="d" aria-label="右へ">▶</button>
+    </div>
+  </div>
+  <div id="interact-btn"><button data-k="e" aria-label="調べる">調べる</button></div>
+  <div id="msgbox" role="status"></div>
+  <button id="restart" aria-label="最初からやり直す">最初から</button>
+</div>
+<script type="module">
+import*as THREE from'three';
+const W=400,H=300,SCALE=Math.min(window.innerWidth/W,window.innerHeight/H,3);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false});
+renderer.setSize(W,H);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.25;
+const cvs=renderer.domElement;
+cvs.style.width=(W*SCALE)+'px';cvs.style.height=(H*SCALE)+'px';
+document.body.insertBefore(cvs,document.getElementById('ui'));
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x2e4565);
+scene.fog=new THREE.FogExp2(0x2e4565,0.022);
+
+const cam=new THREE.PerspectiveCamera(55,W/H,0.3,80);
+
+// Lighting - dusk with warm shop lights
+const amb=new THREE.AmbientLight(0xffffff,1.45);scene.add(amb);
+const dir=new THREE.DirectionalLight(0xffe0b0,1.6);
+dir.position.set(-5,8,3);scene.add(dir);
+const hemi=new THREE.HemisphereLight(0x8899cc,0x445566,0.7);scene.add(hemi);
+
+// Textures
+function makeTex(r,g,b,w=64,h=64){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++){
+    const n=(Math.random()-0.5)*20;
+    x.fillStyle=`rgb(${r+n|0},${g+n|0},${b+n|0})`;x.fillRect(i,j,1,1);
+  }
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;
+  t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function makeStripeTex(r1,g1,b1,r2,g2,b2){
+  const c=document.createElement('canvas');c.width=64;c.height=64;
+  const x=c.getContext('2d');
+  for(let j=0;j<64;j++){
+    const s=j%8<4;
+    const base=s?[r1,g1,b1]:[r2,g2,b2];
+    for(let i=0;i<64;i++){
+      const n=(Math.random()-0.5)*15;
+      x.fillStyle=`rgb(${base[0]+n|0},${base[1]+n|0},${base[2]+n|0})`;x.fillRect(i,j,1,1);
+    }
+  }
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;
+  t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+
+const pavementTex=makeTex(80,82,88);pavementTex.wrapS=pavementTex.wrapT=THREE.RepeatWrapping;pavementTex.repeat.set(20,20);
+const wallTex=makeTex(90,85,75);
+const woodTex=makeTex(110,80,50);
+const roofTex=makeTex(60,65,75);
+const darkWoodTex=makeTex(60,45,30);
+const waterTex=makeTex(30,50,80,128,128);waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping;waterTex.repeat.set(8,8);
+
+// Ground - pavement
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({map:pavementTex}));
+ground.rotation.x=-Math.PI/2;ground.position.y=0;scene.add(ground);
+
+// Water area
+const water=new THREE.Mesh(new THREE.PlaneGeometry(30,40),new THREE.MeshLambertMaterial({map:waterTex}));
+water.rotation.x=-Math.PI/2;water.position.set(0,0.02,-22);scene.add(water);
+
+// Dock
+const dockMat=new THREE.MeshLambertMaterial({map:woodTex});
+const dock=new THREE.Mesh(new THREE.BoxGeometry(8,0.4,6),dockMat);
+dock.position.set(0,0.2,-12);scene.add(dock);
+// Dock posts
+for(let i=-3;i<=3;i+=2){
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,1.5,5),new THREE.MeshLambertMaterial({map:darkWoodTex}));
+  p.position.set(i,0.5,-15);scene.add(p);
+}
+
+// Ferry
+const ferryGroup=new THREE.Group();ferryGroup.position.set(0,0,-18);
+const hull=new THREE.Mesh(new THREE.BoxGeometry(5,1.5,8),new THREE.MeshLambertMaterial({color:0x3a4a5a}));
+hull.position.y=0.75;ferryGroup.add(hull);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.5,2.5,4),new THREE.MeshLambertMaterial({color:0x5a6a7a}));
+cabin.position.set(0,2.5,0);ferryGroup.add(cabin);
+const funnel=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,2,6),new THREE.MeshLambertMaterial({color:0x8a4a3a}));
+funnel.position.set(0,4.5,-0.5);ferryGroup.add(funnel);
+// Ferry windows (lit)
+for(let i=-1;i<=1;i++){
+  const fw=new THREE.Mesh(new THREE.PlaneGeometry(0.6,0.5),new THREE.MeshBasicMaterial({color:0xd4c890}));
+  fw.position.set(i*1.0,2.5,2.01);ferryGroup.add(fw);
+}
+scene.add(ferryGroup);
+
+// Buildings - left row of shops
+function makeShop(x,z,w,d,h,color,rot=0){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({map:wallTex,color}));
+  body.position.y=h/2;g.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.4,0.3,d+0.4),new THREE.MeshLambertMaterial({map:roofTex}));
+  roof.position.y=h+0.15;g.add(roof);
+  // Boarded windows
+  const bw=new THREE.Mesh(new THREE.PlaneGeometry(w*0.6,0.8),new THREE.MeshLambertMaterial({map:woodTex}));
+  bw.position.set(0,h*0.5,d/2+0.01);g.add(bw);
+  // Awning light
+  const lt=new THREE.PointLight(0xd4a050,0.8,6);lt.position.set(0,h-0.5,d/2+0.5);g.add(lt);
+  g.position.set(x,0,z);g.rotation.y=rot;
+  scene.add(g);return g;
+}
+
+makeShop(-7,0,5,4,4,0x8a7a6a);
+makeShop(-7,-6,4,4,3.5,0x7a8a7a);
+makeShop(-7,5,5,5,4.5,0x9a8a7a);
+makeShop(7,0,5,4,4,0x7a7a8a,Math.PI);
+makeShop(7,-6,4,4,3.5,0x8a8a7a,Math.PI);
+makeShop(7,5,5,5,4,0x6a7a8a,Math.PI);
+
+// Sushi restaurant - main landmark (center-north)
+const sushiGroup=new THREE.Group();sushiGroup.position.set(0,0,-8);
+const sushiBody=new THREE.Mesh(new THREE.BoxGeometry(8,5,5),new THREE.MeshLambertMaterial({map:wallTex,color:0x9a8a6a}));
+sushiBody.position.y=2.5;sushiGroup.add(sushiBody);
+const sushiRoof=new THREE.Mesh(new THREE.BoxGeometry(9,0.4,6),new THREE.MeshLambertMaterial({map:roofTex}));
+sushiRoof.position.y=5.2;sushiGroup.add(sushiRoof);
+// Revolving sushi sign (circular, iconic)
+const signBoard=new THREE.Mesh(new THREE.BoxGeometry(4,1.5,0.2),new THREE.MeshLambertMaterial({color:0xcc3333}));
+signBoard.position.set(0,5.8,2.6);sushiGroup.add(signBoard);
+// Sign text backing
+const signBack=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.1),new THREE.MeshBasicMaterial({color:0xf0e0c0}));
+signBack.position.set(0,5.8,2.72);sushiGroup.add(signBack);
+// Neon-style revolving indicator
+const revRing=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.08,6,12),new THREE.MeshBasicMaterial({color:0xff6644}));
+revRing.position.set(0,6.8,2.7);sushiGroup.add(revRing);
+// Warm interior glow through door
+const doorLight=new THREE.PointLight(0xe8a040,1.2,8);doorLight.position.set(0,2,3);sushiGroup.add(doorLight);
+const doorFrame=new THREE.Mesh(new THREE.PlaneGeometry(1.8,3),new THREE.MeshBasicMaterial({color:0x2a2015}));
+doorFrame.position.set(0,1.5,2.51);sushiGroup.add(doorFrame);
+// Boarded side windows
+const bsw1=new THREE.Mesh(new THREE.PlaneGeometry(2,1.2),new THREE.MeshLambertMaterial({map:woodTex}));
+bsw1.position.set(-2.5,2.5,2.51);sushiGroup.add(bsw1);
+const bsw2=new THREE.Mesh(new THREE.PlaneGeometry(2,1.2),new THREE.MeshLambertMaterial({map:woodTex}));
+bsw2.position.set(2.5,2.5,2.51);sushiGroup.add(bsw2);
+scene.add(sushiGroup);
+
+// Ticket booth (small, lit - landmark 2)
+const boothGroup=new THREE.Group();boothGroup.position.set(-4,0,4);
+const boothBody=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.5,1.5),new THREE.MeshLambertMaterial({color:0x4a6a5a}));
+boothBody.position.y=1.25;boothGroup.add(boothBody);
+const boothRoof=new THREE.Mesh(new THREE.ConeGeometry(1.2,0.8,4),new THREE.MeshLambertMaterial({color:0x3a5a4a}));
+boothRoof.position.y=2.9;boothRoof.rotation.y=Math.PI/4;boothGroup.add(boothRoof);
+const boothLight=new THREE.PointLight(0x80e0a0,1.0,6);boothLight.position.set(0,2,0.8);boothGroup.add(boothLight);
+const boothWindow=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.6),new THREE.MeshBasicMaterial({color:0xa0f0c0}));
+boothWindow.position.set(0,1.5,0.76);boothGroup.add(boothWindow);
+scene.add(boothGroup);
+
+// Sluice bridge (landmark 3) - small bridge structure
+const bridgeGroup=new THREE.Group();bridgeGroup.position.set(5,0,-4);
+const bridgeDeck=new THREE.Mesh(new THREE.BoxGeometry(3,0.3,2),new THREE.MeshLambertMaterial({map:woodTex}));
+bridgeDeck.position.y=0.6;bridgeGroup.add(bridgeDeck);
+for(let s=-1;s<=1;s+=2){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(0.1,1,2),new THREE.MeshLambertMaterial({map:darkWoodTex}));
+  rail.position.set(s*1.4,1.1,0);bridgeGroup.add(rail);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(0.2,2,0.2),new THREE.MeshLambertMaterial({map:darkWoodTex}));
+  post.position.set(s*1.4,1,-1);bridgeGroup.add(post);
+}
+// Water channel under bridge
+const channel=new THREE.Mesh(new THREE.PlaneGeometry(2,8),new THREE.MeshLambertMaterial({map:waterTex}));
+channel.rotation.x=-Math.PI/2;channel.position.set(0,0.05,-4);bridgeGroup.add(channel);
+const bridgeLight=new THREE.PointLight(0x6090c0,0.6,5);bridgeLight.position.set(0,2,0);bridgeGroup.add(bridgeLight);
+scene.add(bridgeGroup);
+
+// Street lamps
+for(const pos of[[-3,-3],[3,-3],[-3,3],[3,3],[0,-14]]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,4,5),new THREE.MeshLambertMaterial({color:0x4a4a4a}));
+  pole.position.set(pos[0],2,pos[1]);scene.add(pole);
+  const lampHead=new THREE.Mesh(new THREE.SphereGeometry(0.25,6,4),new THREE.MeshBasicMaterial({color:0xd4c080}));
+  lampHead.position.set(pos[0],4.1,pos[1]);scene.add(lampHead);
+  const pl=new THREE.PointLight(0xd4b070,0.7,7);pl.position.set(pos[0],4,pos[1]);scene.add(pl);
+}
+
+// Player character
+const playerGroup=new THREE.Group();
+const bodyMat=new THREE.MeshLambertMaterial({color:0x3a5060});
+const pBody=new THREE.Mesh(new THREE.BoxGeometry(0.6,1.2,0.4),bodyMat);
+pBody.position.y=1.0;playerGroup.add(pBody);
+const pHead=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.4,0.4),new THREE.MeshLambertMaterial({color:0xc8a882}));
+pHead.position.y=1.8;playerGroup.add(pHead);
+const pHat=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.15,0.5),new THREE.MeshLambertMaterial({color:0x2a3a4a}));
+pHat.position.y=2.05;playerGroup.add(pHat);
+// Legs
+const legMat=new THREE.MeshLambertMaterial({color:0x2a3a3a});
+const pLleg=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.6,0.25),legMat);
+pLleg.position.set(-0.15,0.3,0);playerGroup.add(pLleg);
+const pRleg=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.6,0.25),legMat);
+pRleg.position.set(0.15,0.3,0);playerGroup.add(pRleg);
+playerGroup.position.set(0,0,8);
+scene.add(playerGroup);
+
+// Player light (subtle)
+const playerLight=new THREE.PointLight(0x8899aa,0.3,4);
+playerLight.position.y=2;playerGroup.add(playerLight);
+
+// Stamp locations
+const stamps=[
+  {pos:new THREE.Vector3(-4,0,4),found:false,desc:'券売機の裏に押された潮の印',landmark:'booth'},
+  {pos:new THREE.Vector3(5,0,-4),found:false,desc:'水路の鉄柱に彫られた波の印',landmark:'bridge'},
+  {pos:new THREE.Vector3(0,0,-8),found:false,desc:'寿司屋の暖簾に染み付いた鮨の印',landmark:'sushi'}
+];
+
+// Stamp markers (subtle glow when near)
+stamps.forEach(s=>{
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.3,6,4),
+    new THREE.MeshBasicMaterial({color:0xffdd44,transparent:true,opacity:0.0}));
+  glow.position.copy(s.pos);glow.position.y=1.5;
+  glow.userData.isStampGlow=true;s.glow=glow;scene.add(glow);
+});
+
+// Game state
+let phase='ready';
+let stampCount=0;
+let keys={w:false,a:false,s:false,d:false,e:false};
+let playerAngle=0;
+let msgTimer=0;
+let walkCycle=0;
+let interactCooldown=0;
+
+// DOM refs
+const startBtn=document.getElementById('start');
+const hud=document.getElementById('hud');
+const prompt=document.getElementById('prompt');
+const msgbox=document.getElementById('msgbox');
+const restartBtn=document.getElementById('restart');
+const touchDiv=document.getElementById('touch');
+const interactBtn=document.getElementById('interact-btn');
+
+// Touch controls
+const isTouch='ontouchstart'in window;
+if(isTouch){touchDiv.style.display='block';interactBtn.style.display='block';}
+
+document.querySelectorAll('#touch button, #interact-btn button').forEach(b=>{
+  const k=b.dataset.k;
+  const on=()=>{keys[k]=true;};
+  const off=()=>{keys[k]=false;};
+  b.addEventListener('touchstart',e=>{e.preventDefault();on();});
+  b.addEventListener('touchend',e=>{e.preventDefault();off();});
+  b.addEventListener('mousedown',on);
+  b.addEventListener('mouseup',off);
+  b.addEventListener('mouseleave',off);
+});
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+  const m={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowLeft:'a',
+    ArrowDown:'s',ArrowRight:'d',KeyE:'e',Space:'e'};
+  if(m[e.code]){keys[m[e.code]]=true;e.preventDefault();}
+});
+document.addEventListener('keyup',e=>{
+  const m={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowLeft:'a',
+    ArrowDown:'s',ArrowRight:'d',KeyE:'e',Space:'e'};
+  if(m[e.code]){keys[m[e.code]]=false;e.preventDefault();}
+});
+
+// Audio context for footsteps/hum
+let audioCtx=null;
+function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();}
+function playStep(){
+  if(!audioCtx)return;
+  const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+  o.type='triangle';o.frequency.value=80+Math.random()*20;
+  g.gain.value=0.06;g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.08);
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.08);
+}
+function playHum(){
+  if(!audioCtx)return;
+  const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+  o.type='sine';o.frequency.value=120;
+  g.gain.value=0.03;g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.5);
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.5);
+}
+function playStamp(){
+  if(!audioCtx)return;
+  const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+  o.type='square';o.frequency.value=440;
+  g.gain.value=0.08;g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.3);
+  o.connect(g);g.connect(audioCtx.destination);o.start();
+  o.frequency.linearRampToValueAtTime(660,audioCtx.currentTime+0.15);
+  o.stop(audioCtx.currentTime+0.3);
+}
+
+// Start
+startBtn.addEventListener('click',()=>{
+  initAudio();
+  phase='playing';startBtn.style.display='none';
+  hud.style.display='block';
+  if(isTouch){touchDiv.style.display='block';interactBtn.style.display='block';}
+});
+restartBtn.addEventListener('click',()=>{
+  phase='ready';stampCount=0;
+  stamps.forEach(s=>{s.found=false;s.glow.material.opacity=0;});
+  playerGroup.position.set(0,0,8);playerAngle=0;
+  restartBtn.style.display='none';msgbox.style.display='none';
+  hud.style.display='none';startBtn.style.display='block';
+  phase='playing';startBtn.style.display='none';hud.style.display='block';
+});
+
+function showMsg(text,dur=3){
+  msgbox.textContent=text;msgbox.style.display='block';msgTimer=dur;
+}
+
+// Camera follow
+const camOffset=new THREE.Vector3(0,6,8);
+const camTarget=new THREE.Vector3();
+
+function updateCamera(){
+  const px=playerGroup.position.x,pz=playerGroup.position.z;
+  const behind=new THREE.Vector3(
+    px+Math.sin(playerAngle)*camOffset.z,
+    camOffset.y,
+    pz+Math.cos(playerAngle)*camOffset.z
+  );
+  cam.position.lerp(behind,0.08);
+  camTarget.set(px-Math.sin(playerAngle)*4,1.5,pz-Math.cos(playerAngle)*4);
+  cam.lookAt(camTarget);
+}
+
+// Collision bounds (simple)
+const bounds={minX:-14,maxX:14,minZ:-20,maxZ:14};
+
+// Main loop
+let lastTime=performance.now();
+function animate(time){
+  requestAnimationFrame(animate);
+  const dt=Math.min((time-lastTime)/1000,0.05);
+  lastTime=time;
+
+  if(phase==='playing'){
+    // Movement
+    let dx=0,dz=0;
+    const speed=4.0;
+    if(keys.w){dx-=Math.sin(playerAngle)*speed*dt;dz-=Math.cos(playerAngle)*speed*dt;}
+    if(keys.s){dx+=Math.sin(playerAngle)*speed*dt;dz+=Math.cos(playerAngle)*speed*dt;}
+    if(keys.a){playerAngle+=2.5*dt;}
+    if(keys.d){playerAngle-=2.5*dt;}
+
+    const nx=playerGroup.position.x+dx;
+    const nz=playerGroup.position.z+dz;
+    if(nx>bounds.minX&&nx<bounds.maxX&&nz>bounds.minZ&&nz<bounds.maxZ){
+      playerGroup.position.x=nx;playerGroup.position.z=nz;
+    }
+    playerGroup.rotation.y=playerAngle;
+
+    // Walk animation
+    if(keys.w||keys.s||keys.a||keys.d){
+      walkCycle+=dt*8;
+      pLleg.rotation.x=Math.sin(walkCycle)*0.4;
+      pRleg.rotation.x=Math.sin(walkCycle+Math.PI)*0.4;
+      if(Math.sin(walkCycle)>0.9&&Math.sin(walkCycle-dt*8)<=0.9)playStep();
+    }else{
+      pLleg.rotation.x=0;pRleg.rotation.x=0;
+    }
+
+    // Stamp proximity check
+    let nearStamp=null;
+    let nearFerry=false;
+    stamps.forEach((s,i)=>{
+      if(s.found)return;
+      const dist=playerGroup.position.distanceTo(s.pos);
+      s.glow.material.opacity=dist<3?0.3+Math.sin(time*0.005)*0.2:0;
+      if(dist<2.0)nearStamp=s;
+    });
+
+    // Ferry check
+    const ferryDist=playerGroup.position.distanceTo(new THREE.Vector3(0,0,-16));
+    if(ferryDist<3)nearFerry=true;
+
+    // Prompt
+    if(nearStamp){
+      prompt.textContent='【E】'+nearStamp.desc;prompt.style.display='block';
+    }else if(nearFerry&&stampCount>=3){
+      prompt.textContent='【E】連絡船に乗る';prompt.style.display='block';
+    }else if(nearFerry&&stampCount<3){
+      prompt.textContent='連絡船 … 印が3つ必要 ('+stampCount+'/3)';prompt.style.display='block';
+    }else{
+      prompt.style.display='none';
+    }
+
+    // Interact
+    interactCooldown-=dt;
+    if(keys.e&&interactCooldown<=0){
+      interactCooldown=0.4;
+      if(nearStamp){
+        nearStamp.found=true;stampCount++;
+        nearStamp.glow.material.opacity=0;
+        hud.textContent='印: '+stampCount+'/3';
+        showMsg(nearStamp.desc+' を手に入れた。');
+        playStamp();
+      }else if(nearFerry&&stampCount>=3){
+        phase='ended';
+        showMsg('三つの印が揃った。\n連絡船の汽笛が鳴り、\n潮が満ち始める。\n\nお疲れさまでした。',99);
+        prompt.style.display='none';
+        restartBtn.style.display='block';
+        playHum();
+      }
+    }
+
+    // Bus stop hum near booth
+    const boothDist=playerGroup.position.distanceTo(new THREE.Vector3(-4,0,4));
+    if(boothDist<4&&Math.random()<0.005)playHum();
+
+  }
+
+  // Message timer
+  if(msgTimer>0){
+    msgTimer-=dt;
+    if(msgTimer<=0&&phase!=='ended')msgbox.style.display='none';
+  }
+
+  // Water animation
+  waterTex.offset.x=Math.sin(time*0.0003)*0.05;
+  waterTex.offset.y=time*0.0001%1;
+
+  // Revolving sushi ring rotation
+  revRing.rotation.z=time*0.002;
+
+  updateCamera();
+  renderer.render(scene,cam);
+}
+requestAnimationFrame(animate);
+
+// Initial camera position
+cam.position.set(0,6,16);cam.lookAt(0,1.5,8);
+
+// Showcase state
+window.__showcaseState=()=>({
+  phase,
+  score:stampCount,
+  x:Math.round(playerGroup.position.x*100)/100,
+  z:Math.round(playerGroup.position.z*100)/100,
+  stampCount,
+  stamps:stamps.map(s=>({found:s.found,landmark:s.landmark}))
+});
+</script>
+</body>
+</html>

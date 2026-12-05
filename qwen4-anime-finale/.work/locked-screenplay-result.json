@@ -1,0 +1,1 @@
+{"id": "locked-screenplay", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 26.8, "finish": "stop", "usage": {"prompt_tokens": 3771, "total_tokens": 7590, "completion_tokens": 3819, "completion_tokens_details": {"reasoning_tokens": 0}}}

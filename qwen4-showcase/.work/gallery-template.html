@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>くだらない技術博覧会</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f5f2ed;--fg:#1a1a1a;--accent:#c43a2f;--muted:#8a8580;
+  --card-bg:#fff;--border:#d8d4cf;--tag-bg:#eae7e2;--tag-fg:#5a5550;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --sans:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--sans);
+  line-height:1.6;min-height:100vh;overflow-x:hidden;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ── Hero ── */
+.hero{
+  padding:3rem 1.5rem 2rem;max-width:1400px;margin:0 auto;
+  border-bottom:1px solid var(--border);
+}
+.hero h1{
+  font-family:var(--serif);font-size:clamp(1.8rem,5vw,3.2rem);
+  font-weight:700;letter-spacing:.08em;line-height:1.3;
+}
+.hero h1 span.dot{color:var(--accent);font-size:1.2em}
+.hero .sub{
+  margin-top:.6rem;font-size:.85rem;color:var(--muted);
+  letter-spacing:.06em;
+}
+
+/* ── Controls ── */
+.controls{
+  max-width:1400px;margin:0 auto;padding:1.2rem 1.5rem;
+  display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;
+}
+.search-box{
+  flex:0 1 260px;position:relative;
+}
+.search-box input{
+  width:100%;padding:.45rem .7rem .45rem 2rem;border:1px solid var(--border);
+  border-radius:4px;font-size:.82rem;background:var(--card-bg);
+  font-family:var(--sans);outline:none;transition:border .2s;
+}
+.search-box input:focus{border-color:var(--accent)}
+.search-box .icon{
+  position:absolute;left:.55rem;top:50%;transform:translateY(-50%);
+  font-size:.8rem;color:var(--muted);pointer-events:none;
+}
+.tabs{display:flex;flex-wrap:wrap;gap:.35rem}
+.tab{
+  padding:.35rem .75rem;font-size:.75rem;border:1px solid var(--border);
+  border-radius:3px;cursor:pointer;background:var(--card-bg);
+  font-family:var(--sans);color:var(--tag-fg);transition:all .15s;
+  letter-spacing:.04em;user-select:none;
+}
+.tab:hover{border-color:var(--accent);color:var(--accent)}
+.tab.active{background:var(--fg);color:#fff;border-color:var(--fg)}
+
+/* ── Grid ── */
+.grid{
+  max-width:1400px;margin:0 auto;padding:0 1.5rem 3rem;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:1.4rem;
+}
+.card{
+  background:var(--card-bg);border:1px solid var(--border);
+  border-radius:4px;overflow:hidden;display:flex;flex-direction:column;
+  transition:box-shadow .2s;
+}
+.card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.card .thumb-wrap{
+  position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;
+  background:#e8e5e0;
+}
+.card .thumb-wrap img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .35s ease;
+}
+.card:hover .thumb-wrap img{transform:scale(1.03)}
+.card .thumb-wrap .kind-badge{
+  position:absolute;top:.5rem;left:.5rem;
+  padding:.2rem .5rem;font-size:.65rem;font-weight:600;
+  border-radius:2px;letter-spacing:.06em;text-transform:uppercase;
+}
+.kind-game .kind-badge{background:#c43a2f;color:#fff}
+.kind-motion .kind-badge{background:#2f6ec4;color:#fff}
+.kind-space .kind-badge{background:#3a8a5c;color:#fff}
+.kind-model .kind-badge{background:#8a5a2f;color:#fff}
+.kind-art .kind-badge{background:#7a3a8a;color:#fff}
+.kind-demo .kind-badge{background:#555;color:#fff}
+
+.card .body{padding:.8rem 1rem 1rem;flex:1;display:flex;flex-direction:column}
+.card .cat-label{
+  font-size:.65rem;color:var(--muted);letter-spacing:.08em;
+  margin-bottom:.25rem;text-transform:uppercase;
+}
+.card .title{
+  font-family:var(--serif);font-size:1rem;font-weight:600;
+  line-height:1.4;margin-bottom:.5rem;
+}
+.card .links{margin-top:auto;display:flex;flex-wrap:wrap;gap:.35rem}
+.card .links a{
+  font-size:.7rem;padding:.25rem .55rem;border:1px solid var(--border);
+  border-radius:2px;color:var(--fg);letter-spacing:.04em;
+  transition:all .15s;
+}
+.card .links a:hover{
+  border-color:var(--accent);color:var(--accent);text-decoration:none;
+}
+
+/* ── No results ── */
+.no-results{
+  grid-column:1/-1;text-align:center;padding:4rem 1rem;
+  color:var(--muted);font-size:.9rem;
+}
+.no-results .emoji{font-size:2rem;display:block;margin-bottom:.6rem}
+
+/* ── Footer ── */
+.footer{
+  max-width:1400px;margin:0 auto;padding:1.5rem;
+  border-top:1px solid var(--border);
+  font-size:.7rem;color:var(--muted);letter-spacing:.04em;
+  display:flex;flex-wrap:wrap;gap:.4rem .2rem;justify-content:space-between;
+}
+
+/* ── Count bar ── */
+.count-bar{
+  max-width:1400px;margin:0 auto;padding:.4rem 1.5rem .6rem;
+  font-size:.72rem;color:var(--muted);letter-spacing:.04em;
+}
+
+/* ── Mobile ── */
+@media(max-width:680px){
+  .hero{padding:2rem 1rem 1.4rem}
+  .controls{padding:1rem 1rem .6rem}
+  .grid{padding:0 1rem 2rem;grid-template-columns:1fr}
+  .card .thumb-wrap{aspect-ratio:16/9}
+  .footer{padding:1rem;flex-direction:column;align-items:flex-start}
+}
+@media(min-width:681px) and (max-width:1024px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>くだらない技術博覧会<span class="dot">。</span></h1>
+  <p class="sub">Creative Coding Exhibition</p>
+</header>
+
+<nav class="controls" id="controls">
+  <div class="search-box">
+    <span class="icon">⌕</span>
+    <input type="search" id="search" placeholder="作品名で検索…" autocomplete="off">
+  </div>
+  <div class="tabs" id="tabs"></div>
+</nav>
+
+<div class="count-bar" id="countBar"></div>
+<main class="grid" id="grid"></main>
+
+<footer class="footer" id="footer">
+  <span>制作: Qwen4-35B-A3B · 絵画: MOSS-Image</span>
+  <span>© くだらない技術博覧会</span>
+</footer>
+
+<script>
+const works = __SHOWCASE_CATALOG_JSON__;
+(function(){
+  const grid=document.getElementById('grid');
+  const tabsEl=document.getElementById('tabs');
+  const searchEl=document.getElementById('search');
+  const countBar=document.getElementById('countBar');
+
+  const kindLabels={game:'ゲーム',motion:'モーション',space:'空間',model:'モデル',art:'アート',demo:'デモ'};
+
+  /* Collect unique categories */
+  const cats=[...new Set(works.map(w=>w.category).filter(Boolean))];
+  let activeTab='__all__';
+
+  /* Build tabs */
+  function buildTabs(){
+    tabsEl.innerHTML='';
+    const allBtn=document.createElement('button');
+    allBtn.className='tab'+(activeTab==='__all__'?' active':'');
+    allBtn.textContent='すべて ('+works.length+')';
+    allBtn.addEventListener('click',()=>{activeTab='__all__';buildTabs();render();});
+    tabsEl.appendChild(allBtn);
+
+    cats.forEach(c=>{
+      const n=works.filter(w=>w.category===c).length;
+      const btn=document.createElement('button');
+      btn.className='tab'+(activeTab===c?' active':'');
+      btn.textContent=c+' ('+n+')';
+      btn.addEventListener('click',()=>{activeTab=c;buildTabs();render();});
+      tabsEl.appendChild(btn);
+    });
+  }
+
+  /* Render cards */
+  function render(){
+    const q=searchEl.value.trim().toLowerCase();
+    let filtered=works;
+    if(activeTab!=='__all__') filtered=filtered.filter(w=>w.category===activeTab);
+    if(q) filtered=filtered.filter(w=>
+      (w.title&&w.title.toLowerCase().includes(q))||
+      (w.category&&w.category.toLowerCase().includes(q))||
+      (w.kind&&w.kind.toLowerCase().includes(q))
+    );
+
+    countBar.textContent=filtered.length+' 点表示'+(activeTab!=='__all__'?' — '+activeTab:'')+(q?' — 検索:「'+searchEl.value.trim()+'」':'');
+
+    grid.innerHTML='';
+    if(filtered.length===0){
+      grid.innerHTML='<div class="no-results"><span class="emoji">🔍</span>該当する作品がありません</div>';
+      return;
+    }
+
+    filtered.forEach(w=>{
+      const card=document.createElement('div');
+      card.className='card kind-'+(w.kind||'demo');
+
+      /* Thumb */
+      let thumbHTML='';
+      if(w.thumb){
+        const objPos=w.kind==='model'?'center 40%':w.kind==='space'?'center 30%':'center';
+        thumbHTML='<div class="thumb-wrap"><img src="'+esc(w.thumb)+'" alt="'+esc(w.title||'')+'" loading="lazy" style="object-position:'+objPos+'"></div>';
+      }else{
+        thumbHTML='<div class="thumb-wrap" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.75rem"><span>イメージ準備中</span></div>';
+      }
+
+      /* Links */
+      let linksHTML='';
+      if(w.links&&w.links.length){
+        linksHTML='<div class="links">'+w.links.map(l=>'<a href="'+esc(l.href)+'" target="_blank" rel="noopener">'+esc(l.label)+'</a>').join('')+'</div>';
+      }else if(w.href){
+        const label=w.kind==='game'?'▶ Play':w.kind==='motion'?'MP4':w.kind==='space'?'GLB':w.kind==='model'?'PNG':'Open';
+        linksHTML='<div class="links"><a href="'+esc(w.href)+'" target="_blank" rel="noopener">'+label+'</a></div>';
+      }
+
+      card.innerHTML=thumbHTML+'<div class="body"><div class="cat-label">'+esc(w.category||'')+'</div><div class="title">'+esc(w.title||'無題')+'</div>'+linksHTML+'</div>';
+      grid.appendChild(card);
+    });
+  }
+
+  function esc(s){
+    if(!s)return'';
+    const d=document.createElement('div');d.textContent=s;return d.innerHTML;
+  }
+
+  /* Search debounce */
+  let timer;
+  searchEl.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,200);});
+
+  buildTabs();
+  render();
+})();
+</script>
+</body>
+</html>

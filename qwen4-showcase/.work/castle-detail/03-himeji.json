@@ -1,0 +1,1 @@
+{"id": "castle-detail-03-himeji", "model": "qwen4-showcase", "seconds": 114.7, "finish": "stop", "usage": {"completion_tokens": 6128, "prompt_tokens": 846, "total_tokens": 6974, "prompt_tokens_details": {"cached_tokens": 187}}}

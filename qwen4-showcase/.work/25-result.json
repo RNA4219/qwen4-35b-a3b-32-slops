@@ -1,0 +1,1 @@
+{"id": "25", "model": "qwen4-showcase", "seconds": 52.9, "finish": "stop", "usage": {"completion_tokens": 325, "prompt_tokens": 923, "total_tokens": 1248, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "art", "file": "25-moss-helmet-stall\\caption.json"}

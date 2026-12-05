@@ -1,0 +1,14 @@
+{
+  "id": "boards-program",
+  "model": "Qwen/Qwen4-35B-A3B-FP8",
+  "seconds": 138.4,
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 4601,
+    "total_tokens": 16599,
+    "completion_tokens": 11998,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  }
+}

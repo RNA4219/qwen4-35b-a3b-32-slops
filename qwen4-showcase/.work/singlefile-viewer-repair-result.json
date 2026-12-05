@@ -1,0 +1,1 @@
+{"id": "singlefile-viewer-repair", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 45.2, "finish": "stop", "usage": {"prompt_tokens": 3932, "total_tokens": 7779, "completion_tokens": 3847, "completion_tokens_details": {"reasoning_tokens": 0}}}

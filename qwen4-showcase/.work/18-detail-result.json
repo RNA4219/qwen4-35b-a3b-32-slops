@@ -1,0 +1,1 @@
+{"id": "18-detail", "model": "qwen4-showcase", "seconds": 327.5, "finish": "stop", "usage": {"completion_tokens": 7938, "prompt_tokens": 976, "total_tokens": 8914, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "model", "file": "18-bureaucrat-mech\\source.html"}

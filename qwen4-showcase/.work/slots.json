@@ -1,0 +1,214 @@
+{
+  "game": [
+    [
+      "01",
+      "pudding-post",
+      "プリン郵便、落下厳禁",
+      "monorail delivery and pudding spring physics"
+    ],
+    [
+      "02",
+      "mooncake-parking",
+      "月面の縦列駐車",
+      "microgravity reverse parking, potato-shaped moons, gas inertia"
+    ],
+    [
+      "03",
+      "umbrellas-traffic",
+      "傘の信号所",
+      "pedestrian rain traffic, umbrella collisions, reversible intersections"
+    ],
+    [
+      "04",
+      "moth-lamp-heist",
+      "蛾の電気泥棒",
+      "stealth light attraction, ceiling shadow geometry"
+    ],
+    [
+      "05",
+      "conveyor-sushi-mayor",
+      "潮止まりの回転寿司街",
+      "Original PS1-era 3D exploration adventure in a fogbound coastal town after closing. Fully navigable third-person polygon world, a quiet rain lane from the dock to an abandoned revolving sushi restaurant, a grounded bootstep and bus-stop hum. Low internal render resolution with nearest-neighbor scaling and intentional color banding/dither, vertex snap or affine-like texture wobble used subtly, textured polygon walls and 4:3 framing. Do not copy any actual PS1 game's assets or scenes. Walk and turn with WASD or arrows, E for readable signs/interaction, use the light of the shuttered shops to find all three ferry stamps, physically approach the ferry to end the story. Fog draws discovery from the environment. Provide accessible start/help/restart and touch controls. Keep feedback quiet and readable. Expose real position, phase, and found stamp count through __showcaseState for verification."
+    ],
+    [
+      "06",
+      "soapbox-downhill",
+      "石けん下り坂選手権",
+      "sliding racers down tiled bathroom curves, drifts and speed; must be true 3D using Three.js, with a behind-vehicle chase camera."
+    ],
+    [
+      "07",
+      "teacup-tug",
+      "茶碗潜航、潮を読む",
+      "True 3D open-ocean underwater exploration from a small earthenware teacup-shaped mini-sub. Swim freely among shafts of light, a kelp cliff and a deep rock trench with clear near/middle/far depth; make the space feel huge and the silhouettes distinct. WASD or arrow keys move and turn, ascend/dive with Q/E and touch controls, Space sends a geometric expanding sonar pulse that briefly shows three relics, collect by proximity and return to the luminous surface beacon to complete the mission. Keep free exploration and camera movement actual, undersea color absorptions and rolling particulate trails. No combat. Show depth in meters and a small understandable objective progress HUD. Expose real x/y/z, phase and relic count through __showcaseState."
+    ]
+  ],
+  "motion": [
+    [
+      "08",
+      "pelican-bicycle",
+      "ペリカン、海岸線を走る",
+      "Re-run the Flash Next pelican bicycling benchmark with completely original geometry. Three.js coastal road, gulls and sand crabs, convincing pedal and wheel linkage, left-rear follow shot, sunset-to-night transition."
+    ],
+    [
+      "09",
+      "laundry-moon",
+      "月面洗濯予報",
+      "retro TV weather for fabrics in orbit"
+    ],
+    [
+      "10",
+      "elevator-revenge",
+      "地下二階の逆襲",
+      "single location 2D film with elevator and physical punchline"
+    ],
+    [
+      "11",
+      "tea-particle-ad",
+      "湯気検査機 980円",
+      "an overproduced product commercial for a useless meter"
+    ],
+    [
+      "33",
+      "anime-sanjuppouno",
+      "三十分の灯（3分アニメ）",
+      "Original 3-minute anime film directed by Qwen4-35B-A3B, generated with MiniMax H3 Turbo, cleansed with burn-inspector"
+    ]
+  ],
+  "space": [
+    [
+      "12",
+      "opera-01",
+      "針穴艦隊 01｜請求書が来る",
+      "establish the massive tax invoice mothership, tiny teapot courier"
+    ],
+    [
+      "13",
+      "opera-02",
+      "針穴艦隊 02｜封筒をすり抜けろ",
+      "thread through rotating envelope rings over a teal ringed moon"
+    ],
+    [
+      "14",
+      "opera-03",
+      "針穴艦隊 03｜既読の砲塔",
+      "folding paperwork sentries emerge, courier juke and rubber-stamp shockwave"
+    ],
+    [
+      "15",
+      "opera-04",
+      "針穴艦隊 04｜差出人不明",
+      "golden debris nebula, graveyard of broken mail carriers, visible story turn"
+    ],
+    [
+      "16",
+      "opera-05",
+      "針穴艦隊 05｜料金別納",
+      "ceremonial arrival and a silly tiny counter-window reveal"
+    ]
+  ],
+  "model": [
+    [
+      "17",
+      "teapot-courier",
+      "真鍮の茶瓶郵便船",
+      "editable asymmetric teapot courier, rivets, pipework, emissive strips, plausible silhouettes"
+    ],
+    [
+      "18",
+      "bureaucrat-mech",
+      "歩く公印ロボ",
+      "a stamp-powered articulated administrative robot, readable feet, mechanical layers"
+    ],
+    [
+      "19",
+      "isopod-kiosk",
+      "ダイオウグソクムシのキオスク",
+      "folded rib shells, a carved-out product window and tiny counter wares"
+    ],
+    [
+      "20",
+      "moon-vending",
+      "重力つき自販機",
+      "orbiting vending machine diorama, caps, bottles, latches, exposed service door"
+    ],
+    [
+      "21",
+      "voxel-harbor",
+      "ボクセル港の朝便",
+      "Re-run the Flash Next voxel harbor scene task independently. An editable voxel fishing harbor with quay, textured striped storage, cubic crane, traffic, and a boat with a ludicrously disproportionate suitcase."
+    ],
+    [
+      "31",
+      "cachtice-pyramid-himeji",
+      "チェイテピラミッド姫路城｜聖夜の三層城",
+      "Original 3D Christmas architectural diorama using the researched stacking: bottom Čachtice Castle with irregular ruined medieval stone curtain walls, gothic openings and a horseshoe-shaped ruined tower on a rugged snowy Slovak hill; a true square-base inverted Egyptian pyramid with its downward-pointing apex embedded in the lower castle, not upright; the broad flat upper square supports an independent Himeji-inspired white plaster castle with a visible five-tier keep, counter-curved slate roofs, gables, smaller connected keeps and stone foundations. Draw a visually distinct original design in your own geometry, no game assets, characters or screenshot matching. Distinguish the three groups by proportions and materials. Warm red/green/gold Christmas lantern strings, wreaths, snow caps, small evergreen trees, and a light display leading to the white keep. Architectural museum diorama lighting, deep night backdrop, rounded plinth. Initial camera must show the entire silhouette with margins. Drag rotation and an optional useful explode slider, and export named groups in GLB in their assembled geometric state. No layers can look detached in the default position."
+    ]
+  ],
+  "art": [
+    [
+      "22",
+      "moss-desk-manual",
+      "宇宙事務員の机",
+      "MOSS image, illustrated absurd retro space office desktop, clean grouping"
+    ],
+    [
+      "23",
+      "moss-goldfish-night",
+      "夜勤の金魚駅員",
+      "MOSS image, moody blue gaslit goldfish platform attendant with amber highlights"
+    ],
+    [
+      "24",
+      "moss-moon-laundry",
+      "月面の取り込み忘れ",
+      "MOSS image, wide-layered frozen laundry hanging across Moon slopes"
+    ],
+    [
+      "25",
+      "moss-helmet-stall",
+      "ヘルメット屋台の断面",
+      "MOSS image, cutaway science-fantasy helmet ramen kiosk enamel and copper"
+    ],
+    [
+      "26",
+      "crayon-ocean",
+      "クレヨン潮汐観測所",
+      "interactive 2D drawing from Qwen canvas, real stroke brush and tide animation"
+    ]
+  ],
+  "demo": [
+    [
+      "27",
+      "demo-spoon-flight",
+      "空飛ぶスプーン工学",
+      "animated exploded-view spoon aircraft, test lever, absurd force readout"
+    ],
+    [
+      "28",
+      "demo-rubber-nebula",
+      "輪ゴム銀河風洞",
+      "interactive 3D parameters generating ring nebula, before/after and live simulation"
+    ],
+    [
+      "29",
+      "demo-paper-computer",
+      "紙でできた宇宙コンピュータ",
+      "motion explainer demonstrating a physical paper logic gate and bit propagation"
+    ],
+    [
+      "30",
+      "demo-orbit-invoice",
+      "宇宙経費、精算します",
+      "absurd technical product UI and functional frictionless orbital expense visualizer"
+    ]
+  ],
+  "app": [
+    [
+      "32",
+      "desk-clock",
+      "卓上時計",
+      "Design an accurate, practical Japanese browser clock with an elegant readable analog and digital desk clock, a countdown timer and stopwatch. Restrained charcoal, pale ivory, warm fire-orange accent with real typographic hierarchy. Calm clock dial geometry and responsive dense-but-uncluttered controls. The application is ordinary non-Christmas. Make it genuinely useful on the Windows desktop and small browser. Follow all functional requirements provided."
+    ]
+  ]
+}

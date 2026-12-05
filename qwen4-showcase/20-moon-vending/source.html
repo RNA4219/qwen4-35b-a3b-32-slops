@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>重力つき自販機</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #08090c; overflow: hidden; font-family: monospace; }
+canvas { display: block; }
+#ui {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  color: #8af 0.7; font-size: 11px; text-align: center; pointer-events: none;
+  letter-spacing: 1px;
+}
+#doorBtn {
+  position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+  background: rgba(40,60,90,0.8); color: #9cf; border: 1px solid #4ac;
+  padding: 8px 18px; cursor: pointer; font-family: monospace; font-size: 12px;
+  border-radius: 3px; transition: all 0.3s;
+}
+#doorBtn:hover { background: rgba(60,100,150,0.9); color: #fff; }
+#title {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  color: #6a8cbe; font-size: 13px; letter-spacing: 3px; pointer-events: none;
+}
+</style>
+</head>
+<body>
+<div id="title">重力つき自販機 — ORBITAL VENDING UNIT</div>
+<div id="ui">ドラッグで回転 ／ スクロールでズーム</div>
+<button id="doorBtn">サービス扉 開閉</button>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08090c);
+scene.fog = new THREE.FogExp2(0x08090c, 0.015);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(4.5, 2.8, 5.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(0, 0.8, 0);
+controls.minDistance = 3;
+controls.maxDistance = 15;
+
+// === EXPORT ROOT ===
+const exportRoot = new THREE.Group();
+exportRoot.name = 'VendingMachine';
+
+// === MATERIALS ===
+const matBody = new THREE.MeshStandardMaterial({
+  color: 0x1a2a3a, metalness: 0.85, roughness: 0.25
+});
+const matBodyDark = new THREE.MeshStandardMaterial({
+  color: 0x0f1a24, metalness: 0.9, roughness: 0.2
+});
+const matTrim = new THREE.MeshStandardMaterial({
+  color: 0x8ab4d0, metalness: 0.95, roughness: 0.1
+});
+const matGlass = new THREE.MeshPhysicalMaterial({
+  color: 0xd4eeff, metalness: 0.0, roughness: 0.05,
+  transmission: 0.92, thickness: 0.3, ior: 1.5,
+  transparent: true, opacity: 0.3
+});
+const matScreen = new THREE.MeshStandardMaterial({
+  color: 0x112244, emissive: 0x1a3366, emissiveIntensity: 0.5,
+  metalness: 0.3, roughness: 0.4
+});
+const matButton = new THREE.MeshStandardMaterial({
+  color: 0x44aacc, emissive: 0x2288aa, emissiveIntensity: 0.3,
+  metalness: 0.6, roughness: 0.3
+});
+const matSlot = new THREE.MeshStandardMaterial({
+  color: 0x0a0a0a, metalness: 0.8, roughness: 0.5
+});
+const matLiquid = new THREE.MeshPhysicalMaterial({
+  color: 0x2266cc, metalness: 0.0, roughness: 0.1,
+  transmission: 0.85, thickness: 1.0, ior: 1.33,
+  transparent: true, opacity: 0.6
+});
+const matLiquidOrange = new THREE.MeshPhysicalMaterial({
+  color: 0xdd6622, metalness: 0.0, roughness: 0.1,
+  transmission: 0.85, thickness: 1.0, ior: 1.33,
+  transparent: true, opacity: 0.6
+});
+const matLiquidGreen = new THREE.MeshPhysicalMaterial({
+  color: 0x22aa44, metalness: 0.0, roughness: 0.1,
+  transmission: 0.85, thickness: 1.0, ior: 1.33,
+  transparent: true, opacity: 0.6
+});
+const matCap = new THREE.MeshStandardMaterial({
+  color: 0xcc2222, metalness: 0.7, roughness: 0.35
+});
+const matCapBlue = new THREE.MeshStandardMaterial({
+  color: 0x2244cc, metalness: 0.7, roughness: 0.35
+});
+const matCapGold = new THREE.MeshStandardMaterial({
+  color: 0xccaa22, metalness: 0.8, roughness: 0.3
+});
+const matBottle = new THREE.MeshPhysicalMaterial({
+  color: 0xeedd88, metalness: 0.0, roughness: 0.08,
+  transmission: 0.8, thickness: 0.5, ior: 1.45,
+  transparent: true, opacity: 0.4
+});
+const matLatch = new THREE.MeshStandardMaterial({
+  color: 0x667788, metalness: 0.9, roughness: 0.15
+});
+const matVent = new THREE.MeshStandardMaterial({
+  color: 0x151f2a, metalness: 0.85, roughness: 0.3
+});
+const matFloor = new THREE.MeshStandardMaterial({
+  color: 0x1a1e24, metalness: 0.4, roughness: 0.7
+});
+
+// === BODY CONSTRUCTION ===
+// Main cabinet - beveled box approximation
+const bodyGroup = new THREE.Group();
+bodyGroup.name = 'Body';
+
+// Main shell
+const shellGeo = new THREE.BoxGeometry(1.2, 2.4, 0.9, 2, 2, 2);
+// Bevel edges by scaling vertices at corners
+const posAttr = shellGeo.getAttribute('position');
+for (let i = 0; i < posAttr.count; i++) {
+  const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+  const fx = Math.abs(x) > 0.55 ? 0.97 : 1.0;
+  const fy = Math.abs(y) > 1.15 ? 0.97 : 1.0;
+  const fz = Math.abs(z) > 0.42 ? 0.97 : 1.0;
+  posAttr.setXYZ(i, x * fx, y * fy, z * fz);
+}
+shellGeo.computeVertexNormals();
+const shell = new THREE.Mesh(shellGeo, matBody);
+shell.name = 'MainShell';
+shell.position.y = 1.2;
+shell.castShadow = true;
+shell.receiveShadow = true;
+bodyGroup.add(shell);
+
+// Top cap - slight overhang
+const topGeo = new THREE.BoxGeometry(1.28, 0.06, 0.96);
+const topCap = new THREE.Mesh(topGeo, matTrim);
+topCap.name = 'TopCap';
+topCap.position.y = 2.43;
+topCap.castShadow = true;
+bodyGroup.add(topCap);
+
+// Bottom base
+const baseGeo = new THREE.BoxGeometry(1.3, 0.12, 0.98);
+const base = new THREE.Mesh(baseGeo, matBodyDark);
+base.name = 'Base';
+base.position.y = 0.06;
+base.castShadow = true;
+base.receiveShadow = true;
+bodyGroup.add(base);
+
+// Trim strips - vertical
+for (let side of [-1, 1]) {
+  const stripGeo = new THREE.BoxGeometry(0.02, 2.2, 0.02);
+  const strip = new THREE.Mesh(stripGeo, matTrim);
+  strip.name = `TrimStrip_${side > 0 ? 'R' : 'L'}`;
+  strip.position.set(side * 0.58, 1.2, 0.44);
+  bodyGroup.add(strip);
+}
+
+// Front glass panel (recessed)
+const glassGeo = new THREE.PlaneGeometry(0.85, 1.6);
+const glass = new THREE.Mesh(glassGeo, matGlass);
+glass.name = 'FrontGlass';
+glass.position.set(-0.1, 1.4, 0.451);
+bodyGroup.add(glass);
+
+// Glass frame
+const frameMat = matTrim;
+const frameTop = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.03), frameMat);
+frameTop.position.set(-0.1, 2.2, 0.45);
+bodyGroup.add(frameTop);
+const frameBot = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.03), frameMat);
+frameBot.position.set(-0.1, 0.6, 0.45);
+bodyGroup.add(frameBot);
+const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.63, 0.03), frameMat);
+frameL.position.set(-0.55, 1.4, 0.45);
+bodyGroup.add(frameL);
+const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.63, 0.03), frameMat);
+frameR.position.set(0.35, 1.4, 0.45);
+bodyGroup.add(frameR);
+
+// Dispensing slot at bottom front
+const slotGeo = new THREE.BoxGeometry(0.6, 0.25, 0.15);
+const slot = new THREE.Mesh(slotGeo, matSlot);
+slot.name = 'DispenseSlot';
+slot.position.set(-0.1, 0.35, 0.45);
+bodyGroup.add(slot);
+
+// Slot lip
+const lipGeo = new THREE.BoxGeometry(0.65, 0.03, 0.08);
+const lip = new THREE.Mesh(lipGeo, matTrim);
+lip.position.set(-0.1, 0.48, 0.48);
+bodyGroup.add(lip);
+
+// Side vent grilles
+for (let side of [-1, 1]) {
+  const ventGroup = new THREE.Group();
+  ventGroup.name = `Vent_${side > 0 ? 'R' : 'L'}`;
+  for (let i = 0; i < 8; i++) {
+    const slat = new THREE.Mesh(
+      new THREE.BoxGeometry(0.015, 0.02, 0.3),
+      matVent
+    );
+    slat.position.set(side * 0.601, 0.5 + i * 0.06, 0);
+    ventGroup.add(slat);
+  }
+  bodyGroup.add(ventGroup);
+}
+
+// Back panel detail
+const backPanel = new THREE.Mesh(
+  new THREE.BoxGeometry(1.0, 2.0, 0.02),
+  matBodyDark
+);
+backPanel.name = 'BackPanel';
+backPanel.position.set(0, 1.2, -0.44);
+bodyGroup.add(backPanel);
+
+// Mounting bolts on back
+for (let row = 0; row < 3; row++) {
+  for (let col = 0; col < 2; col++) {
+    const bolt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 0.03, 8),
+      matLatch
+    );
+    bolt.rotation.x = Math.PI / 2;
+    bolt.position.set(-0.3 + col * 0.6, 0.5 + row * 0.7, -0.46);
+    bodyGroup.add(bolt);
+  }
+}
+
+exportRoot.add(bodyGroup);
+
+// === SERVICE DOOR (right side panel, hinged) ===
+const doorPivot = new THREE.Group();
+doorPivot.name = 'DoorPivot';
+doorPivot.position.set(0.6, 0, 0.45);
+
+const doorGroup = new THREE.Group();
+doorGroup.name = 'ServiceDoor';
+
+const doorPanel = new THREE.Mesh(
+  new THREE.BoxGeometry(0.02, 1.8, 0.88),
+  matBody
+);
+doorPanel.name = 'DoorPanel';
+doorPanel.position.set(0, 1.2, -0.44);
+doorPanel.castShadow = true;
+doorGroup.add(doorPanel);
+
+// Door handle
+const handleGeo = new THREE.TorusGeometry(0.06, 0.012, 8, 12, Math.PI);
+const handle = new THREE.Mesh(handleGeo, matLatch);
+handle.name = 'DoorHandle';
+handle.rotation.y = Math.PI / 2;
+handle.position.set(0.02, 1.2, -0.2);
+doorGroup.add(handle);
+
+// Door hinges
+for (let hy of [0.5, 1.2, 1.9]) {
+  const hinge = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, 0.06, 8),
+    matLatch
+  );
+  hinge.name = `Hinge_${hy}`;
+  hinge.position.set(0, hy, 0);
+  doorGroup.add(hinge);
+}
+
+// Latch mechanism
+const latchBody = new THREE.Mesh(
+  new THREE.BoxGeometry(0.03, 0.08, 0.04),
+  matLatch
+);
+latchBody.name = 'LatchBody';
+latchBody.position.set(0.02, 1.2, -0.7);
+doorGroup.add(latchBody);
+
+const latchLever = new THREE.Mesh(
+  new THREE.BoxGeometry(0.015, 0.04, 0.06),
+  matTrim
+);
+latchLever.name = 'LatchLever';
+latchLever.position.set(0.03, 1.2, -0.72);
+doorGroup.add(latchLever);
+
+// Keyhole
+const keyhole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.015, 0.015, 0.025, 12),
+  matSlot
+);
+keyhole.rotation.z = Math.PI / 2;
+keyhole.position.set(0.025, 1.15, -0.6);
+doorGroup.add(keyhole);
+
+doorPivot.add(doorGroup);
+exportRoot.add(doorPivot);
+
+// === INTERNAL SHELVING (visible through glass) ===
+const shelfGroup = new THREE.Group();
+shelfGroup.name = 'InternalShelves';
+
+for (let i = 0; i < 3; i++) {
+  const shelf = new THREE.Mesh(
+    new THREE.BoxGeometry(0.8, 0.015, 0.35),
+    matTrim
+  );
+  shelf.position.set(-0.1, 0.8 + i * 0.55, 0.1);
+  shelfGroup.add(shelf);
+}
+exportRoot.add(shelfGroup);
+
+// === PRODUCTS INSIDE (bottles and cans) ===
+const productsGroup = new THREE.Group();
+productsGroup.name = 'Products';
+
+const liquidMats = [matLiquid, matLiquidOrange, matLiquidGreen];
+const capMats = [matCap, matCapBlue, matCapGold];
+
+function createBottle(x, y, z, liqIdx) {
+  const bottleGroup = new THREE.Group();
+  bottleGroup.name = `Bottle_${x.toFixed(1)}_${y.toFixed(1)}`;
+  
+  // Body - cylinder with neck
+  const bodyB = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 0.22, 12),
+    matBottle
+  );
+  bodyB.position.y = 0.11;
+  bottleGroup.add(bodyB);
+  
+  // Neck
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.025, 0.06, 10),
+    matBottle
+  );
+  neck.position.y = 0.25;
+  bottleGroup.add(neck);
+  
+  // Cap
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10),
+    capMats[liqIdx % capMats.length]
+  );
+  cap.position.y = 0.29;
+  bottleGroup.add(cap);
+  
+  // Liquid inside
+  const liquid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.03, 0.18, 10),
+    liquidMats[liqIdx % liquidMats.length]
+  );
+  liquid.position.y = 0.1;
+  bottleGroup.add(liquid);
+  
+  bottleGroup.position.set(x, y, z);
+  return bottleGroup;
+}
+
+function createCan(x, y, z, liqIdx) {
+  const canGroup = new THREE.Group();
+  canGroup.name = `Can_${x.toFixed(1)}_${y.toFixed(1)}`;
+  
+  const canBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.033, 0.033, 0.12, 14),
+    matTrim
+  );
+  canBody.position.y = 0.06;
+  canGroup.add(canBody);
+  
+  const canTop = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.033, 0.01, 14),
+    matLatch
+  );
+  canTop.position.y = 0.125;
+  canGroup.add(canTop);
+  
+  const canTab = new THREE.Mesh(
+    new THREE.BoxGeometry(0.015, 0.005, 0.025),
+    matLatch
+  );
+  canTab.position.set(0, 0.13, 0);
+  canGroup.add(canTab);
+  
+  // Colored band
+  const band = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.034, 0.034, 0.06, 14),
+    capMats[liqIdx % capMats.length]
+  );
+  band.position.y = 0.06;
+  canGroup.add(band);
+  
+  canGroup.position.set(x, y, z);
+  return canGroup;
+}
+
+// Place products on shelves
+let prodIdx = 0;
+for (let row = 0; row < 3; row++) {
+  const y = 0.82 + row * 0.55;
+  for (let col = 0; col < 5; col++) {
+    const x = -0.45 + col * 0.18;
+    const z = 0.05 + (col % 2) * 0.05;
+    if (prodIdx % 3 === 0) {
+      productsGroup.add(createBottle(x, y, z, prodIdx));
+    } else {
+      productsGroup.add(createCan(x, y, z, prodIdx));
+    }
+    prodIdx++;
+  }
+}
+exportRoot.add(productsGroup);
+
+// === FLOATING ITEMS (zero-g outside) ===
+const floatingGroup = new THREE.Group();
+floatingGroup.name = 'FloatingItems';
+
+const floatData = [];
+
+function createFloatingBottle(px, py, pz, liqIdx) {
+  const g = new THREE.Group();
+  g.name = `FloatBottle_${floatData.length}`;
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.04, 0.25, 12), matBottle
+  );
+  g.add(body);
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.016, 0.028, 0.07, 10), matBottle
+  );
+  neck.position.y = 0.16;
+  g.add(neck);
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 0.025, 10),
+    capMats[liqIdx % 3]
+  );
+  cap.position.y = 0.2;
+  g.add(cap);
+  const liq = new THREE.Mesh(
+    new THREE.SphereGeometry(0.03, 10, 8),
+    liquidMats[liqIdx % 3]
+  );
+  liq.position.y = -0.05;
+  g.add(liq);
+  
+  // Blob liquid escaping
+  const blob = new THREE.Mesh(
+    new THREE.SphereGeometry(0.02, 8, 6),
+    liquidMats[liqIdx % 3]
+  );
+  blob.position.set(0.02, 0.22, 0.01);
+  blob.scale.set(1, 0.7, 1);
+  g.add(blob);
+  
+  g.position.set(px, py, pz);
+  floatData.push({
+    obj: g,
+    orbitRadius: Math.sqrt(px * px + pz * pz),
+    orbitSpeed: 0.15 + Math.random() * 0.2,
+    orbitOffset: Math.atan2(pz, px),
+    rotSpeed: new THREE.Vector3(
+      (Math.random() - 0.5) * 0.8,
+      (Math.random() - 0.5) * 0.5,
+      (Math.random() - 0.5) * 0.6
+    ),
+    floatAmp: 0.1 + Math.random() * 0.15,
+    floatFreq: 0.3 + Math.random() * 0.4,
+    baseY: py
+  });
+  return g;
+}
+
+function createFloatingCan(px, py, pz, liqIdx) {
+  const g = new THREE.Group();
+  g.name = `FloatCan_${floatData.length}`;
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 0.13, 14), matTrim
+  );
+  g.add(body);
+  const band = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.036, 0.06, 14),
+    capMats[liqIdx % 3]
+  );
+  g.add(band);
+  const top = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.035, 0.01, 14), matLatch
+  );
+  top.position.y = 0.07;
+  g.add(top);
+  
+  g.position.set(px, py, pz);
+  floatData.push({
+    obj: g,
+    orbitRadius: Math.sqrt(px * px + pz * pz),
+    orbitSpeed: 0.12 + Math.random() * 0.25,
+    orbitOffset: Math.atan2(pz, px),
+    rotSpeed: new THREE.Vector3(
+      (Math.random() - 0.5) * 1.0,
+      (Math.random() - 0.5) * 0.6,
+      (Math.random() - 0.5) * 0.7
+    ),
+    floatAmp: 0.08 + Math.random() * 0.12,
+    floatFreq: 0.25 + Math.random() * 0.5,
+    baseY: py
+  });
+  return g;
+}
+
+// Floating items around the machine
+const floatPositions = [
+  [1.8, 1.5, 0.5], [-1.5, 2.0, 1.0], [0.8, 3.0, -1.2],
+  [-1.2, 0.8, -1.5], [2.0, 2.5, -0.3], [-0.5, 2.8, 1.8],
+  [1.3, 0.5, 1.5], [-1.8, 1.8, -0.8], [0.3, 3.5, 0.8],
+  [1.6, 1.0, -1.0], [-0.8, 2.5, -1.8], [2.2, 2.0, 1.2]
+];
+
+for (let i = 0; i < floatPositions.length; i++) {
+  const [px, py, pz] = floatPositions[i];
+  if (i % 2 === 0) {
+    floatingGroup.add(createFloatingBottle(px, py, pz, i));
+  } else {
+    floatingGroup.add(createFloatingCan(px, py, pz, i));
+  }
+}
+
+// Floating caps (detached)
+for (let i = 0; i < 8; i++) {
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 0.015, 10),
+    capMats[i % 3]
+  );
+  const angle = (i / 8) * Math.PI * 2;
+  const r = 1.5 + Math.random() * 1.0;
+  cap.position.set(
+    Math.cos(angle) * r,
+    0.5 + Math.random() * 3.0,
+    Math.sin(angle) * r
+  );
+  cap.name = `FloatCap_${i}`;
+  floatingGroup.add(cap);
+  floatData.push({
+    obj: cap,
+    orbitRadius: r,
+    orbitSpeed: 0.2 + Math.random() * 0.3,
+    orbitOffset: angle,
+    rotSpeed: new THREE.Vector3(
+      (Math.random() - 0.5) * 2,
+      (Math.random() - 0.5) * 1.5,
+      (Math.random() - 0.5) * 2
+    ),
+    floatAmp: 0.15 + Math.random() * 0.2,
+    floatFreq: 0.3 + Math.random() * 0.6,
+    baseY: cap.position.y
+  });
+}
+
+exportRoot.add(floatingGroup);
+
+// === LIQUID SPHERES (free-floating blobs) ===
+const liquidBlobs = [];
+for (let i = 0; i < 15; i++) {
+  const r = 0.015 + Math.random() * 0.025;
+  const blob = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 8, 6),
+    liquidMats[i % 3]
+  );
+  blob.name = `LiquidBlob_${i}`;
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 0.8 + Math.random() * 2.0;
+  blob.position.set(
+    Math.cos(angle) * dist,
+    0.5 + Math.random() * 3.0,
+    Math.sin(angle) * dist
+  );
+  blob.scale.y = 0.6 + Math.random() * 0.8;
+  exportRoot.add(blob);
+  liquidBlobs.push({
+    mesh: blob,
+    orbitRadius: dist,
+    orbitSpeed: 0.1 + Math.random() * 0.15,
+    orbitOffset: angle,
+    floatFreq: 0.4 + Math.random() * 0.5,
+    floatAmp: 0.1 + Math.random() * 0.15,
+    baseY: blob.position.y
+  });
+}
+
+// === DISPLAY PANEL / SCREEN ===
+const screenGroup = new THREE.Group();
+screenGroup.name = 'DisplayPanel';
+
+const screenBg = new THREE.Mesh(
+  new THREE.BoxGeometry(0.35, 0.5, 0.02),
+  matScreen
+);
+screenBg.position.set(0.35, 1.8, 0.46);
+screenGroup.add(screenBg);
+
+// Price buttons grid
+for (let row = 0; row < 4; row++) {
+  for (let col = 0; col < 2; col++) {
+    const btn = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 0.01, 8),
+      matButton
+    );
+    btn.rotation.x = Math.PI / 2;
+    btn.position.set(
+      0.25 + col * 0.12,
+      1.5 - row * 0.1,
+      0.47
+    );
+    screenGroup.add(btn);
+  }
+}
+
+// Coin slot
+const coinSlot = new THREE.Mesh(
+  new THREE.BoxGeometry(0.02, 0.08, 0.01),
+  matSlot
+);
+coinSlot.position.set(0.35, 1.0, 0.46);
+screenGroup.add(coinSlot);
+
+// Bill acceptor
+const billSlot = new THREE.Mesh(
+  new THREE.BoxGeometry(0.12, 0.02, 0.01),
+  matSlot
+);
+billSlot.position.set(0.35, 0.85, 0.46);
+screenGroup.add(billSlot);
+
+exportRoot.add(screenGroup);
+
+// === ANTENNA / ORBITAL MODULE on top ===
+const antennaGroup = new THREE.Group();
+antennaGroup.name = 'AntennaModule';
+
+const antennaPole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.01, 0.015, 0.4, 8),
+  matTrim
+);
+antennaPole.position.set(0.3, 2.65, 0);
+antennaGroup.add(antennaPole);
+
+const antennaDish = new THREE.Mesh(
+  new THREE.SphereGeometry(0.08, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+  matLatch
+);
+antennaDish.position.set(0.3, 2.85, 0);
+antennaDish.rotation.x = Math.PI;
+antennaGroup.add(antennaDish);
+
+const antennaTip = new THREE.Mesh(
+  new THREE.SphereGeometry(0.015, 8, 6),
+  matButton
+);
+antennaTip.position.set(0.3, 2.88, 0);
+antennaGroup.add(antennaTip);
+
+// Solar panel on top
+const solarPanel = new THREE.Mesh(
+  new THREE.BoxGeometry(0.5, 0.01, 0.3),
+  new THREE.MeshStandardMaterial({
+    color: 0x1a1a3a, metalness: 0.7, roughness: 0.2
+  })
+);
+solarPanel.name = 'SolarPanel';
+solarPanel.position.set(-0.2, 2.48, 0);
+antennaGroup.add(solarPanel);
+
+// Solar panel grid lines
+for (let i = 0; i < 4; i++) {
+  const line = new THREE.Mesh(
+    new THREE.BoxGeometry(0.48, 0.012, 0.005),
+    matTrim
+  );
+  line.position.set(-0.2, 2.49, -0.1 + i * 0.07);
+  antennaGroup.add(line);
+}
+
+exportRoot.add(antennaGroup);
+
+// === GROUND PLATFORM ===
+const platformGeo = new THREE.CylinderGeometry(3.5, 3.8, 0.15, 32);
+const platform = new THREE.Mesh(platformGeo, matFloor);
+platform.name = 'Platform';
+platform.position.y = -0.08;
+platform.receiveShadow = true;
+scene.add(platform);
+
+// Platform ring detail
+const ringGeo = new THREE.TorusGeometry(3.65, 0.04, 8, 48);
+const ring = new THREE.Mesh(ringGeo, matTrim);
+ring.rotation.x = Math.PI / 2;
+ring.position.y = 0.0;
+scene.add(ring);
+
+// === LIGHTING (view-only, not in exportRoot) ===
+// Key light - warm
+const keyLight = new THREE.DirectionalLight(0xffeedd, 2.0);
+keyLight.position.set(4, 6, 3);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 20;
+keyLight.shadow.camera.left = -5;
+keyLight.shadow.camera.right = 5;
+keyLight.shadow.camera.top = 5;
+keyLight.shadow.camera.bottom = -2;
+scene.add(keyLight);
+
+// Fill light - cool
+const fillLight = new THREE.DirectionalLight(0x8899cc, 0.6);
+fillLight.position.set(-3, 3, -2);
+scene.add(fillLight);
+
+// Rim light
+const rimLight = new THREE.DirectionalLight(0x4466aa, 0.8);
+rimLight.position.set(-1, 1, -5);
+scene.add(rimLight);
+
+// Ambient
+const ambient = new THREE.AmbientLight(0x223344, 0.4);
+scene.add(ambient);
+
+// Point light inside machine (glow)
+const internalGlow = new THREE.PointLight(0x4488cc, 1.5, 2);
+internalGlow.position.set(-0.1, 1.4, 0.2);
+scene.add(internalGlow);
+
+// Accent point light for screen
+const screenGlow = new THREE.PointLight(0x2244aa, 0.8, 1.5);
+screenGlow.position.set(0.35, 1.8, 0.6);
+scene.add(screenGlow);
+
+// === STAR FIELD (background) ===
+const starGeo = new THREE.BufferGeometry();
+const starPositions = [];
+for (let i = 0; i < 500; i++) {
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.random() * Math.PI;
+  const r = 40 + Math.random() * 50;
+  starPositions.push(
+    r * Math.sin(phi) * Math.cos(theta),
+    r * Math.sin(phi) * Math.sin(theta) * 0.5 + 10,
+    r * Math.cos(phi)
+  );
+}
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, sizeAttenuation: true });
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// === DOOR ANIMATION STATE ===
+let doorOpen = false;
+let doorAngle = 0;
+let doorTargetAngle = 0;
+
+document.getElementById('doorBtn').addEventListener('click', () => {
+  doorOpen = !doorOpen;
+  doorTargetAngle = doorOpen ? -Math.PI / 3 : 0;
+});
+
+// === ANIMATION LOOP ===
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const dt = clock.getDelta();
+
+  // Door animation with easing
+  doorAngle += (doorTargetAngle - doorAngle) * 0.05;
+  doorPivot.rotation.y = doorAngle;
+
+  // Floating items animation
+  for (const fd of floatData) {
+    const angle = fd.orbitOffset + t * fd.orbitSpeed;
+    fd.obj.position.x = Math.cos(angle) * fd.orbitRadius;
+    fd.obj.position.z = Math.sin(angle) * fd.orbitRadius;
+    fd.obj.position.y = fd.baseY + Math.sin(t * fd.floatFreq + fd.orbitOffset) * fd.floatAmp;
+    fd.obj.rotation.x += fd.rotSpeed.x * 0.005;
+    fd.obj.rotation.y += fd.rotSpeed.y * 0.005;
+    fd.obj.rotation.z += fd.rotSpeed.z * 0.005;
+  }
+
+  // Liquid blobs
+  for (const lb of liquidBlobs) {
+    const angle = lb.orbitOffset + t * lb.orbitSpeed;
+    lb.mesh.position.x = Math.cos(angle) * lb.orbitRadius;
+    lb.mesh.position.z = Math.sin(angle) * lb.orbitRadius;
+    lb.mesh.position.y = lb.baseY + Math.sin(t * lb.floatFreq + angle) * lb.floatAmp;
+    lb.mesh.rotation.x = t * 0.3;
+    lb.mesh.rotation.z = t * 0.2;
+  }
+
+  // Subtle machine hover
+  exportRoot.position.y = Math.sin(t * 0.4) * 0.03;
+  exportRoot.rotation.y = Math.sin(t * 0.15) * 0.02;
+
+  // Internal glow pulse
+  internalGlow.intensity = 1.2 + Math.sin(t * 2) * 0.3;
+  screenGlow.intensity = 0.6 + Math.sin(t * 1.5 + 1) * 0.2;
+
+  // Antenna tip blink
+  antennaTip.material = antennaTip.material;
+  const blink = Math.sin(t * 3) > 0.7 ? 1.5 : 0.3;
+  antennaTip.material.emissiveIntensity = blink;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// === RESIZE ===
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// === GLB EXPORT ===
+window.__showcaseGLB = async () => {
+  const exporter = new GLTFExporter();
+  return await exporter.parseAsync(exportRoot, { binary: true });
+};
+</script>
+</body>
+</html>

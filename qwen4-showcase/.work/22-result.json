@@ -1,0 +1,1 @@
+{"id": "22", "model": "qwen4-showcase", "seconds": 501.3, "finish": "stop", "usage": {"completion_tokens": 367, "prompt_tokens": 918, "total_tokens": 1285, "prompt_tokens_details": {"cached_tokens": 0}}, "kind": "art", "file": "22-moss-desk-manual\\caption.json"}

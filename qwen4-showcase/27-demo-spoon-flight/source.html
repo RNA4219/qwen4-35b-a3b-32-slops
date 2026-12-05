@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>空飛ぶスプーン工学</title>
+<style>
+*{margin:0;padding:0}
+body{background:#0a0a10;overflow:hidden}
+canvas{display:block}
+</style>
+<script type="importmap">
+{"imports":{"three":"three","three/addons/":"three/addons/"}}
+</script>
+</head>
+<body>
+<script type="module">
+import*as THREE from'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+
+const W=window,D=12,FPS=24;
+
+let scene,cam,renderer,controls,clock;
+let spoonGroup,parts=[],lever,leverHandle;
+let forceDisplay,labelSprites=[],explodedTargets,assembledTargets;
+let captureMode=false,playbackTime=0;
+
+// Audio score
+W.__showcaseScore=[
+  {at:0.0,dur:0.8,freq:180,amp:0.15,type:'triangle'},
+  {at:0.3,dur:0.4,freq:440,amp:0.08,type:'sine'},
+  {at:1.5,dur:0.6,freq:220,amp:0.12,type:'triangle'},
+  {at:2.5,dur:1.0,freq:330,amp:0.10,type:'sine'},
+  {at:3.8,dur:0.5,freq:550,amp:0.15,type:'triangle'},
+  {at:4.5,dur:1.2,freq:165,amp:0.18,type:'triangle'},
+  {at:5.5,dur:0.3,freq:880,amp:0.20,type:'sine'},
+  {at:6.0,dur:0.8,freq:440,amp:0.12,type:'triangle'},
+  {at:7.0,dur:1.5,freq:220,amp:0.25,type:'triangle'},
+  {at:7.5,dur:0.4,freq:660,amp:0.18,type:'sine'},
+  {at:8.0,dur:0.3,freq:1100,amp:0.22,type:'sine'},
+  {at:8.5,dur:1.0,freq:330,amp:0.20,type:'triangle'},
+  {at:9.5,dur:0.6,freq:550,amp:0.15,type:'sine'},
+  {at:10.0,dur:1.5,freq:180,amp:0.25,type:'triangle'},
+  {at:10.5,dur:0.8,freq:440,amp:0.18,type:'sine'},
+  {at:11.0,dur:0.5,freq:220,amp:0.10,type:'triangle'},
+];
+
+const urlParams=new URLSearchParams(location.search);
+captureMode=urlParams.has('capture');
+
+function init(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x0a0a10);
+  scene.fog=new THREE.FogExp2(0x0a0a10,0.015);
+
+  cam=new THREE.PerspectiveCamera(45,16/9,0.1,200);
+  cam.position.set(0,2,12);
+  cam.lookAt(0,0,0);
+
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.2;
+  document.body.appendChild(renderer.domElement);
+
+  if(!captureMode){
+    controls=new OrbitControls(cam,renderer.domElement);
+    controls.enableDamping=true;
+    controls.dampingFactor=0.05;
+    controls.target.set(0,0,0);
+  }
+
+  clock=new THREE.Clock();
+
+  // Lighting - technical drawing style
+  const ambLight=new THREE.AmbientLight(0x8899aa,0.6);
+  scene.add(ambLight);
+  const dirLight=new THREE.DirectionalLight(0xffeedd,1.8);
+  dirLight.position.set(5,8,7);
+  dirLight.castShadow=false;
+  scene.add(dirLight);
+  const rimLight=new THREE.DirectionalLight(0x6688cc,0.8);
+  rimLight.position.set(-4,3,-5);
+  scene.add(rimLight);
+  const bottomFill=new THREE.DirectionalLight(0x667788,0.6);
+  bottomFill.position.set(0,-5,3);
+  scene.add(bottomFill);
+
+  // Grid floor
+  buildGrid();
+  // Spoon aircraft parts
+  buildSpoonAircraft();
+  // Lever mechanism
+  buildLever();
+  // Force display panels
+  buildForceDisplay();
+  // Technical labels
+  buildLabels();
+  // Title overlay
+  buildTitle();
+
+  onResize();
+  window.addEventListener('resize',onResize);
+
+  // Render initial frame
+  W.__showcaseDraw(0);
+
+  if(!captureMode){
+    animate();
+  }
+}
+
+function buildGrid(){
+  const gridGeo=new THREE.BufferGeometry();
+  const verts=[];
+  const gs=30,gh=0.01;
+  for(let i=-gs;i<=gs;i+=2){
+    verts.push(-gs,gh,i, gs,gh,i);
+    verts.push(i,gh,-gs, i,gh,gs);
+  }
+  gridGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  const gridMat=new THREE.LineBasicMaterial({color:0x1a1a2e,transparent:true,opacity:0.5});
+  const grid=new THREE.LineSegments(gridGeo,gridMat);
+  scene.add(grid);
+}
+
+function buildSpoonAircraft(){
+  spoonGroup=new THREE.Group();
+  scene.add(spoonGroup);
+
+  // Main spoon bowl - the fuselage
+  const bowlShape=new THREE.Shape();
+  bowlShape.moveTo(-0.8,0);
+  bowlShape.quadraticCurveTo(-0.8,0.6,0,0.7);
+  bowlShape.quadraticCurveTo(0.8,0.6,0.8,0);
+  bowlShape.quadraticCurveTo(0.8,-0.4,0,-0.5);
+  bowlShape.quadraticCurveTo(-0.8,-0.4,-0.8,0);
+
+  const bowlExSettings={depth:0.15,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.05,bevelSegments:4};
+  const bowlGeo=new THREE.ExtrudeGeometry(bowlShape,bowlExSettings);
+  bowlGeo.center();
+  const metalMat=new THREE.MeshStandardMaterial({
+    color:0xccccdd,metalness:0.9,roughness:0.15,
+    envMapIntensity:1.0
+  });
+  const bowlMesh=new THREE.Mesh(bowlGeo,metalMat);
+  bowlMesh.rotation.x=Math.PI/2;
+  bowlMesh.scale.set(2.5,2.5,1.5);
+  bowlMesh.userData={
+    name:'主翼体（スプーン碗部）',
+    assembledPos:new THREE.Vector3(0,0,0),
+    explodedPos:new THREE.Vector3(0,2.5,0),
+    explodedRot:new THREE.Euler(0,0,0)
+  };
+  parts.push(bowlMesh);
+  spoonGroup.add(bowlMesh);
+
+  // Spoon handle - the tail boom
+  const handleGeo=new THREE.CylinderGeometry(0.12,0.08,4,12);
+  const handleMat=new THREE.MeshStandardMaterial({
+    color:0xbbbbcc,metalness:0.85,roughness:0.2
+  });
+  const handleMesh=new THREE.Mesh(handleGeo,handleMat);
+  handleMesh.rotation.z=Math.PI/2;
+  handleMesh.position.set(-3.5,0,0);
+  handleMesh.userData={
+    name:'尾部ブーム（スプーン柄）',
+    assembledPos:new THREE.Vector3(-3.5,0,0),
+    explodedPos:new THREE.Vector3(-3.5,-2.0,1.5),
+    explodedRot:new THREE.Euler(0,0,Math.PI/4)
+  };
+  parts.push(handleMesh);
+  spoonGroup.add(handleMesh);
+
+  // Engine nacelles (mechanical contrast) - pair of cylinders
+  const engGeo=new THREE.CylinderGeometry(0.3,0.25,1.2,16);
+  const engMat=new THREE.MeshStandardMaterial({
+    color:0x556677,metalness:0.7,roughness:0.35
+  });
+  const eng1=new THREE.Mesh(engGeo,engMat);
+  eng1.rotation.z=Math.PI/6;
+  eng1.position.set(0.5,-0.8,0.8);
+  eng1.userData={
+    name:'補助エンジン・左',
+    assembledPos:new THREE.Vector3(0.5,-0.8,0.8),
+    explodedPos:new THREE.Vector3(2.5,-1.5,2.5),
+    explodedRot:new THREE.Euler(0,0.3,Math.PI/6)
+  };
+  parts.push(eng1);
+  spoonGroup.add(eng1);
+
+  const eng2=eng1.clone();
+  eng2.material=engMat.clone();
+  eng2.position.set(0.5,-0.8,-0.8);
+  eng2.userData={
+    name:'補助エンジン・右',
+    assembledPos:new THREE.Vector3(0.5,-0.8,-0.8),
+    explodedPos:new THREE.Vector3(2.5,-1.5,-2.5),
+    explodedRot:new THREE.Euler(0,-0.3,Math.PI/6)
+  };
+  parts.push(eng2);
+  spoonGroup.add(eng2);
+
+  // Wing struts (mechanical)
+  const strutGeo=new THREE.BoxGeometry(3,0.06,0.06);
+  const strutMat=new THREE.MeshStandardMaterial({color:0x889999,metalness:0.8,roughness:0.25});
+  const strut1=new THREE.Mesh(strutGeo,strutMat);
+  strut1.position.set(0,0.3,1.2);
+  strut1.rotation.y=0.15;
+  strut1.userData={
+    name:'翼ストラット・左',
+    assembledPos:new THREE.Vector3(0,0.3,1.2),
+    explodedPos:new THREE.Vector3(1,1.5,3.0),
+    explodedRot:new THREE.Euler(0,0.5,0)
+  };
+  parts.push(strut1);
+  spoonGroup.add(strut1);
+
+  const strut2=strut1.clone();
+  strut2.material=strutMat.clone();
+  strut2.position.set(0,0.3,-1.2);
+  strut2.rotation.y=-0.15;
+  strut2.userData={
+    name:'翼ストラット・右',
+    assembledPos:new THREE.Vector3(0,0.3,-1.2),
+    explodedPos:new THREE.Vector3(1,1.5,-3.0),
+    explodedRot:new THREE.Euler(0,-0.5,0)
+  };
+  parts.push(strut2);
+  spoonGroup.add(strut2);
+
+  // Tail fin
+  const finShape=new THREE.Shape();
+  finShape.moveTo(0,0);
+  finShape.lineTo(0.6,1.2);
+  finShape.lineTo(-0.2,0.8);
+  finShape.closePath();
+  const finGeo=new THREE.ExtrudeGeometry(finShape,{depth:0.04,bevelEnabled:false});
+  const finMat=new THREE.MeshStandardMaterial({color:0xaabbcc,metalness:0.85,roughness:0.2});
+  const finMesh=new THREE.Mesh(finGeo,finMat);
+  finMesh.position.set(-5,0.3,0);
+  finMesh.userData={
+    name:'垂直尾翼',
+    assembledPos:new THREE.Vector3(-5,0.3,0),
+    explodedPos:new THREE.Vector3(-5,3.0,0),
+    explodedRot:new THREE.Euler(0.3,0,0)
+  };
+  parts.push(finMesh);
+  spoonGroup.add(finMesh);
+
+  // Dashed explosion lines
+  buildExplosionLines();
+}
+
+function buildExplosionLines(){
+  const dashMat=new THREE.LineDashedMaterial({color:0x446688,dashSize:0.15,gapSize:0.1,transparent:true,opacity:0});
+  parts.forEach(p=>{
+    const a=p.userData.assembledPos;
+    const e=p.userData.explodedPos;
+    const pts=[a.clone(),e.clone()];
+    const geo=new THREE.BufferGeometry().setFromPoints(pts);
+    const line=new THREE.Line(geo,dashMat.clone());
+    line.computeLineDistances();
+    line.userData.isExplosionLine=true;
+    spoonGroup.add(line);
+  });
+}
+
+function buildLever(){
+  lever=new THREE.Group();
+  lever.position.set(4.5,-2.5,2);
+
+  // Base plate
+  const baseMat=new THREE.MeshStandardMaterial({color:0x445566,metalness:0.6,roughness:0.4});
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.15,0.8),baseMat);
+  lever.add(base);
+
+  // Fulcrum
+  const fulGeo=new THREE.ConeGeometry(0.15,0.4,4);
+  const ful=new THREE.Mesh(fulGeo,new THREE.MeshStandardMaterial({color:0x99887a,metalness:0.5,roughness:0.5}));
+  ful.position.y=0.25;
+  ful.rotation.y=Math.PI/4;
+  lever.add(ful);
+
+  // Lever arm
+  const armGeo=new THREE.BoxGeometry(2,0.08,0.12);
+  const armMat=new THREE.MeshStandardMaterial({color:0xcc9944,metalness:0.7,roughness:0.3});
+  leverHandle=new THREE.Mesh(armGeo,armMat);
+  leverHandle.position.set(0,0.5,0);
+  leverHandle.geometry.translate(0.5,0,0);
+  lever.add(leverHandle);
+
+  // Handle knob
+  const knob=new THREE.Mesh(
+    new THREE.SphereGeometry(0.12,12,12),
+    new THREE.MeshStandardMaterial({color:0xcc3333,metalness:0.3,roughness:0.6})
+  );
+  knob.position.set(1.8,0.5,0);
+  leverHandle.add(knob);
+
+  scene.add(lever);
+}
+
+function buildForceDisplay(){
+  // Create canvas-based force readout
+  buildForceCanvas();
+}
+
+let forceCanvas,forceCtx,forceSprite;
+function buildForceCanvas(){
+  forceCanvas=document.createElement('canvas');
+  forceCanvas.width=512;
+  forceCanvas.height=256;
+  forceCtx=forceCanvas.getContext('2d');
+  const tex=new THREE.CanvasTexture(forceCanvas);
+  tex.minFilter=THREE.LinearFilter;
+  const spriteMat=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
+  forceSprite=new THREE.Sprite(spriteMat);
+  forceSprite.scale.set(4,2,1);
+  forceSprite.position.set(5,2.5,0);
+  scene.add(forceSprite);
+  forceSprite.userData.texture=tex;
+}
+
+function updateForceCanvas(t){
+  const ctx=forceCtx;
+  const w=512,h=256;
+  ctx.clearRect(0,0,w,h);
+
+  // Background panel
+  ctx.fillStyle='rgba(10,15,25,0.85)';
+  ctx.strokeStyle='#3a5a7a';
+  ctx.lineWidth=2;
+  roundRect(ctx,4,4,w-8,h-8,8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Title
+  ctx.fillStyle='#7799bb';
+  ctx.font='bold 20px monospace';
+  ctx.fillText('推定力計測器',20,35);
+  ctx.font='14px monospace';
+  ctx.fillStyle='#556677';
+  ctx.fillText('THRUST FORCE MEASUREMENT',20,55);
+
+  // Compute force value based on time
+  let forceVal=0;
+  if(t<3)forceVal=0;
+  else if(t<5)forceVal=(t-3)/2*4200;
+  else if(t<7)forceVal=4200+Math.sin((t-5)*4)*800;
+  else if(t<9)forceVal=5000+Math.sin((t-5)*8)*2000;
+  else forceVal=8500+Math.sin(t*12)*1500;
+
+  // Digital readout
+  ctx.fillStyle='#00ff88';
+  ctx.font='bold 56px monospace';
+  const forceStr=Math.round(forceVal).toLocaleString();
+  ctx.fillText(forceStr+' N',20,120);
+
+  // Bar graph
+  const barW=Math.min(forceVal/12000,1)*460;
+  ctx.fillStyle=forceVal>8000?'#ff4444':forceVal>5000?'#ffaa00':'#44aaff';
+  ctx.fillRect(20,140,barW,20);
+  ctx.strokeStyle='#334455';
+  ctx.strokeRect(20,140,460,20);
+
+  // Scale marks
+  ctx.fillStyle='#556677';
+  ctx.font='11px monospace';
+  for(let i=0;i<=4;i++){
+    const x=20+i*115;
+    ctx.fillText((i*3000)+'N',x,175);
+    ctx.fillRect(x,162,1,6);
+  }
+
+  // Warning indicator
+  if(forceVal>8000){
+    ctx.fillStyle=t%0.5<0.25?'#ff3333':'#661111';
+    ctx.font='bold 18px monospace';
+    ctx.fillText('⚠ 異常推力検知',280,35);
+  }
+
+  // Status line
+  ctx.fillStyle='#8899aa';
+  ctx.font='14px monospace';
+  let status='待機中...';
+  if(t>=3&&t<5)status='加速テスト実行中';
+  else if(t>=5&&t<7)status='共振点通過';
+  else if(t>=7&&t<9)status='最大出力到達';
+  else if(t>=9)status='限界超え危険域';
+  ctx.fillText('状態: '+status,20,210);
+
+  // Efficiency readout
+  ctx.fillStyle='#667788';
+  ctx.font='13px monospace';
+  const eff=Math.max(0,100-forceVal/150).toFixed(1);
+  ctx.fillText('非効率率: '+eff+'%  |  構造負荷: '+Math.round(forceVal*0.7)+'kgf',20,235);
+
+  forceSprite.userData.texture.needsUpdate=true;
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+function buildLabels(){
+  // Floating label sprites for each part
+  const labelData=[
+    {text:'図1-A: 主翼体',sub:'SPOON BOWL FUSELAGE',pos:[0,4,0]},
+    {text:'図1-B: 尾部ブーム',sub:'TAIL BOOM',pos:[-4,3,1]},
+    {text:'図2: 分解図',sub:'EXPLODED VIEW',pos:[3,3.5,2]},
+  ];
+
+  labelData.forEach((ld,i)=>{
+    const c=document.createElement('canvas');
+    c.width=320;c.height=80;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='rgba(0,0,0,0)';
+    ctx.fillRect(0,0,320,80);
+    ctx.fillStyle='#99bbdd';
+    ctx.font='bold 18px monospace';
+    ctx.fillText(ld.text,10,28);
+    ctx.fillStyle='#556677';
+    ctx.font='12px monospace';
+    ctx.fillText(ld.sub,10,50);
+    ctx.strokeStyle='#3a5a7a';
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(10,60);ctx.lineTo(200,60);ctx.stroke();
+
+    const tex=new THREE.CanvasTexture(c);
+    tex.minFilter=THREE.LinearFilter;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+    sp.scale.set(3.2,0.8,1);
+    sp.position.set(...ld.pos);
+    sp.userData.labelIndex=i;
+    scene.add(sp);
+    labelSprites.push(sp);
+  });
+}
+
+// Title overlay
+let titleCanvas,titleCtx,titleSprite;
+function buildTitle(){
+  titleCanvas=document.createElement('canvas');
+  titleCanvas.width=800;titleCanvas.height=120;
+  titleCtx=titleCanvas.getContext('2d');
+  const tex=new THREE.CanvasTexture(titleCanvas);
+  tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(8,1.2,1);
+  sp.position.set(0,-3.5,5);
+  scene.add(sp);
+  titleSprite=sp;
+  titleSprite.userData.tex=tex;
+}
+
+function updateTitle(t){
+  const ctx=titleCtx;
+  ctx.clearRect(0,0,800,120);
+
+  let alpha=1;
+  if(t<1)alpha=t;
+  else if(t>10)alpha=Math.max(0,1-(t-10)/1.5);
+
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle='#ddeeff';
+  ctx.font='bold 36px monospace';
+  ctx.fillText('空飛ぶスプーン工学',120,45);
+  ctx.font='16px monospace';
+  ctx.fillStyle='#7799bb';
+  ctx.fillText('SPOON FLIGHT ENGINEERING — 技術分解図 第1版',120,75);
+  ctx.font='12px monospace';
+  ctx.fillStyle='#445566';
+  ctx.fillText('特許出願中 / 航空工学研究所 / 図面番号 SE-001',120,100);
+  ctx.globalAlpha=1;
+  const tex=titleSprite.userData.tex;
+  tex.needsUpdate=true;
+}
+
+// Main draw function
+W.__showcaseDraw=function(t){
+  t=Math.max(0,Math.min(D,t));
+  playbackTime=t;
+
+  // Phase: 0-3 assembled, 3-6 explode, 6-9 lever test, 9-12 max force + shake
+  const explodeFactor=smoothstep(3,5.5,t);
+  const leverPhase=smoothstep(5.5,7,t);
+  const maxForcePhase=smoothstep(8,9.5,t);
+
+  // Spoon group rotation - slight tumble during explosion
+  if(spoonGroup){
+    spoonGroup.rotation.y=t*0.15;
+    if(maxForcePhase>0){
+      spoonGroup.rotation.z=Math.sin(t*15)*0.03*maxForcePhase;
+      spoonGroup.position.y=Math.sin(t*12)*0.05*maxForcePhase;
+    }
+  }
+
+  // Animate parts
+  parts.forEach(p=>{
+    const ud=p.userData;
+    if(!ud.assembledPos)return;
+    const ap=ud.assembledPos,ep=ud.explodedPos;
+    p.position.lerpVectors(ap,ep,explodeFactor);
+    if(ud.explodedRot&&explodeFactor>0){
+      p.rotation.x=ud.explodedRot.x*explodeFactor;
+      p.rotation.z=THREE.MathUtils.lerp(p.rotation.z,ud.explodedRot.z,explodeFactor);
+    }
+  });
+
+  // Explosion lines visibility
+  spoonGroup.children.forEach(c=>{
+    if(c.userData.isExplosionLine){
+      c.material.opacity=explodeFactor*0.6;
+      c.visible=explodeFactor>0.01;
+    }
+  });
+
+  // Lever animation
+  if(leverHandle){
+    let leverAngle=0;
+    if(t>=5.5){
+      leverAngle=Math.sin((t-5.5)*3)*0.4*leverPhase;
+      if(t>8)leverAngle=Math.sin((t-5.5)*8)*0.6;
+    }
+    leverHandle.rotation.z=leverAngle;
+  }
+
+  // Force display
+  if(forceSprite){
+    const forceVis=smoothstep(2,3.5,t);
+    forceSprite.material.opacity=forceVis;
+    forceSprite.visible=forceVis>0.01;
+    if(forceVis>0.01)updateForceCanvas(t);
+  }
+
+  // Labels
+  labelSprites.forEach(sp=>{
+    const lv=smoothstep(1,2.5,t);
+    sp.material.opacity=lv*0.9;
+    sp.visible=lv>0.01;
+  });
+
+  // Camera movement
+  updateCamera(t);
+
+  // Title
+  updateTitle(t);
+
+  renderer.render(scene,cam);
+};
+
+function smoothstep(edge0,edge1,x){
+  const t=Math.max(0,Math.min(1,(x-edge0)/(edge1-edge0)));
+  return t*t*(3-2*t);
+}
+
+function updateCamera(t){
+  // Phase-based camera positions
+  let cx,cy,cz,tx,ty,tz;
+
+  if(t<3){
+    // Assembled overview - slow orbit
+    const a=t*0.3;
+    cx=Math.sin(a)*10;cy=3;cz=Math.cos(a)*10;
+    tx=0;ty=0;tz=0;
+  }else if(t<6){
+    // Explosion - pull back and rise
+    const f=smoothstep(3,6,t);
+    cx=THREE.MathUtils.lerp(Math.sin(0.9)*10,5,f);
+    cy=THREE.MathUtils.lerp(3,5,f);
+    cz=THREE.MathUtils.lerp(Math.cos(0.9)*10,8,f);
+    tx=0;ty=THREE.MathUtils.lerp(0,0.5,f);tz=0;
+  }else if(t<9){
+    // Lever test - move toward lever and display
+    const f=smoothstep(6,8,t);
+    cx=THREE.MathUtils.lerp(5,3,f);
+    cy=THREE.MathUtils.lerp(5,2,f);
+    cz=THREE.MathUtils.lerp(8,6,f);
+    tx=THREE.MathUtils.lerp(0,2,f);
+    ty=THREE.MathUtils.lerp(0.5,0,f);
+    tz=THREE.MathUtils.lerp(0,1,f);
+  }else{
+    // Max force - dramatic pull back + slight shake
+    const f=smoothstep(9,11,t);
+    cx=THREE.MathUtils.lerp(3,0,f);
+    cy=THREE.MathUtils.lerp(2,4,f);
+    cz=THREE.MathUtils.lerp(6,11,f);
+    tx=0;ty=0;tz=0;
+    // Shake
+    const shake=maxShake(t);
+    cx+=shake;cy+=shake*0.5;
+  }
+
+  cam.position.set(cx,cy,cz);
+  cam.lookAt(tx,ty,tz);
+}
+
+function maxShake(t){
+  if(t<9)return 0;
+  const intensity=Math.min(1,(t-9)/1)*0.08;
+  return Math.sin(t*23)*intensity;
+}
+
+function onResize(){
+  const w=window.innerWidth,h=window.innerHeight;
+  const aspect=16/9;
+  let rw,rh;
+  if(w/h>aspect){rh=h;rw=h*aspect;}
+  else{rw=w;rh=w/aspect;}
+  renderer.setSize(rw,rh);
+  cam.aspect=aspect;
+  cam.updateProjectionMatrix();
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  W.__showcaseDraw(t%D);
+  if(controls)controls.update();
+}
+
+init();
+</script>
+</body>
+</html>

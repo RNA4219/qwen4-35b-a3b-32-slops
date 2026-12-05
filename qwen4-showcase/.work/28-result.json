@@ -1,0 +1,1 @@
+{"id": "28", "model": "qwen4-showcase", "seconds": 57.2, "finish": "stop", "usage": {"completion_tokens": 6472, "prompt_tokens": 918, "total_tokens": 7390, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "demo", "file": "28-demo-rubber-nebula\\source.html"}

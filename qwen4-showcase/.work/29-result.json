@@ -1,0 +1,1 @@
+{"id": "29", "model": "qwen4-showcase", "seconds": 257.2, "finish": "stop", "usage": {"completion_tokens": 6489, "prompt_tokens": 1177, "total_tokens": 7666, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "demo", "file": "29-demo-paper-computer\\source.html"}

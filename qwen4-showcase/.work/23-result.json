@@ -1,0 +1,1 @@
+{"id": "23", "model": "qwen4-showcase", "seconds": 70.3, "finish": "stop", "usage": {"completion_tokens": 446, "prompt_tokens": 927, "total_tokens": 1373, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "art", "file": "23-moss-goldfish-night\\caption.json"}

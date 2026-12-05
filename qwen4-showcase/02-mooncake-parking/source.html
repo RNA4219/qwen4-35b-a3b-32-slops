@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>月面の縦列駐車</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;font-family:'Segoe UI','Hiragino Sans',sans-serif;color:#e0e0e0;width:100vw;height:100vh}
+#c{display:block;width:100%;height:100%}
+#hud{position:fixed;top:0;left:0;width:100%;pointer-events:none;padding:10px 16px;display:flex;justify-content:space-between;align-items:flex-start;z-index:10}
+.hud-box{background:rgba(0,0,0,0.65);border:1px solid rgba(255,180,60,0.3);border-radius:6px;padding:6px 12px;font-size:13px;line-height:1.5}
+#fuel-bar-outer{width:120px;height:10px;background:rgba(255,255,255,0.1);border-radius:5px;margin-top:3px}
+#fuel-bar{height:100%;background:linear-gradient(90deg,#ff4444,#ffaa22,#44dd66);border-radius:5px;transition:width 0.15s}
+#speed-display{color:#88ccff;font-variant-numeric:tabular-nums}
+#level-display{color:#ffcc44}
+#overlay{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;background:rgba(0,0,0,0.75);transition:opacity 0.4s}
+#overlay.hidden{opacity:0;pointer-events:none}
+#overlay h1{font-size:clamp(22px,5vw,42px);color:#ffcc44;margin-bottom:8px;text-shadow:0 0 20px rgba(255,180,40,0.5)}
+#overlay p{font-size:clamp(12px,2.5vw,16px);color:#aaa;max-width:420px;text-align:center;line-height:1.6;margin-bottom:16px}
+#start{font-size:18px;padding:12px 36px;background:linear-gradient(180deg,#ff8822,#cc5500);color:#fff;border:2px solid #ffaa44;border-radius:8px;cursor:pointer;font-weight:bold;letter-spacing:1px;min-width:48px;min-height:48px}
+#start:hover,#start:focus{background:linear-gradient(180deg,#ffaa44,#ee7722);outline:2px solid #fff;outline-offset:2px}
+#start:active{transform:scale(0.97)}
+#msg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(20px,5vw,36px);color:#ffcc44;text-shadow:0 0 20px rgba(255,180,40,0.6);z-index:15;pointer-events:none;opacity:0;transition:opacity 0.5s}
+#msg.show{opacity:1}
+#touch-controls{position:fixed;bottom:10px;left:0;width:100%;display:none;justify-content:space-between;padding:0 10px;z-index:12;pointer-events:none}
+.touch-btn{pointer-events:auto;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.12);border:2px solid rgba(255,255,255,0.25);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.touch-btn:active{background:rgba(255,180,60,0.35)}
+.touch-group{display:flex;gap:8px;align-items:center}
+@media(pointer:coarse){#touch-controls{display:flex}}
+#collision-flash{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,40,20,0.3);z-index:11;pointer-events:none;opacity:0;transition:opacity 0.1s}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" style="display:none">
+  <div class="hud-box">
+    <div>燃料</div>
+    <div id="fuel-bar-outer"><div id="fuel-bar" style="width:100%"></div></div>
+    <div>速度: <span id="speed-display">0.0</span> m/s</div>
+  </div>
+  <div class="hud-box" style="text-align:right">
+    <div>レベル <span id="level-display">1</span> / 5</div>
+    <div>スコア: <output id="score-display">0</output></div>
+  </div>
+</div>
+<div id="overlay">
+  <h1>月面の縦列駐車</h1>
+  <p>イモ型衛星の岩の間を回避し、ドッキングベイに正確に駐車せよ。<br>
+  <b>矢印/WASD</b>：推進 jet 噴射<br>
+  <b>Space</b>：ブレーキ<br>
+  低重力・慣性無視不可能。燃料に注意。</p>
+  <button id="start" aria-label="ゲームを開始する">🚀 打上げ開始</button>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="collision-flash"></div>
+<div id="touch-controls">
+  <div class="touch-group">
+    <button class="touch-btn" data-key="ArrowLeft" aria-label="左回転">↺</button>
+    <button class="touch-btn" data-key="ArrowRight" aria-label="右回転">↻</button>
+  </div>
+  <div class="touch-group">
+    <button class="touch-btn" data-key="ArrowUp" aria-label="加速">▲</button>
+    <button class="touch-btn" data-key="ArrowDown" aria-label="ブレーキ">▼</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020208);
+scene.fog = new THREE.FogExp2(0x020208, 0.008);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 500);
+
+// --- Stars ---
+const starGeo = new THREE.BufferGeometry();
+const starCount = 2000;
+const starPos = new Float32Array(starCount*3);
+const starSizes = new Float32Array(starCount);
+for(let i=0;i<starCount;i++){
+  const theta=Math.random()*Math.PI*2, phi=Math.acos(2*Math.random()-1), r=150+Math.random()*100;
+  starPos[i*3]=r*Math.sin(phi)*Math.cos(theta);
+  starPos[i*3+1]=r*Math.sin(phi)*Math.sin(theta);
+  starPos[i*3+2]=r*Math.cos(phi);
+  starSizes[i]=0.5+Math.random()*1.5;
+}
+starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+starGeo.setAttribute('size',new THREE.BufferAttribute(starSizes,1));
+const starMat = new THREE.PointsMaterial({color:0xffffff,size:0.8,sizeAttenuation:true,transparent:true,opacity:0.8});
+scene.add(new THREE.Points(starGeo, starMat));
+
+// --- Lighting ---
+const ambientLight = new THREE.AmbientLight(0x334466, 0.4);
+scene.add(ambientLight);
+const sunLight = new THREE.DirectionalLight(0xffeedd, 1.8);
+sunLight.position.set(30, 40, 20);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048,2048);
+sunLight.shadow.camera.left=-40; sunLight.shadow.camera.right=40;
+sunLight.shadow.camera.top=40; sunLight.shadow.camera.bottom=-40;
+sunLight.shadow.camera.near=1; sunLight.shadow.camera.far=100;
+sunLight.shadow.bias = -0.001;
+scene.add(sunLight);
+const fillLight = new THREE.DirectionalLight(0x6688bb, 0.3);
+fillLight.position.set(-20,10,-15);
+scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0xff8844, 0.25);
+rimLight.position.set(-10,5,30);
+scene.add(rimLight);
+
+// --- Ground (lunar surface) ---
+function createLunarSurface(){
+  const g = new THREE.PlaneGeometry(120, 120, 80, 80);
+  g.rotateX(-Math.PI/2);
+  const pos = g.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), z=pos.getZ(i);
+    const h = Math.sin(x*0.15)*0.3 + Math.cos(z*0.12)*0.25 + Math.sin(x*0.4+z*0.3)*0.15
+            + (Math.random()-0.5)*0.08;
+    pos.setY(i, h);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({
+    color:0x888888, roughness:0.95, metalness:0.05,
+    flatShading:true
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.receiveShadow = true;
+  mesh.position.y = -0.5;
+  return mesh;
+}
+const ground = createLunarSurface();
+scene.add(ground);
+
+// --- Potato-shaped moons/asteroids ---
+function createPotatoMoon(size, detail, color){
+  const g = new THREE.IcosahedronGeometry(size, detail);
+  const pos = g.attributes.position;
+  const v3 = new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    v3.fromBufferAttribute(pos, i);
+    const nx=v3.x/size, ny=v3.y/size, nz=v3.z/size;
+    const deform = 1 + 0.3*Math.sin(nx*3.7+1)*Math.cos(nz*2.9) + 0.2*Math.sin(ny*4.1+nz*2.3)
+                 + 0.15*Math.cos(nx*5.2+ny*3.1);
+    // Elongate to potato shape
+    v3.set(v3.x*1.4, v3.y*0.7, v3.z*deform);
+    pos.setXYZ(i, v3.x, v3.y, v3.z);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({
+    color, roughness:0.85, metalness:0.1, flatShading:true
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// --- Crater rocks ---
+function createRock(size){
+  const g = new THREE.DodecahedronGeometry(size, 1);
+  const pos = g.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const y = pos.getY(i);
+    pos.setY(i, y * (0.4 + Math.random()*0.3));
+    pos.setX(i, pos.getX(i)*(0.9+Math.random()*0.3));
+    pos.setZ(i, pos.getZ(i)*(0.9+Math.random()*0.3));
+  }
+  g.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({color:0x666666, roughness:0.9, flatShading:true});
+  const mesh = new THREE.Mesh(g, m);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// --- Docking Bay ---
+function createDockingBay(){
+  const group = new THREE.Group();
+  // Landing pad
+  const padGeo = new THREE.BoxGeometry(5, 0.15, 8);
+  const padMat = new THREE.MeshStandardMaterial({color:0x444444, roughness:0.7, metalness:0.3});
+  const pad = new THREE.Mesh(padGeo, padMat);
+  pad.receiveShadow = true;
+  pad.position.y = 0;
+  group.add(pad);
+
+  // Landing stripes
+  const stripeMat = new THREE.MeshStandardMaterial({color:0xffcc00, roughness:0.5, emissive:0xffaa00, emissiveIntensity:0.3});
+  for(let i=-2;i<=2;i++){
+    const sg = new THREE.BoxGeometry(4.2, 0.05, 0.3);
+    const s = new THREE.Mesh(sg, stripeMat);
+    s.position.set(0, 0.1, i*1.5);
+    group.add(s);
+  }
+
+  // Border lines
+  const borderMat = new THREE.MeshStandardMaterial({color:0xff4400, roughness:0.4, emissive:0xff2200, emissiveIntensity:0.5});
+  const bw = [
+    {s:[0.15,0.4,8], p:[-2.5,0.2,0]},
+    {s:[0.15,0.4,8], p:[2.5,0.2,0]},
+    {s:[5,0.4,0.15], p:[0,0.2,-4]},
+    {s:[5,0.4,0.15], p:[0,0.2,4]},
+  ];
+  bw.forEach(({s,p})=>{
+    const bg = new THREE.BoxGeometry(...s);
+    const b = new THREE.Mesh(bg, borderMat);
+    b.position.set(...p);
+    b.castShadow = true;
+    group.add(b);
+  });
+
+  // Corner lights
+  const lightMat = new THREE.MeshStandardMaterial({color:0x00ff88, emissive:0x00ff88, emissiveIntensity:2});
+  const corners = [[-2.5,0.5,-4],[2.5,0.5,-4],[-2.5,0.5,4],[2.5,0.5,4]];
+  corners.forEach(p=>{
+    const lg = new THREE.SphereGeometry(0.15, 8, 8);
+    const l = new THREE.Mesh(lg, lightMat);
+    l.position.set(...p);
+    group.add(l);
+    const pl = new THREE.PointLight(0x00ff88, 2, 5);
+    pl.position.set(...p);
+    group.add(pl);
+  });
+
+  // Center target
+  const targetGeo = new THREE.RingGeometry(0.3, 0.5, 16);
+  targetGeo.rotateX(-Math.PI/2);
+  const targetMat = new THREE.MeshStandardMaterial({color:0x00ffaa, emissive:0x00ff88, emissiveIntensity:1, side:THREE.DoubleSide});
+  const target = new THREE.Mesh(targetGeo, targetMat);
+  target.position.y = 0.12;
+  group.add(target);
+
+  return group;
+}
+
+// --- Spaceship (return craft) ---
+function createShip(){
+  const group = new THREE.Group();
+
+  // Main body - chrome/warm alternating
+  const bodyGeo = new THREE.CylinderGeometry(0.5, 0.7, 2.2, 8);
+  const bodyMat = new THREE.MeshStandardMaterial({color:0xcccccc, roughness:0.2, metalness:0.85});
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.rotation.x = Math.PI/2;
+  body.castShadow = true;
+  group.add(body);
+
+  // Nose cone
+  const noseGeo = new THREE.ConeGeometry(0.5, 1, 8);
+  const noseMat = new THREE.MeshStandardMaterial({color:0xff6622, roughness:0.3, metalness:0.7, emissive:0xff4400, emissiveIntensity:0.15});
+  const nose = new THREE.Mesh(noseGeo, noseMat);
+  nose.rotation.x = -Math.PI/2;
+  nose.position.z = -1.6;
+  nose.castShadow = true;
+  group.add(nose);
+
+  // Engine bell
+  const engGeo = new THREE.CylinderGeometry(0.35, 0.55, 0.6, 8, 1, true);
+  const engMat = new THREE.MeshStandardMaterial({color:0x888888, roughness:0.3, metalness:0.9, side:THREE.DoubleSide});
+  const eng = new THREE.Mesh(engGeo, engMat);
+  eng.rotation.x = Math.PI/2;
+  eng.position.z = 1.4;
+  group.add(eng);
+
+  // Warm accent bands
+  const bandMat = new THREE.MeshStandardMaterial({color:0xff8833, roughness:0.35, metalness:0.6, emissive:0xff6600, emissiveIntensity:0.2});
+  [-0.5, 0.5].forEach(z=>{
+    const bg = new THREE.TorusGeometry(0.6, 0.06, 8, 16);
+    const b = new THREE.Mesh(bg, bandMat);
+    b.position.z = z;
+    b.rotation.y = Math.PI/2;
+    group.add(b);
+  });
+
+  // Fins
+  const finMat = new THREE.MeshStandardMaterial({color:0xdd5500, roughness:0.4, metalness:0.5});
+  for(let i=0;i<3;i++){
+    const angle = (i/3)*Math.PI*2 + Math.PI/6;
+    const fg = new THREE.BoxGeometry(0.08, 0.6, 0.8);
+    const fin = new THREE.Mesh(fg, finMat);
+    fin.position.set(Math.cos(angle)*0.65, Math.sin(angle)*0.65, 0.8);
+    fin.rotation.z = angle;
+    fin.castShadow = true;
+    group.add(fin);
+  }
+
+  // Undercarriage glow
+  const glowGeo = new THREE.PlaneGeometry(1.2, 2);
+  const glowMat = new THREE.MeshBasicMaterial({color:0x44aaff, transparent:true, opacity:0.25, side:THREE.DoubleSide});
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  glow.rotation.x = Math.PI/2;
+  glow.position.y = -0.75;
+  group.add(glow);
+
+  // Undercarriage light
+  const ucl = new THREE.PointLight(0x44aaff, 1.5, 4);
+  ucl.position.y = -0.7;
+  group.add(ucl);
+
+  // Cockpit window
+  const winGeo = new THREE.SphereGeometry(0.25, 8, 8, 0, Math.PI, 0, Math.PI/2);
+  const winMat = new THREE.MeshStandardMaterial({color:0x88ccff, roughness:0.1, metalness:0.3, emissive:0x4488cc, emissiveIntensity:0.5, transparent:true, opacity:0.8});
+  const win = new THREE.Mesh(winGeo, winMat);
+  win.position.set(0, 0.35, -0.8);
+  win.rotation.x = -0.3;
+  group.add(win);
+
+  // Navigation lights
+  const navRMat = new THREE.MeshBasicMaterial({color:0xff0000});
+  const navLMat = new THREE.MeshBasicMaterial({color:0x00ff00});
+  const nlGeo = new THREE.SphereGeometry(0.06, 6, 6);
+  const navR = new THREE.Mesh(nlGeo, navRMat);
+  navR.position.set(0.7, 0, 0);
+  group.add(navR);
+  const navL = new THREE.Mesh(nlGeo.clone(), navLMat);
+  navL.position.set(-0.7, 0, 0);
+  group.add(navL);
+  const plR = new THREE.PointLight(0xff0000, 0.5, 2);
+  plR.position.copy(navR.position);
+  group.add(plR);
+  const plL = new THREE.PointLight(0x00ff00, 0.5, 2);
+  plL.position.copy(navL.position);
+  group.add(plL);
+
+  return group;
+}
+
+// --- Thruster flame particle system ---
+function createThrusterFlame(){
+  const count = 60;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count*3);
+  const sizes = new Float32Array(count);
+  const lifetimes = new Float32Array(count);
+  for(let i=0;i<count;i++){
+    positions[i*3]=0; positions[i*3+1]=0; positions[i*3+2]=0;
+    sizes[i]=0;
+    lifetimes[i]=0;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes,1));
+  const mat = new THREE.PointsMaterial({
+    color:0xff8833, size:0.3, sizeAttenuation:true,
+    transparent:true, opacity:0.8, blending:THREE.AdditiveBlending
+  });
+  const points = new THREE.Points(geo, mat);
+  points.userData = {lifetimes, velocities: new Float32Array(count*3), count};
+  return points;
+}
+
+function updateFlame(flame, origin, direction, intensity){
+  const {lifetimes, velocities, count} = flame.userData;
+  const pos = flame.geometry.attributes.position;
+  for(let i=0;i<count;i++){
+    if(lifetimes[i] <= 0 && intensity > 0.1){
+      lifetimes[i] = 0.3 + Math.random()*0.4;
+      pos.setXYZ(i, origin.x, origin.y, origin.z);
+      const spread = 0.5 * intensity;
+      velocities[i*3] = direction.x*8*intensity + (Math.random()-0.5)*spread;
+      velocities[i*3+1] = direction.y*8*intensity + (Math.random()-0.5)*spread;
+      velocities[i*3+2] = direction.z*8*intensity + (Math.random()-0.5)*spread;
+    }
+    if(lifetimes[i] > 0){
+      lifetimes[i] -= 0.016;
+      pos.setX(i, pos.getX(i) + velocities[i*3]*0.016);
+      pos.setY(i, pos.getY(i) + velocities[i*3+1]*0.016);
+      pos.setZ(i, pos.getZ(i) + velocities[i*3+2]*0.016);
+    } else {
+      pos.setXYZ(i, 0, -1000, 0);
+    }
+  }
+  pos.needsUpdate = true;
+}
+
+// --- Game State ---
+const STATE = {
+  phase: 'ready',
+  score: 0,
+  level: 1,
+  maxLevel: 5,
+  fuel: 100,
+  maxFuel: 100,
+  shipVel: new THREE.Vector3(),
+  shipAngVel: 0,
+  ship: null,
+  dockingBay: null,
+  obstacles: [],
+  potatoMoons: [],
+  flame: null,
+  flame2: null,
+  camTarget: new THREE.Vector3(),
+  camOffset: new THREE.Vector3(0, 12, 14),
+  keys: {},
+  collisionCooldown: 0,
+  levelCompleteTimer: 0,
+  shipPos: new THREE.Vector3(),
+  shipRot: 0,
+};
+
+const LEVELS = [
+  {start:[0,1.5,15], bay:[0,0,-10], bayRot:0, obstacles:3, moonSize:2.5, fuel:100, label:'レベル1: 基本駐車'},
+  {start:[8,1.5,12], bay:[-5,0,-8], bayRot:0.3, obstacles:5, moonSize:2.8, fuel:95, label:'レベル2: 斜め接近'},
+  {start:[-10,1.5,10], bay:[5,0,-12], bayRot:-0.4, obstacles:7, moonSize:3, fuel:90, label:'レベル3: 狭間回避'},
+  {start:[12,1.5,8], bay:[-8,0,-15], bayRot:0.6, obstacles:9, moonSize:3.2, fuel:85, label:'レベル4: 蛇行コース'},
+  {start:[0,1.5,18], bay:[0,0,-18], bayRot:0, obstacles:12, moonSize:3.5, fuel:80, label:'レベル5: 最終試験'},
+];
+
+function clearLevel(){
+  STATE.obstacles.forEach(o=>scene.remove(o));
+  STATE.potatoMoons.forEach(o=>scene.remove(o));
+  STATE.obstacles = [];
+  STATE.potatoMoons = [];
+  if(STATE.dockingBay) scene.remove(STATE.dockingBay);
+  if(STATE.ship) scene.remove(STATE.ship);
+  if(STATE.flame) scene.remove(STATE.flame);
+  if(STATE.flame2) scene.remove(STATE.flame2);
+}
+
+function setupLevel(levelIdx){
+  clearLevel();
+  const lv = LEVELS[levelIdx];
+  STATE.level = levelIdx+1;
+  STATE.fuel = lv.fuel;
+  STATE.maxFuel = lv.fuel;
+  STATE.shipVel.set(0,0,0);
+  STATE.shipAngVel = 0;
+  STATE.shipPos.set(...lv.start);
+  STATE.shipRot = Math.PI;
+
+  // Ship
+  STATE.ship = createShip();
+  STATE.ship.position.copy(STATE.shipPos);
+  STATE.ship.rotation.y = STATE.shipRot;
+  scene.add(STATE.ship);
+
+  // Thruster flames
+  STATE.flame = createThrusterFlame();
+  scene.add(STATE.flame);
+  STATE.flame2 = createThrusterFlame();
+  scene.add(STATE.flame2);
+
+  // Docking bay
+  STATE.dockingBay = createDockingBay();
+  STATE.dockingBay.position.set(...lv.bay);
+  STATE.dockingBay.position.y = -0.3;
+  STATE.dockingBay.rotation.y = lv.bayRot;
+  scene.add(STATE.dockingBay);
+
+  // Obstacles - potato moons
+  const moonColors = [0x8B7355, 0x9B8B6E, 0x7A6B55, 0xA0926B, 0x6B5B45];
+  for(let i=0;i<lv.obstacles;i++){
+    const angle = (i/lv.obstacles)*Math.PI*2 + Math.random()*0.5;
+    const dist = 5 + Math.random()*15;
+    const x = Math.cos(angle)*dist;
+    const z = Math.sin(angle)*dist - 2;
+    const size = lv.moonSize*(0.6+Math.random()*0.6);
+    const moon = createPotatoMoon(size, 2, moonColors[i%moonColors.length]);
+    moon.position.set(x, size*0.3-0.5, z);
+    moon.rotation.set(Math.random()*2, Math.random()*3, Math.random()*1.5);
+    moon.userData.radius = size*1.2;
+    scene.add(moon);
+    STATE.potatoMoons.push(moon);
+
+    // Add small rocks near moons
+    if(Math.random()>0.4){
+      const rock = createRock(0.3+Math.random()*0.5);
+      rock.position.set(x+(Math.random()-0.5)*3, -0.3, z+(Math.random()-0.5)*3);
+      rock.rotation.set(Math.random(),Math.random(),Math.random());
+      scene.add(rock);
+      STATE.obstacles.push(rock);
+    }
+  }
+
+  // Extra scattered rocks
+  for(let i=0;i<lv.obstacles;i++){
+    const rock = createRock(0.4+Math.random()*0.8);
+    const rx = (Math.random()-0.5)*30;
+    const rz = (Math.random()-0.5)*30 - 5;
+    // Don't place too close to bay or start
+    const db = new THREE.Vector3(...lv.bay);
+    const st = new THREE.Vector3(...lv.start);
+    if(rock.position.distanceTo(db)>5 && rock.position.distanceTo(st)>5){
+      rock.position.set(rx, -0.3, rz);
+      rock.rotation.set(Math.random(),Math.random(),Math.random());
+      scene.add(rock);
+      STATE.obstacles.push(rock);
+    }
+  }
+
+  updateHUD();
+  showMessage(lv.label);
+}
+
+function updateHUD(){
+  document.getElementById('fuel-bar').style.width = (STATE.fuel/STATE.maxFuel*100)+'%';
+  document.getElementById('speed-display').textContent = STATE.shipVel.length().toFixed(1);
+  document.getElementById('level-display').textContent = STATE.level;
+  document.getElementById('score-display').textContent = STATE.score;
+}
+
+function showMessage(text, duration=2000){
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), duration);
+}
+
+function flashCollision(){
+  const el = document.getElementById('collision-flash');
+  el.style.opacity = '1';
+  setTimeout(()=>el.style.opacity='0', 150);
+}
+
+// --- Input ---
+document.addEventListener('keydown', e=>{STATE.keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+document.addEventListener('keyup', e=>{STATE.keys[e.code]=false;});
+
+// Touch controls
+document.querySelectorAll('.touch-btn').forEach(btn=>{
+  const key = btn.dataset.key;
+  btn.addEventListener('touchstart', e=>{e.preventDefault(); STATE.keys[key]=true;}, {passive:false});
+  btn.addEventListener('touchend', e=>{e.preventDefault(); STATE.keys[key]=false;}, {passive:false});
+  btn.addEventListener('mousedown', e=>{STATE.keys[key]=true;});
+  btn.addEventListener('mouseup', e=>{STATE.keys[key]=false;});
+});
+
+// --- Physics ---
+const GRAVITY = -1.2; // Low gravity
+const THRUST = 6.0;
+const ROTATION_SPEED = 2.5;
+const DAMPING = 0.995;
+const FUEL_RATE = 18; // per second
+const COLLISION_PENETRATION = 0.3;
+
+function updatePhysics(dt){
+  if(STATE.phase !== 'playing') return;
+  dt = Math.min(dt, 0.05);
+
+  const ship = STATE.ship;
+  const forward = new THREE.Vector3(0,0,-1).applyQuaternion(ship.quaternion);
+  const right = new THREE.Vector3(1,0,0).applyQuaternion(ship.quaternion);
+  const up = new THREE.Vector3(0,1,0);
+
+  let thrusting = false;
+  let thrustDir = new THREE.Vector3();
+  let thrustIntensity = 0;
+
+  // Rotation
+  if(STATE.keys['ArrowLeft'] || STATE.keys['KeyA']){
+    STATE.shipAngVel += ROTATION_SPEED * dt;
+  }
+  if(STATE.keys['ArrowRight'] || STATE.keys['KeyD']){
+    STATE.shipAngVel -= ROTATION_SPEED * dt;
+  }
+  STATE.shipAngVel *= 0.92;
+  STATE.shipRot += STATE.shipAngVel * dt;
+  ship.rotation.y = STATE.shipRot;
+
+  // Thrust
+  if(STATE.keys['ArrowUp'] || STATE.keys['KeyW']){
+    if(STATE.fuel > 0){
+      thrusting = true;
+      thrustDir.copy(forward);
+      STATE.shipVel.add(thrustDir.multiplyScalar(THRUST * dt));
+      STATE.fuel -= FUEL_RATE * dt;
+      thrustIntensity = 1;
+    }
+  }
+  if(STATE.keys['ArrowDown'] || STATE.keys['KeyS']){
+    if(STATE.fuel > 0){
+      thrusting = true;
+      thrustDir.copy(forward).negate();
+      STATE.shipVel.add(thrustDir.multiplyScalar(THRUST * 0.6 * dt));
+      STATE.fuel -= FUEL_RATE * 0.6 * dt;
+      thrustIntensity = 0.6;
+    }
+  }
+  if(STATE.keys['Space']){
+    // Brake - dampen velocity
+    STATE.shipVel.multiplyScalar(1 - 2.5 * dt);
+  }
+
+  // Lateral thrust (Q/E)
+  if(STATE.keys['KeyQ']){
+    if(STATE.fuel > 0){
+      STATE.shipVel.add(right.clone().multiplyScalar(-THRUST*0.4*dt));
+      STATE.fuel -= FUEL_RATE*0.4*dt;
+      thrusting = true;
+      thrustIntensity = Math.max(thrustIntensity, 0.4);
+    }
+  }
+  if(STATE.keys['KeyE']){
+    if(STATE.fuel > 0){
+      STATE.shipVel.add(right.clone().multiplyScalar(THRUST*0.4*dt));
+      STATE.fuel -= FUEL_RATE*0.4*dt;
+      thrusting = true;
+      thrustIntensity = Math.max(thrustIntensity, 0.4);
+    }
+  }
+
+  STATE.fuel = Math.max(0, STATE.fuel);
+
+  // Gravity (very light)
+  STATE.shipVel.y += GRAVITY * dt * 0.3;
+
+  // Damping (space is empty but let's add slight drag for playability)
+  STATE.shipVel.multiplyScalar(DAMPING);
+
+  // Update position
+  STATE.shipPos.add(STATE.shipVel.clone().multiplyScalar(dt));
+
+  // Ground constraint
+  if(STATE.shipPos.y < 1.0){
+    STATE.shipPos.y = 1.0;
+    if(STATE.shipVel.y < 0) STATE.shipVel.y *= -0.2;
+  }
+
+  // Boundary
+  const bound = 35;
+  ['x','z'].forEach(axis=>{
+    if(Math.abs(STATE.shipPos[axis]) > bound){
+      STATE.shipPos[axis] = Math.sign(STATE.shipPos[axis])*bound;
+      STATE.shipVel[axis] *= -0.5;
+    }
+  });
+
+  ship.position.copy(STATE.shipPos);
+
+  // Collision with obstacles
+  STATE.collisionCooldown = Math.max(0, STATE.collisionCooldown - dt);
+  const allObs = [...STATE.potatoMoons, ...STATE.obstacles];
+  for(const obs of allObs){
+    const r = obs.userData.radius || 1.0;
+    const dist = STATE.shipPos.distanceTo(obs.position);
+    if(dist < r + 0.8){
+      // Bounce
+      const normal = STATE.shipPos.clone().sub(obs.position).normalize();
+      const velAlongNormal = STATE.shipVel.dot(normal);
+      if(velAlongNormal < 0){
+        STATE.shipVel.add(normal.multiplyScalar(-velAlongNormal * 1.5));
+        STATE.shipPos.copy(obs.position.clone().add(normal.clone().normalize().multiplyScalar(r + 1.0)));
+        if(STATE.collisionCooldown <= 0){
+          STATE.fuel -= 8;
+          STATE.score = Math.max(0, STATE.score - 5);
+          flashCollision();
+          STATE.collisionCooldown = 0.5;
+        }
+      }
+    }
+  }
+
+  // Flame particles
+  if(thrusting && thrustIntensity > 0){
+    const flameOrigin = STATE.shipPos.clone().add(forward.clone().negate().multiplyScalar(1.5));
+    const flameDir = forward.clone().negate();
+    updateFlame(STATE.flame, flameOrigin, flameDir, thrustIntensity);
+
+    const sideOffset = STATE.shipRot;
+    const f2Origin = STATE.shipPos.clone().add(new THREE.Vector3(0,-0.3,0));
+    updateFlame(STATE.flame2, f2Origin, new THREE.Vector3(0,-0.5,0).normalize(), thrustIntensity*0.3);
+  } else {
+    // Fade out flames
+    const {lifetimes, count} = STATE.flame.userData;
+    for(let i=0;i<count;i++) lifetimes[i] = Math.min(lifetimes[i], 0.05);
+  }
+
+  // Check docking success
+  checkDocking();
+
+  // Check fuel out
+  if(STATE.fuel <= 0 && STATE.shipVel.length() < 0.1 && STATE.shipPos.y <= 1.05){
+    // Stranded
+    endGame(false, '燃料切れ！漂空死...');
+  }
+
+  updateHUD();
+}
+
+function checkDocking(){
+  const bay = STATE.dockingBay;
+  if(!bay) return;
+  const dist = STATE.shipPos.distanceTo(bay.position);
+  const speed = STATE.shipVel.length();
+
+  if(dist < 2.5 && speed < 1.5){
+    // Check ship orientation roughly aligned with bay
+    const bayDir = new THREE.Vector3(0,0,1).applyQuaternion(bay.quaternion);
+    const shipDir = new THREE.Vector3(0,0,-1).applyQuaternion(STATE.ship.quaternion);
+    const alignment = Math.abs(bayDir.dot(shipDir));
+
+    if(alignment > 0.7){
+      // Success!
+      const fuelBonus = Math.round(STATE.fuel * 2);
+      const speedBonus = Math.round((1.5-speed)*20);
+      const levelScore = 100 + fuelBonus + speedBonus;
+      STATE.score += levelScore;
+
+      if(STATE.level >= STATE.maxLevel){
+        endGame(true, `全レベルクリア！最終スコア: ${STATE.score}`);
+      } else {
+        showMessage(`🎉 駐車成功！ +${levelScore}点`, 2500);
+        STATE.phase = 'levelTransition';
+        setTimeout(()=>{
+          setupLevel(STATE.level); // level is already incremented in setupLevel
+          STATE.phase = 'playing';
+        }, 2500);
+      }
+    }
+  }
+}
+
+function endGame(won, message){
+  STATE.phase = 'ended';
+  showMessage(message, 5000);
+  setTimeout(()=>{
+    const overlay = document.getElementById('overlay');
+    overlay.classList.remove('hidden');
+    document.getElementById('hud').style.display = 'none';
+    const h1 = overlay.querySelector('h1');
+    const p = overlay.querySelector('p');
+    if(won){
+      h1.textContent = '🏆 任務完了！';
+      h1.style.color = '#44ff88';
+    } else {
+      h1.textContent = '💥 任務失敗';
+      h1.style.color = '#ff4444';
+    }
+    p.innerHTML = `最終スコア: <b>${STATE.score}</b><br>到達レベル: ${STATE.level}`;
+    document.getElementById('start').textContent = '🔄 リスタート';
+  }, won ? 3000 : 2000);
+}
+
+// --- Camera ---
+function updateCamera(){
+  if(STATE.ship){
+    STATE.camTarget.lerp(STATE.shipPos, 0.08);
+  }
+  const camPos = STATE.camTarget.clone().add(STATE.camOffset);
+  camera.position.lerp(camPos, 0.06);
+  camera.lookAt(STATE.camTarget.x, STATE.camTarget.y + 1, STATE.camTarget.z);
+}
+
+// --- Animation Loop ---
+let lastTime = 0;
+let flameTime = 0;
+
+function animate(time){
+  requestAnimationFrame(animate);
+  const dt = Math.min((time - lastTime)/1000, 0.05);
+  lastTime = time;
+
+  if(STATE.phase === 'playing'){
+    updatePhysics(dt);
+  }
+
+  updateCamera();
+
+  // Animate docking bay lights
+  if(STATE.dockingBay){
+    STATE.dockingBay.children.forEach(child=>{
+      if(child.material && child.material.emissiveIntensity !== undefined && child.material.emissive && child.material.emissive.g > 0.5){
+        child.material.emissiveIntensity = 1.5 + Math.sin(time*0.005)*0.5;
+      }
+    });
+  }
+
+  // Slowly rotate distant potato moons for atmosphere
+  STATE.potatoMoons.forEach((m,i)=>{
+    m.rotation.y += 0.001*(i%2===0?1:-1);
+  });
+
+  renderer.render(scene, camera);
+}
+
+// --- Start/Restart ---
+function startGame(){
+  STATE.phase = 'playing';
+  STATE.score = 0;
+  STATE.level = 0;
+  setupLevel(0);
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('hud').style.display = 'flex';
+}
+
+document.getElementById('start').addEventListener('click', startGame);
+document.getElementById('start').addEventListener('keydown', e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();startGame();}});
+
+// --- Resize ---
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- Showcase API ---
+window.__showcaseState = ()=>({phase: STATE.phase, score: STATE.score});
+
+// --- Initial render ---
+camera.position.set(0, 15, 20);
+camera.lookAt(0, 0, 0);
+
+// Pre-setup a demo scene for first paint
+(function setupDemoScene(){
+  // Add a few decorative moons
+  for(let i=0;i<5;i++){
+    const moon = createPotatoMoon(2+Math.random()*2, 2, [0x8B7355,0x9B8B6E,0x7A6B55][i%3]);
+    const a = (i/5)*Math.PI*2;
+    moon.position.set(Math.cos(a)*12, 1, Math.sin(a)*12-3);
+    moon.rotation.set(Math.random(),Math.random()*2,Math.random());
+    scene.add(moon);
+  }
+  // Add a demo ship
+  const demoShip = createShip();
+  demoShip.position.set(0, 2, 5);
+  demoShip.rotation.y = Math.PI*0.8;
+  scene.add(demoShip);
+  STATE.ship = demoShip;
+  STATE.shipPos.set(0,2,5);
+
+  // Demo docking bay
+  const demoBay = createDockingBay();
+  demoBay.position.set(0, -0.3, -8);
+  scene.add(demoBay);
+  STATE.dockingBay = demoBay;
+
+  // Some rocks
+  for(let i=0;i<8;i++){
+    const rock = createRock(0.5+Math.random()*0.7);
+    rock.position.set((Math.random()-0.5)*20, -0.2, (Math.random()-0.5)*20);
+    rock.rotation.set(Math.random(),Math.random(),Math.random());
+    scene.add(rock);
+  }
+})();
+
+renderer.render(scene, camera);
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>

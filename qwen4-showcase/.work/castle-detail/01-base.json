@@ -1,0 +1,1 @@
+{"id": "castle-detail-01-base", "model": "qwen4-showcase", "seconds": 107.3, "finish": "stop", "usage": {"completion_tokens": 8458, "prompt_tokens": 811, "total_tokens": 9269, "prompt_tokens_details": {"cached_tokens": 187}}}

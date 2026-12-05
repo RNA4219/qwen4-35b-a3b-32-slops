@@ -1,0 +1,1 @@
+{"id": "07-detail", "model": "qwen4-showcase", "seconds": 173.9, "finish": "stop", "usage": {"completion_tokens": 8438, "prompt_tokens": 1611, "total_tokens": 10049, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "game", "file": "07-teacup-tug\\source.html"}

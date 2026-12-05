@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data: file:; font-src 'self' data:; media-src 'self' blob: data: file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>クレヨン潮汐観測所</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#3a2820;display:flex;flex-direction:column;align-items:center;min-height:100vh;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;color:#f5e6d0;overflow:hidden}
+header{padding:8px 0 4px;text-align:center;width:100%}
+header h1{font-size:1.3em;letter-spacing:.15em;text-shadow:2px 2px 0 #1a0e08}
+header p{font-size:.75em;opacity:.7;margin-top:2px}
+#controls{display:flex;gap:8px;padding:6px 12px;flex-wrap:wrap;justify-content:center;align-items:center}
+fieldset{border:2px solid #8b6e54;border-radius:8px;padding:4px 10px;display:flex;gap:6px;align-items:center}
+legend{font-size:.75em;padding:0 4px;color:#d4b896}
+button{min-width:44px;min-height:44px;border:2px solid #6b4e3a;border-radius:8px;background:#5a3e2e;color:#f5e6d0;font-size:.85em;cursor:pointer;transition:background .15s,transform .1s;padding:4px 12px}
+button:hover,button:focus{background:#7a5e4a;outline:2px solid #f0c878;outline-offset:2px}
+button:active{transform:scale(.95)}
+button.active{background:#c47a2e;color:#fff;border-color:#f0c878}
+button:focus-visible{outline:3px solid #f0c878;outline-offset:2px}
+.color-swatch{width:36px;height:36px;border-radius:50%;border:3px solid #3a2820;cursor:pointer;min-width:44px;min-height:44px;padding:0;background-clip:padding-box,transparent;display:inline-flex;align-items:center;justify-content:center}
+.color-swatch:focus-visible{outline:3px solid #f0c878;outline-offset:2px}
+.color-swatch.active{border-color:#f0c878;box-shadow:0 0 8px #f0c878}
+.color-inner{width:26px;height:26px;border-radius:50%;pointer-events:none}
+#canvas-wrap{position:relative;border:4px solid #6b4e3a;border-radius:6px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+canvas{display:block;cursor:crosshair;touch-action:none}
+#status-bar{display:flex;gap:16px;padding:4px 12px;font-size:.75em;opacity:.8}
+output{font-family:monospace;color:#f0c878}
+#live-region{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+input[type=range]{width:80px;accent-color:#c47a2e;min-height:44px}
+label[for]{font-size:.8em}
+</style>
+</head>
+<body>
+<header>
+<h1>🌊 クレヨン潮汐観測所</h1>
+<p>潮位に合わせて海面が動きます。クレヨンで描いた絵が波に揺られます。</p>
+</header>
+<div id="controls">
+<fieldset>
+<legend>色</legend>
+<button class="color-swatch active" data-color="#e84545" aria-label="赤"><span class="color-inner" style="background:#e84545"></span></button>
+<button class="color-swatch" data-color="#f0a030" aria-label="橙"><span class="color-inner" style="background:#f0a030"></span></button>
+<button class="color-swatch" data-color="#f5e660" aria-label="黄"><span class="color-inner" style="background:#f5e660"></span></button>
+<button class="color-swatch" data-color="#4a9e6f" aria-label="緑"><span class="color-inner" style="background:#4a9e6f"></span></button>
+<button class="color-swatch" data-color="#4a7fbf" aria-label="青"><span class="color-inner" style="background:#4a7fbf"></span></button>
+<button class="color-swatch" data-color="#8b5fae" aria-label="紫"><span class="color-inner" style="background:#8b5fae"></span></button>
+<button class="color-swatch" data-color="#5a3e2e" aria-label="茶"><span class="color-inner" style="background:#5a3e2e"></span></button>
+<button class="color-swatch" data-color="#f5f0e0" aria-label="白"><span class="color-inner" style="background:#f5f0e0"></span></button>
+</fieldset>
+<fieldset>
+<legend>ペンの太さ</legend>
+<label for="sizeSlider">細</label>
+<input type="range" id="sizeSlider" min="3" max="30" value="10" aria-label="筆の太さ">
+<label for="sizeSlider">太</label>
+</fieldset>
+<fieldset>
+<legend>操作</legend>
+<button id="btnClear">全消去</button>
+<button id="btnUndo">１つ戻す</button>
+</fieldset>
+</div>
+<div id="canvas-wrap">
+<canvas id="mainCanvas" aria-label="クレヨン描画キャンバス"></canvas>
+</div>
+<div id="status-bar">
+<span>ストローク数: <output id="strokeCount">0</output></span>
+<span>潮位: <output id="tideLevel">0</output> cm</span>
+</div>
+<div id="live-region" role="status" aria-live="polite"></div>
+
+<script>
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const W = Math.min(window.innerWidth - 20, 780);
+const H = Math.min(window.innerHeight - 200, 520);
+canvas.width = W;
+canvas.height = H;
+
+let currentColor = '#e84545';
+let brushSize = 10;
+let strokes = [];
+let currentStroke = null;
+let drawing = false;
+let strokeCount = 0;
+let time = 0;
+
+// Tide: sinusoidal high/low
+const TIDE_PERIOD = 8; // seconds per full cycle
+const TIDE_AMPLITUDE = 0.18; // fraction of canvas height
+const TIDE_BASE = 0.55; // base waterline at 55% down
+
+function getTideY(t) {
+  return H * (TIDE_BASE + TIDE_AMPLITUDE * Math.sin(t * Math.PI * 2 / TIDE_PERIOD));
+}
+
+// Paper texture (noise)
+const paperCanvas = document.createElement('canvas');
+paperCanvas.width = W; paperCanvas.height = H;
+const pctx = paperCanvas.getContext('2d');
+function generatePaper() {
+  pctx.fillStyle = '#f5eed6';
+  pctx.fillRect(0, 0, W, H);
+  const imgData = pctx.getImageData(0, 0, W, H);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 18;
+    d[i] += n; d[i+1] += n; d[i+2] += n;
+  }
+  pctx.putImageData(imgData, 0, 0);
+}
+generatePaper();
+
+// Crayon stroke rendering
+function drawCrayonStroke(context, points, color, size) {
+  if (points.length < 2) {
+    if (points.length === 1) {
+      drawCrayonDot(context, points[0], color, size);
+    }
+    return;
+  }
+  context.save();
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  // Multiple offset passes for crayon texture
+  for (let pass = 0; pass < 3; pass++) {
+    context.globalAlpha = pass === 0 ? 0.7 : 0.3;
+    context.strokeStyle = color;
+    context.lineWidth = size + pass * 1.5;
+    context.beginPath();
+    for (let i = 0; i < points.length; i++) {
+      const ox = (Math.sin(i * 3.7 + pass * 2.1) * size * 0.15);
+      const oy = (Math.cos(i * 2.9 + pass * 1.3) * size * 0.15);
+      if (i === 0) context.moveTo(points[i].x + ox, points[i].y + oy);
+      else context.lineTo(points[i].x + ox, points[i].y + oy);
+    }
+    context.stroke();
+  }
+  // Grainy texture dots along path
+  context.globalAlpha = 0.25;
+  for (let i = 0; i < points.length; i += 2) {
+    for (let j = 0; j < 3; j++) {
+      const dx = (Math.random() - 0.5) * size * 1.2;
+      const dy = (Math.random() - 0.5) * size * 1.2;
+      context.fillStyle = color;
+      context.beginPath();
+      context.arc(points[i].x + dx, points[i].y + dy, Math.random() * 1.5 + 0.5, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  context.restore();
+}
+
+function drawCrayonDot(context, pt, color, size) {
+  context.save();
+  context.globalAlpha = 0.7;
+  context.fillStyle = color;
+  context.beginPath();
+  context.arc(pt.x, pt.y, size / 2, 0, Math.PI * 2);
+  context.fill();
+  context.globalAlpha = 0.3;
+  for (let i = 0; i < 5; i++) {
+    const dx = (Math.random() - 0.5) * size;
+    const dy = (Math.random() - 0.5) * size;
+    context.beginPath();
+    context.arc(pt.x + dx, pt.y + dy, Math.random() * 2, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+}
+
+// Water rendering with waves
+function drawWater(t) {
+  const tideY = getTideY(t);
+  ctx.save();
+  // Wave layers
+  for (let layer = 0; layer < 3; layer++) {
+    const amp = 4 + layer * 3;
+    const freq = 0.015 + layer * 0.005;
+    const speed = 1.2 + layer * 0.4;
+    const alpha = 0.15 + layer * 0.08;
+    const yOff = tideY + layer * 12;
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = layer === 0 ? '#4a9ece' : layer === 1 ? '#3a7eb8' : '#2a5e98';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 4) {
+      const y = yOff + Math.sin(x * freq + t * speed) * amp
+                + Math.sin(x * freq * 2.3 + t * speed * 0.7) * amp * 0.4;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Foam line at tide level
+  const foamY = getTideY(t);
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = '#e8e0d0';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 3) {
+    const y = foamY + Math.sin(x * 0.02 + t * 1.5) * 3;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+// Observation station (initial art)
+function drawStation(t) {
+  const tideY = getTideY(t);
+  const baseY = Math.min(tideY - 20, H * 0.45);
+  const cx = W * 0.75;
+
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+
+  // Stilts
+  ctx.strokeStyle = '#5a3e2e';
+  ctx.lineWidth = 4;
+  for (let i = -1; i <= 1; i += 2) {
+    ctx.beginPath();
+    ctx.moveTo(cx + i * 30, baseY);
+    ctx.lineTo(cx + i * 35, H);
+    ctx.stroke();
+  }
+  // Platform
+  ctx.fillStyle = '#8b6040';
+  ctx.fillRect(cx - 50, baseY - 8, 100, 12);
+  // Roof (triangle)
+  ctx.fillStyle = '#c45030';
+  ctx.beginPath();
+  ctx.moveTo(cx - 45, baseY - 8);
+  ctx.lineTo(cx, baseY - 50);
+  ctx.lineTo(cx + 45, baseY - 8);
+  ctx.closePath();
+  ctx.fill();
+  // Window
+  ctx.fillStyle = '#f5e860';
+  ctx.fillRect(cx - 12, baseY - 40, 24, 20);
+  ctx.strokeStyle = '#5a3e2e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cx - 12, baseY - 40, 24, 20);
+  // Flag
+  ctx.strokeStyle = '#5a3e2e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, baseY - 50);
+  ctx.lineTo(cx, baseY - 75);
+  ctx.stroke();
+  const flagWave = Math.sin(t * 3) * 5;
+  ctx.fillStyle = '#f0a030';
+  ctx.beginPath();
+  ctx.moveTo(cx, baseY - 75);
+  ctx.lineTo(cx + 18 + flagWave, baseY - 70);
+  ctx.lineTo(cx, baseY - 65);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Seagulls
+function drawSeagulls(t) {
+  ctx.save();
+  ctx.strokeStyle = '#4a4a4a';
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.7;
+  const birds = [[W*0.2, H*0.15], [W*0.35, H*0.1], [W*0.5, H*0.2]];
+  birds.forEach((b, i) => {
+    const x = b[0] + Math.sin(t * 0.8 + i * 2) * 20;
+    const y = b[1] + Math.cos(t * 0.6 + i) * 8;
+    const wing = Math.sin(t * 4 + i * 1.5) * 6;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y + wing);
+    ctx.quadraticCurveTo(x - 4, y - 3, x, y);
+    ctx.quadraticCurveTo(x + 4, y - 3, x + 10, y + wing);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// Tide gauge on left
+function drawTideGauge(t) {
+  const gx = 60;
+  const gy1 = H * 0.2;
+  const gy2 = H * 0.85;
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  // Pole
+  ctx.strokeStyle = '#5a3e2e';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy1);
+  ctx.lineTo(gx, gy2);
+  ctx.stroke();
+  // Marks
+  ctx.font = '10px monospace';
+  ctx.fillStyle = '#5a3e2e';
+  for (let i = 0; i <= 6; i++) {
+    const y = gy1 + (gy2 - gy1) * (i / 6);
+    ctx.beginPath();
+    ctx.moveTo(gx - 8, y);
+    ctx.lineTo(gx + 8, y);
+    ctx.stroke();
+    ctx.fillText(`${(6 - i) * 20}`, gx + 12, y + 4);
+  }
+  // Current tide indicator
+  const tideY = getTideY(t);
+  ctx.fillStyle = '#e84545';
+  ctx.beginPath();
+  ctx.moveTo(gx - 12, tideY);
+  ctx.lineTo(gx - 20, tideY - 5);
+  ctx.lineTo(gx - 20, tideY + 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// Initial artwork: draw some crayon fish and rocks
+function paintInitialArt() {
+  const tideY = getTideY(0);
+  // Rocks at bottom
+  const rockColor = '#5a3e2e';
+  drawCrayonStroke(ctx, [{x:50,y:H-30},{x:70,y:H-50},{x:90,y:H-35},{x:110,y:H-45},{x:120,y:H-30}], rockColor, 14);
+  drawCrayonStroke(ctx, [{x:W-100,y:H-25},{x:W-80,y:H-55},{x:W-55,y:H-40},{x:W-40,y:H-50},{x:W-30,y:H-28}], rockColor, 12);
+
+  // Fish
+  const fishY = tideY + 40;
+  drawCrayonStroke(ctx, [{x:200,y:fishY},{x:215,y:fishY-8},{x:235,y:fishY},{x:215,y:fishY+8},{x:200,y:fishY}], '#f0a030', 6);
+  drawCrayonStroke(ctx, [{x:235,y:fishY},{x:245,y:fishY-5},{x:245,y:fishY+5},{x:235,y:fishY}], '#f0a030', 4);
+
+  // Seaweed
+  for (let i = 0; i < 3; i++) {
+    const bx = 150 + i * 40;
+    const pts = [];
+    for (let j = 0; j < 5; j++) {
+      pts.push({x: bx + Math.sin(j * 1.2) * 8, y: H - 20 - j * 15});
+    }
+    drawCrayonStroke(ctx, pts, '#4a9e6f', 5);
+  }
+
+  // Sun
+  const sunPts = [];
+  for (let a = 0; a <= Math.PI * 2; a += 0.3) {
+    sunPts.push({x: W * 0.15 + Math.cos(a) * 25, y: H * 0.15 + Math.sin(a) * 25});
+  }
+  drawCrayonStroke(ctx, sunPts, '#f5e660', 8);
+  // Sun rays
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+    const sx = W * 0.15 + Math.cos(a) * 30;
+    const sy = H * 0.15 + Math.sin(a) * 30;
+    const ex = W * 0.15 + Math.cos(a) * 45;
+    const ey = H * 0.15 + Math.sin(a) * 45;
+    drawCrayonStroke(ctx, [{x:sx,y:sy},{x:ex,y:ey}], '#f0a030', 4);
+  }
+
+  strokeCount = 7;
+  updateStrokeDisplay();
+}
+
+function render() {
+  time += 1 / 60;
+  // Paper background
+  ctx.drawImage(paperCanvas, 0, 0);
+
+  // Draw all strokes
+  strokes.forEach(s => drawCrayonStroke(ctx, s.points, s.color, s.size));
+
+  // Water (semi-transparent, over drawings)
+  drawWater(time);
+
+  // Station and decorations
+  drawStation(time);
+  drawSeagulls(time);
+  drawTideGauge(time);
+
+  // Update tide display
+  const tideY = getTideY(time);
+  const tideCm = Math.round((1 - (tideY / H)) * 100);
+  document.getElementById('tideLevel').textContent = tideCm;
+
+  requestAnimationFrame(render);
+}
+
+// Input handling
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function startDraw(e) {
+  e.preventDefault();
+  drawing = true;
+  const pos = getPos(e);
+  currentStroke = { points: [pos], color: currentColor, size: brushSize };
+}
+
+function moveDraw(e) {
+  if (!drawing) return;
+  e.preventDefault();
+  const pos = getPos(e);
+  currentStroke.points.push(pos);
+}
+
+function endDraw(e) {
+  if (!drawing) return;
+  drawing = false;
+  if (currentStroke && currentStroke.points.length > 0) {
+    strokes.push(currentStroke);
+    strokeCount++;
+    updateStrokeDisplay();
+    announce(`ストローク追加。合計${strokeCount}本`);
+  }
+  currentStroke = null;
+}
+
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', moveDraw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('mouseleave', endDraw);
+canvas.addEventListener('touchstart', startDraw, {passive: false});
+canvas.addEventListener('touchmove', moveDraw, {passive: false});
+canvas.addEventListener('touchend', endDraw);
+
+// Color selection
+document.querySelectorAll('.color-swatch').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentColor = btn.dataset.color;
+  });
+});
+
+// Brush size
+document.getElementById('sizeSlider').addEventListener('input', e => {
+  brushSize = parseInt(e.target.value);
+});
+
+// Clear
+document.getElementById('btnClear').addEventListener('click', () => {
+  strokes = [];
+  strokeCount = 0;
+  updateStrokeDisplay();
+  announce('キャンバスを消去しました');
+});
+
+// Undo
+document.getElementById('btnUndo').addEventListener('click', () => {
+  if (strokes.length > 0) {
+    strokes.pop();
+    strokeCount = Math.max(0, strokeCount - 1);
+    updateStrokeDisplay();
+    announce('最新のストロークを取り消しました');
+  }
+});
+
+function updateStrokeDisplay() {
+  document.getElementById('strokeCount').textContent = strokeCount;
+}
+
+function announce(msg) {
+  document.getElementById('live-region').textContent = msg;
+}
+
+// Showcase state
+window.__showcaseState = () => ({
+  strokeCount,
+  tideLevel: Math.round((1 - getTideY(time) / H) * 100),
+  canvasWidth: W,
+  canvasHeight: H,
+  activeColor: currentColor,
+  brushSize
+});
+
+// Boot
+paintInitialArt();
+render();
+</script>
+</body>
+</html>

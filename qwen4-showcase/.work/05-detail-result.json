@@ -1,0 +1,1 @@
+{"id": "05-detail", "model": "qwen4-showcase", "seconds": 143.3, "finish": "stop", "usage": {"completion_tokens": 7606, "prompt_tokens": 1632, "total_tokens": 9238, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "game", "file": "05-conveyor-sushi-mayor\\source.html"}

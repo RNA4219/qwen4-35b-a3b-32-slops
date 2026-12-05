@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>針穴艦隊 03｜既読の砲塔</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{overflow:hidden;background:#060810;width:100%;height:100%}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const DUR = 14, FPS = 24, PI = Math.PI, TAU = PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smoothstep = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeIn = t => Math.pow(clamp(t, 0, 1), 3);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.4;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060810);
+scene.fog = new THREE.FogExp2(0x060810, 0.008);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 500);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.6, 0.4, 0.85);
+composer.addPass(bloom);
+
+// === LIGHTING ===
+const ambLight = new THREE.AmbientLight(0x8090a0, 0.5);
+scene.add(ambLight);
+const keyLight = new THREE.DirectionalLight(0xffeedd, 1.8);
+keyLight.position.set(5, 8, 6);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x60c0d0, 1.2);
+rimLight.position.set(-4, 3, -5);
+scene.add(rimLight);
+const fillLight = new THREE.DirectionalLight(0x405060, 0.4);
+fillLight.position.set(0, -2, 4);
+scene.add(fillLight);
+
+// === STARS ===
+const starGeo = new THREE.BufferGeometry();
+const starPos = [];
+for (let i = 0; i < 600; i++) {
+  const theta = Math.random() * TAU, phi = Math.acos(2 * Math.random() - 1), r = 120 + Math.random() * 80;
+  starPos.push(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
+}
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xccd0dd, size: 0.3, sizeAttenuation: true });
+scene.add(new THREE.Points(starGeo, starMat));
+
+// === MOON HORIZON ===
+const moonCurve = new THREE.CatmullRomCurve3(
+  Array.from({ length: 40 }, (_, i) => {
+    const a = (i / 39) * PI - PI * 0.1;
+    return new THREE.Vector3(Math.cos(a) * 60 - 10, Math.sin(a) * 60 + 20, -80 + Math.sin(a * 2.3) * 8);
+  })
+);
+const moonTube = new THREE.TubeGeometry(moonCurve, 60, 1.5, 8, false);
+const moonMat = new THREE.MeshStandardMaterial({ color: 0xd0d8e8, emissive: 0x304060, emissiveIntensity: 0.3, roughness: 0.8 });
+scene.add(new THREE.Mesh(moonTube, moonMat));
+
+// === COURIER TEAPOT SHIP ===
+function buildCourier() {
+  const group = new THREE.Group();
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xf5f0e0, roughness: 0.35, metalness: 0.05 });
+  const cyanMat = new THREE.MeshStandardMaterial({ color: 0x40a0a0, roughness: 0.3, metalness: 0.2 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a840, roughness: 0.25, metalness: 0.7 });
+  const amberMat = new THREE.MeshStandardMaterial({ color: 0xffaa20, emissive: 0xff8800, emissiveIntensity: 1.5, roughness: 0.4 });
+
+  // Main teapot body - lathe
+  const bodyPts = [];
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const r = 0.6 + 0.4 * Math.sin(t * PI) * (1 + 0.3 * Math.sin(t * PI * 2));
+    const y = t * 2.2 - 0.3;
+    bodyPts.push(new THREE.Vector2(r, y));
+  }
+  const bodyGeo = new THREE.LatheGeometry(bodyPts, 24);
+  const body = new THREE.Mesh(bodyGeo, creamMat);
+  group.add(body);
+
+  // Teapot spout (prow)
+  const spoutCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.5, 0.8, 0), new THREE.Vector3(1.0, 1.2, 0),
+    new THREE.Vector3(1.5, 1.6, 0), new THREE.Vector3(1.8, 2.2, 0)
+  ]);
+  const spoutGeo = new THREE.TubeGeometry(spoutCurve, 12, 0.12, 8, false);
+  group.add(new THREE.Mesh(spoutGeo, cyanMat));
+
+  // Ceramic prow tip
+  const prowTip = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 8), creamMat);
+  prowTip.position.set(1.8, 2.35, 0);
+  prowTip.rotation.z = -0.3;
+  group.add(prowTip);
+
+  // Teapot handle (rear structure)
+  const handleCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.5, 0.3, 0), new THREE.Vector3(-1.2, 0.8, 0),
+    new THREE.Vector3(-1.3, 1.5, 0), new THREE.Vector3(-0.6, 1.8, 0)
+  ]);
+  const handleGeo = new THREE.TubeGeometry(handleCurve, 12, 0.08, 8, false);
+  group.add(new THREE.Mesh(handleGeo, cyanMat));
+
+  // Lid
+  const lidGeo = new THREE.SphereGeometry(0.45, 16, 8, 0, TAU, 0, PI * 0.5);
+  const lid = new THREE.Mesh(lidGeo, creamMat);
+  lid.position.y = 1.9;
+  group.add(lid);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), brassMat);
+  knob.position.y = 2.3;
+  group.add(knob);
+
+  // Three brass fins
+  for (let i = 0; i < 3; i++) {
+    const angle = (i / 3) * TAU + PI * 0.5;
+    const finShape = new THREE.Shape();
+    finShape.moveTo(0, 0);
+    finShape.lineTo(-0.6, -0.15);
+    finShape.lineTo(-0.8, 0.1);
+    finShape.lineTo(-0.3, 0.05);
+    finShape.closePath();
+    const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.04, bevelEnabled: false });
+    const fin = new THREE.Mesh(finGeo, brassMat);
+    fin.position.set(Math.cos(angle) * 0.7, -0.2, Math.sin(angle) * 0.7);
+    fin.rotation.y = -angle;
+    group.add(fin);
+  }
+
+  // Amber engine glow at rear
+  const engineGlow = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), amberMat);
+  engineGlow.position.set(-0.7, -0.3, 0);
+  group.add(engineGlow);
+  const enginePt = new THREE.PointLight(0xff8800, 2, 5);
+  enginePt.position.copy(engineGlow.position);
+  group.add(enginePt);
+
+  // Small diegetic mark on body
+  const markGeo = new THREE.PlaneGeometry(0.3, 0.15);
+  const markCanvas = document.createElement('canvas');
+  markCanvas.width = 64; markCanvas.height = 32;
+  const mctx = markCanvas.getContext('2d');
+  mctx.fillStyle = '#f5f0e0';
+  mctx.fillRect(0, 0, 64, 32);
+  mctx.fillStyle = '#c03030';
+  mctx.font = '10px serif';
+  mctx.fillText('03', 22, 20);
+  const markTex = new THREE.CanvasTexture(markCanvas);
+  const markMesh = new THREE.Mesh(markGeo, new THREE.MeshBasicMaterial({ map: markTex, transparent: true }));
+  markMesh.position.set(0.65, 0.9, 0);
+  markMesh.rotation.y = -PI * 0.1;
+  group.add(markMesh);
+
+  group.scale.set(0.8, 0.8, 0.8);
+  return group;
+}
+
+const courier = buildCourier();
+scene.add(courier);
+
+// === PAPER SENTRIES (folding document sentries) ===
+function buildSentry() {
+  const group = new THREE.Group();
+  const paperMat = new THREE.MeshStandardMaterial({ color: 0xf8f4ec, roughness: 0.7, metalness: 0.0, side: THREE.DoubleSide });
+  const inkMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.5, metalness: 0.1 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xcc2020, emissive: 0x880000, emissiveIntensity: 0.3, roughness: 0.4 });
+
+  // Main body - rectangular paper torso
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.0, 0.05), paperMat);
+  group.add(torso);
+
+  // Fold lines / creases
+  for (let i = 0; i < 3; i++) {
+    const crease = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.02, 0.07), inkMat);
+    crease.position.y = -0.5 + i * 0.7;
+    group.add(crease);
+  }
+
+  // Head - folded triangular origami
+  const headShape = new THREE.Shape();
+  headShape.moveTo(0, 0.6);
+  headShape.lineTo(-0.4, -0.2);
+  headShape.lineTo(0.4, -0.2);
+  headShape.closePath();
+  const headGeo = new THREE.ExtrudeGeometry(headShape, { depth: 0.15, bevelEnabled: false });
+  const head = new THREE.Mesh(headGeo, paperMat);
+  head.position.y = 1.2;
+  group.add(head);
+
+  // Red stamp eye
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), redMat);
+  eye.position.set(0, 1.15, 0.1);
+  group.add(eye);
+
+  // Wax-stamp arms (cylindrical stamp heads on arms)
+  const armL = new THREE.Group();
+  const armRodL = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 6), inkMat);
+  armRodL.rotation.z = PI * 0.4;
+  armL.add(armRodL);
+  const stampHeadL = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.15, 12), redMat);
+  stampHeadL.position.set(-0.5, -0.3, 0);
+  stampHeadL.rotation.z = PI * 0.4;
+  armL.add(stampHeadL);
+  armL.position.set(0.6, 0.5, 0);
+  group.add(armL);
+
+  const armR = new THREE.Group();
+  const armRodR = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 6), inkMat);
+  armRodR.rotation.z = -PI * 0.4;
+  armR.add(armRodR);
+  const stampHeadR = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.15, 12), redMat);
+  stampHeadR.position.set(0.5, -0.3, 0);
+  stampHeadR.rotation.z = -PI * 0.4;
+  armR.add(stampHeadR);
+  armR.position.set(-0.6, 0.5, 0);
+  group.add(armR);
+
+  // Legs - narrow paper strips
+  for (let s of [-0.3, 0.3]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.0, 0.04), paperMat);
+    leg.position.set(s, -1.5, 0);
+    group.add(leg);
+  }
+
+  // Red ink markings on torso
+  const inkMark = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.06), redMat);
+  inkMark.position.set(0, 0.2, 0.04);
+  group.add(inkMark);
+
+  // Edge-lit glow strips
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xaaccff, emissiveIntensity: 0.8, roughness: 0.2 });
+  for (let s of [-0.6, 0.6]) {
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.0, 0.06), edgeMat);
+    edge.position.set(s, 0, 0);
+    group.add(edge);
+  }
+
+  group.userData.armL = armL;
+  group.userData.armR = armR;
+  group.userData.eye = eye;
+  return group;
+}
+
+// Sentries array
+const sentries = [];
+for (let i = 0; i < 5; i++) {
+  const s = buildSentry();
+  s.position.set(-8 + i * 4, 2, -2 + Math.sin(i) * 1.5);
+  s.rotation.y = PI * 0.1 * (i - 2);
+  scene.add(s);
+  sentries.push(s);
+}
+
+// === GROUND PLANE (paper industrial platform) ===
+const groundGeo = new THREE.PlaneGeometry(80, 40, 20, 10);
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x2a2a35, roughness: 0.9, metalness: 0.1 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -PI * 0.5;
+ground.position.y = -2;
+scene.add(ground);
+
+// Grid lines on ground
+const gridHelper = new THREE.GridHelper(60, 30, 0x3a3a50, 0x2a2a3a);
+gridHelper.position.y = -1.98;
+scene.add(gridHelper);
+
+// === RUBBER STAMP (giant) for ending ===
+function buildGiantStamp() {
+  const group = new THREE.Group();
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0x8b4513, roughness: 0.6, metalness: 0.1 });
+  const stampMat = new THREE.MeshStandardMaterial({ color: 0xcc2020, emissive: 0x660000, emissiveIntensity: 0.5, roughness: 0.3 });
+
+  // Handle - wooden cylinder
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2.0, 12), handleMat);
+  handle.position.y = 1.5;
+  group.add(handle);
+
+  // Stamp base
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.4, 24), stampMat);
+  base.position.y = 0.2;
+  group.add(base);
+
+  // Stamp face with kanji-like pattern
+  const faceMat = new THREE.MeshStandardMaterial({ color: 0xff3030, emissive: 0xaa0000, emissiveIntensity: 0.8 });
+  const face = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), faceMat);
+  face.rotation.x = -PI * 0.5;
+  face.position.y = -0.01;
+  group.add(face);
+
+  // "既読" mark on face
+  const stampCanvas = document.createElement('canvas');
+  stampCanvas.width = 128; stampCanvas.height = 128;
+  const sctx = stampCanvas.getContext('2d');
+  sctx.fillStyle = '#ff3030';
+  sctx.fillRect(0, 0, 128, 128);
+  sctx.fillStyle = '#880000';
+  sctx.font = 'bold 40px serif';
+  sctx.textAlign = 'center';
+  sctx.fillText('既読', 64, 55);
+  sctx.font = '20px serif';
+  sctx.fillText('承認済', 64, 90);
+  const stampTex = new THREE.CanvasTexture(stampCanvas);
+  const stampFace = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({ map: stampTex, transparent: true }));
+  stampFace.rotation.x = -PI * 0.5;
+  stampFace.position.y = -0.02;
+  group.add(stampFace);
+
+  return group;
+}
+
+const giantStamp = buildGiantStamp();
+giantStamp.visible = false;
+scene.add(giantStamp);
+
+// === SHOCKWAVE RING ===
+const shockGeo = new THREE.TorusGeometry(1, 0.15, 8, 32);
+const shockMat = new THREE.MeshStandardMaterial({ color: 0xff4020, emissive: 0xff2000, emissiveIntensity: 2.0, transparent: true, opacity: 1.0 });
+const shockwave = new THREE.Mesh(shockGeo, shockMat);
+shockwave.rotation.x = PI * 0.5;
+shockwave.visible = false;
+scene.add(shockwave);
+
+// === INK SPLASH PARTICLES ===
+const inkParticles = [];
+const inkMat2 = new THREE.MeshStandardMaterial({ color: 0xcc1010, emissive: 0x880000, emissiveIntensity: 1.0 });
+for (let i = 0; i < 30; i++) {
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), inkMat2);
+  p.visible = false;
+  scene.add(p);
+  inkParticles.push({ mesh: p, vx: 0, vy: 0, vz: 0, active: false });
+}
+
+// === PAPER SCRAP PARTICLES ===
+const paperParticles = [];
+const scrapMat = new THREE.MeshStandardMaterial({ color: 0xf0ece0, side: THREE.DoubleSide, roughness: 0.8 });
+for (let i = 0; i < 20; i++) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.15), scrapMat);
+  p.visible = false;
+  scene.add(p);
+  paperParticles.push({ mesh: p, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, active: false });
+}
+
+// === FLOATING PAPER TENDRILS (parallel) ===
+const tendrilGroup = new THREE.Group();
+for (let i = 0; i < 12; i++) {
+  const curve = new THREE.CatmullRomCurve3(
+    Array.from({ length: 8 }, (_, j) => {
+      const t = j / 7;
+      return new THREE.Vector3(t * 3 - 1.5, Math.sin(t * PI * 2 + i * 0.5) * 0.3, Math.cos(t * PI + i * 0.7) * 0.2);
+    })
+  );
+  const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 4, false);
+  const tendrilMat = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, emissive: 0x404040, emissiveIntensity: 0.2, roughness: 0.6 });
+  const tendril = new THREE.Mesh(tubeGeo, tendrilMat);
+  tendril.position.set(-3 + i * 0.6, 3 + Math.sin(i) * 0.5, -4 + i * 0.3);
+  tendril.rotation.z = i * 0.1;
+  tendrilGroup.add(tendril);
+}
+scene.add(tendrilGroup);
+
+// === CAMERA ANIMATION ===
+function updateCamera(t) {
+  const phase = t / DUR;
+
+  if (t < 3) {
+    // Wide establishing shot
+    const p = smoothstep(0, 3, t);
+    camera.position.set(lerp(12, 8, p), lerp(6, 4, p), lerp(14, 10, p));
+    camera.lookAt(0, 1, 0);
+  } else if (t < 6) {
+    // Moving shot - follow courier evading
+    const p = smoothstep(3, 6, t);
+    camera.position.set(lerp(8, 3, p), lerp(4, 3, p), lerp(10, 6, p));
+    camera.lookAt(courier.position.x, 1, 0);
+  } else if (t < 10) {
+    // Side-tracked narrow escape
+    const p = smoothstep(6, 10, t);
+    camera.position.set(lerp(3, -2, p), lerp(3, 5, p), lerp(6, 8, p));
+    camera.lookAt(courier.position.x * 0.5, 1.5, 0);
+  } else {
+    // Ending reveal - giant stamp
+    const p = smoothstep(10, 14, t);
+    camera.position.set(lerp(-2, 0, p), lerp(5, 8, p), lerp(8, 12, p));
+    camera.lookAt(0, 2, 0);
+  }
+}
+
+// === MAIN ANIMATION ===
+function updateWorld(t) {
+  // Courier movement
+  const courierX = Math.sin(t * 0.8) * 3 + t * 0.5;
+  const courierY = 1 + Math.sin(t * 1.2) * 0.3;
+  courier.position.set(courierX, courierY, Math.sin(t * 0.5) * 1.5);
+  courier.rotation.z = Math.sin(t * 1.5) * 0.1;
+  courier.rotation.y = Math.sin(t * 0.3) * 0.2 + t * 0.05;
+
+  // Sentries unfold animation
+  sentries.forEach((s, i) => {
+    const unfoldT = smoothstep(1 + i * 0.5, 3 + i * 0.5, t);
+    const scale = lerp(0.1, 1.0, unfoldT);
+    s.scale.set(scale, scale, scale);
+    s.position.y = 2 + Math.sin(t * 2 + i) * 0.2;
+
+    // Arm swing
+    if (s.userData.armL) {
+      s.userData.armL.rotation.z = Math.sin(t * 3 + i * 1.5) * 0.3 * unfoldT;
+    }
+    if (s.userData.armR) {
+      s.userData.armR.rotation.z = -Math.sin(t * 3 + i * 1.5 + PI) * 0.3 * unfoldT;
+    }
+
+    // Move toward courier
+    if (t > 4) {
+      const chase = smoothstep(4, 8, t);
+      s.position.x = lerp(s.position.x, courierX + (i - 2) * 2, chase * 0.02);
+      s.position.z = lerp(s.position.z, courier.position.z, chase * 0.01);
+    }
+  });
+
+  // Shockwave at t=9-11
+  if (t > 9 && t < 11) {
+    shockwave.visible = true;
+    const swT = (t - 9) / 2;
+    const swScale = easeOut(swT) * 8;
+    shockwave.scale.set(swScale, swScale, swScale);
+    shockwave.position.set(courier.position.x, courier.position.y, courier.position.z);
+    shockMat.opacity = 1 - swT;
+    shockMat.emissiveIntensity = 2 * (1 - swT * 0.5);
+  } else {
+    shockwave.visible = false;
+  }
+
+  // Giant stamp reveal at t=10+
+  if (t > 10) {
+    giantStamp.visible = true;
+    const stT = smoothstep(10, 12, t);
+    giantStamp.position.set(courier.position.x, lerp(15, 3, easeIn(stT)), courier.position.z);
+    giantStamp.rotation.y = t * 2;
+    giantStamp.scale.setScalar(lerp(0.5, 2.0, stT));
+  } else {
+    giantStamp.visible = false;
+  }
+
+  // Ink particles burst at t=9.5
+  if (t > 9.5 && t < 12) {
+    const pT = t - 9.5;
+    inkParticles.forEach((p, i) => {
+      if (!p.active && pT < 0.1) {
+        p.active = true;
+        p.mesh.visible = true;
+        const angle = (i / 30) * TAU;
+        const speed = 3 + Math.random() * 4;
+        p.vx = Math.cos(angle) * speed;
+        p.vy = 2 + Math.random() * 3;
+        p.vz = Math.sin(angle) * speed;
+        p.mesh.position.set(courier.position.x, courier.position.y, courier.position.z);
+      }
+      if (p.active) {
+        p.mesh.position.x += p.vx * 0.016;
+        p.mesh.position.y += p.vy * 0.016 - 4.9 * pT * 0.016;
+        p.mesh.position.z += p.vz * 0.016;
+        p.vy -= 9.8 * 0.016;
+        p.mesh.scale.setScalar(Math.max(0, 1 - pT / 2.5));
+      }
+    });
+  }
+
+  // Paper scraps
+  if (t > 5 && t < 10) {
+    const sT = (t - 5) / 5;
+    paperParticles.forEach((p, i) => {
+      if (!p.active) {
+        p.active = true;
+        p.mesh.visible = true;
+        const angle = (i / 20) * TAU;
+        p.vx = Math.cos(angle) * 2;
+        p.vy = 1 + Math.random() * 2;
+        p.vz = Math.sin(angle) * 2;
+        p.mesh.position.set(sentries[i % 5].position.x, 3, sentries[i % 5].position.z);
+      }
+      if (p.active) {
+        p.mesh.position.x += p.vx * 0.016;
+        p.mesh.position.y += p.vy * 0.016;
+        p.mesh.position.z += p.vz * 0.016;
+        p.vy -= 3 * 0.016;
+        p.mesh.rotation.x += 0.05;
+        p.mesh.rotation.y += 0.03;
+        p.mesh.scale.setScalar(Math.max(0, 1 - sT));
+      }
+    });
+  }
+
+  // Tendrils sway
+  tendrilGroup.children.forEach((tendril, i) => {
+    tendril.rotation.z = Math.sin(t * 1.5 + i * 0.4) * 0.15;
+    tendril.position.y = 3 + Math.sin(t * 0.8 + i * 0.6) * 0.3;
+  });
+}
+
+// === AUDIO SCORE ===
+window.__showcaseScore = [
+  { at: 0.5, dur: 0.8, freq: 220, amp: 0.15, type: 'sine' },
+  { at: 1.5, dur: 0.4, freq: 440, amp: 0.1, type: 'triangle' },
+  { at: 2.5, dur: 0.6, freq: 330, amp: 0.12, type: 'sine' },
+  { at: 3.5, dur: 0.3, freq: 550, amp: 0.18, type: 'triangle' },
+  { at: 4.5, dur: 0.5, freq: 280, amp: 0.15, type: 'sine' },
+  { at: 5.5, dur: 0.4, freq: 480, amp: 0.2, type: 'triangle' },
+  { at: 6.5, dur: 0.6, freq: 350, amp: 0.12, type: 'sine' },
+  { at: 7.5, dur: 0.3, freq: 600, amp: 0.22, type: 'triangle' },
+  { at: 8.5, dur: 0.5, freq: 200, amp: 0.15, type: 'sine' },
+  { at: 9.0, dur: 1.0, freq: 150, amp: 0.25, type: 'triangle' },
+  { at: 9.5, dur: 0.8, freq: 100, amp: 0.3, type: 'sine' },
+  { at: 10.0, dur: 1.5, freq: 80, amp: 0.28, type: 'triangle' },
+  { at: 10.5, dur: 0.6, freq: 120, amp: 0.2, type: 'sine' },
+  { at: 11.5, dur: 0.8, freq: 90, amp: 0.22, type: 'triangle' },
+  { at: 12.5, dur: 1.0, freq: 60, amp: 0.18, type: 'sine' },
+  { at: 13.0, dur: 0.8, freq: 180, amp: 0.15, type: 'triangle' }
+];
+
+// === RENDER LOOP ===
+let captureMode = new URLSearchParams(window.location.search).get('capture') === '1';
+let playing = !captureMode;
+
+window.__showcaseDraw = function(seconds) {
+  const t = clamp(seconds, 0, DUR);
+  updateWorld(t);
+  updateCamera(t);
+  composer.render();
+};
+
+function animate() {
+  if (!captureMode) {
+    const t = (performance.now() / 1000) % DUR;
+    updateWorld(t);
+    updateCamera(t);
+    composer.render();
+    requestAnimationFrame(animate);
+  }
+}
+
+// Initial render
+window.__showcaseDraw(0);
+
+if (playing) {
+  animate();
+}
+
+// Resize handler
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  window.__showcaseDraw(performance.now() / 1000 % DUR);
+});
+</script>
+</body>
+</html>

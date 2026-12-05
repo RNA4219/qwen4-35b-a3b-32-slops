@@ -1,0 +1,1 @@
+{"id": "01-repair", "model": "qwen4-showcase", "seconds": 87.3, "finish": "stop", "usage": {"completion_tokens": 6175, "prompt_tokens": 7402, "total_tokens": 13577, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "game", "file": "01-pudding-post\\source.html"}

@@ -1,0 +1,1 @@
+{"id": "30-repair", "model": "qwen4-showcase", "seconds": 70.1, "finish": "stop", "usage": {"completion_tokens": 6752, "prompt_tokens": 8666, "total_tokens": 15418, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "demo", "file": "30-demo-orbit-invoice\\source.html"}

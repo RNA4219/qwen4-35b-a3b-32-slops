@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>チェイテピラミッド姫路城｜聖夜の三層城</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#08090f;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;color:#f0ece4}
+canvas{display:block}
+#title-bar{position:fixed;top:0;left:0;width:100%;text-align:center;padding:10px 8px 6px;
+background:linear-gradient(180deg,rgba(8,9,15,.88) 0%,rgba(8,9,15,.4) 70%,transparent 100%);
+pointer-events:none;z-index:10}
+#title-bar h1{font-size:clamp(11px,2.4vw,17px);font-weight:600;letter-spacing:.12em;
+color:#f0ece4;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#controls{position:fixed;bottom:0;left:0;width:100%;padding:8px 6px 12px;
+background:linear-gradient(0deg,rgba(8,9,15,.92) 0%,rgba(8,9,15,.5) 70%,transparent 100%);
+z-index:10;display:flex;flex-direction:column;align-items:center;gap:6px}
+#btn-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+#btn-row button{padding:5px 12px;border:1px solid rgba(240,236,228,.25);border-radius:4px;
+background:rgba(22,30,52,.75);color:#f0ece4;font-size:clamp(10px,2vw,13px);cursor:pointer;
+transition:background .2s,border-color .2s;backdrop-filter:blur(4px)}
+#btn-row button:hover,#btn-row button.active{background:rgba(50,62,100,.85);border-color:rgba(240,236,228,.5)}
+#explode-row{display:flex;align-items:center;gap:8px;font-size:clamp(9px,1.8vw,12px);opacity:.85}
+#explode-slider{width:min(180px,40vw);accent-color:#7a8bbf;height:3px}
+</style>
+</head>
+<body>
+<div id="title-bar"><h1>チェイテピラミッド姫路城｜聖夜の三層城</h1></div>
+<div id="controls">
+<div id="btn-row">
+<button id="btn-all" class="active">全景</button>
+<button id="btn-cachtice">チェイテ城</button>
+<button id="btn-pyramid">逆ピラミッド</button>
+<button id="btn-himeji">姫路城</button>
+</div>
+<div id="explode-row">
+<span>分解表示</span>
+<input id="explode-slider" type="range" min="0" max="1" step="0.01" value="0">
+</div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import*as THREE from'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+import{GLTFExporter}from'three/addons/exporters/GLTFExporter.js';
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.prepend(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x08090f);
+scene.fog=new THREE.FogExp2(0x08090f,0.012);
+
+const camera=new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.1,500);
+
+const ambientLight=new THREE.AmbientLight(0xf5f0e8,0.6);
+scene.add(ambientLight);
+
+const dirLight=new THREE.DirectionalLight(0xfff4e0,2.0);
+dirLight.position.set(8,14,10);
+dirLight.castShadow=true;
+dirLight.shadow.mapSize.set(2048,2048);
+dirLight.shadow.camera.left=-15;dirLight.shadow.camera.right=15;
+dirLight.shadow.camera.top=20;dirLight.shadow.camera.bottom=-5;
+dirLight.shadow.camera.near=1;dirLight.shadow.camera.far=50;
+dirLight.shadow.bias=-0.001;
+scene.add(dirLight);
+
+const rimLight=new THREE.DirectionalLight(0x6080cc,0.5);
+rimLight.position.set(-6,8,-8);
+scene.add(rimLight);
+
+const fillLight=new THREE.HemisphereLight(0x1a2040,0x0a0a10,0.3);
+scene.add(fillLight);
+
+// Ground plane
+const groundGeo=new THREE.PlaneGeometry(40,40);
+const groundMat=new THREE.MeshStandardMaterial({color:0x1a1e2a,roughness:0.9,metalness:0.0});
+const ground=new THREE.Mesh(groundGeo,groundMat);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-1;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Subtle textured floor circle
+const floorGeo=new THREE.CircleGeometry(12,64);
+const floorMat=new THREE.MeshStandardMaterial({color:0x22262f,roughness:0.85});
+const floorMesh=new THREE.Mesh(floorGeo,floorMat);
+floorMesh.rotation.x=-Math.PI/2;
+floorMesh.position.y=-0.98;
+floorMesh.receiveShadow=true;
+scene.add(floorMesh);
+
+// --- Module markers (will be replaced by actual geometry source) ---
+__CACTICE_MODULE__
+__PYRAMID_MODULE__
+__HIMEJI_MODULE__
+
+// --- Build architecture ---
+const exportRoot=new THREE.Group();
+exportRoot.name='exportRoot';
+scene.add(exportRoot);
+
+const cachticeGroup=buildCachtice(THREE);
+const pyramidGroup=buildInvertedPyramid(THREE);
+const himejiGroup=buildHimeji(THREE);
+
+cachticeGroup.name='cachtice';
+pyramidGroup.name='pyramid';
+himejiGroup.name='himeji';
+
+exportRoot.add(cachticeGroup);
+exportRoot.add(pyramidGroup);
+exportRoot.add(himejiGroup);
+
+// Enable shadows on all meshes
+exportRoot.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+
+// --- Snow system ---
+const snowCount=3000;
+const snowGeo=new THREE.BufferGeometry();
+const snowPos=new Float32Array(snowCount*3);
+const snowVel=new Float32Array(snowCount);
+const snowDrift=new Float32Array(snowCount);
+for(let i=0;i<snowCount;i++){
+  snowPos[i*3]=(Math.random()-0.5)*50;
+  snowPos[i*3+1]=Math.random()*30;
+  snowPos[i*3+2]=(Math.random()-0.5)*50;
+  snowVel[i]=0.01+Math.random()*0.025;
+  snowDrift[i]=(Math.random()-0.5)*0.005;
+}
+snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+const snowMat=new THREE.PointsMaterial({color:0xffffff,size:0.08,transparent:true,opacity:0.7,sizeAttenuation:true});
+const snowSystem=new THREE.Points(snowGeo,snowMat);
+scene.add(snowSystem);
+
+// --- OrbitControls ---
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.dampingFactor=0.08;
+controls.minDistance=3;
+controls.maxDistance=80;
+controls.maxPolarAngle=Math.PI*0.85;
+controls.target.set(0,5,0);
+
+// --- Camera fitting ---
+function fitCameraToArchitecture(){
+  const box=new THREE.Box3().setFromObject(exportRoot);
+  const center=box.getCenter(new THREE.Vector3());
+  const size=box.getSize(new THREE.Vector3());
+  const maxDim=Math.max(size.x,size.y,size.z);
+  const fovV=camera.fov*Math.PI/180;
+  const fovH=2*Math.atan(Math.tan(fovV/2)*camera.aspect);
+  // Three-quarter angle
+  const angle=Math.PI*0.25;
+  const elev=Math.PI*0.18;
+  const dir=new THREE.Vector3(Math.sin(angle)*Math.cos(elev),Math.sin(elev),Math.cos(angle)*Math.cos(elev)).normalize();
+  // Project bounding corners to find required distance
+  const corners=[
+    new THREE.Vector3(box.min.x,box.min.y,box.min.z),
+    new THREE.Vector3(box.max.x,box.min.y,box.min.z),
+    new THREE.Vector3(box.min.x,box.max.y,box.min.z),
+    new THREE.Vector3(box.max.x,box.max.y,box.min.z),
+    new THREE.Vector3(box.min.x,box.min.y,box.max.z),
+    new THREE.Vector3(box.max.x,box.min.y,box.max.z),
+    new THREE.Vector3(box.min.x,box.max.y,box.max.z),
+    new THREE.Vector3(box.max.x,box.max.y,box.max.z)
+  ];
+  let maxDist=0;
+  const margin=1.35;
+  for(const c of corners){
+    const rel=c.clone().sub(center);
+    const depth=rel.dot(dir);
+    const perpX=Math.abs(rel.clone().add(dir.clone().multiplyScalar(-depth)).x);
+    const perpY=Math.abs(rel.clone().add(dir.clone().multiplyScalar(-depth)).y);
+    const needX=perpX/Math.tan(fovH/2);
+    const needY=perpY/Math.tan(fovV/2);
+    const d=Math.max(needX,needY)+depth;
+    if(d>maxDist)maxDist=d;
+  }
+  const dist=maxDist*margin;
+  camera.position.copy(center).add(dir.multiplyScalar(dist));
+  camera.lookAt(center);
+  controls.target.copy(center);
+  controls.update();
+}
+
+// Store default camera state
+let defaultCamPos=new THREE.Vector3();
+let defaultTarget=new THREE.Vector3();
+
+function saveDefaultView(){
+  fitCameraToArchitecture();
+  defaultCamPos.copy(camera.position);
+  defaultTarget.copy(controls.target);
+}
+
+// --- Focus system ---
+const focusTargets={
+  all:()=>({target:controls.target.clone(),dist:defaultCamPos.distanceTo(defaultTarget)}),
+  cachtice:()=>{
+    const b=new THREE.Box3().setFromObject(cachticeGroup);
+    return{target:b.getCenter(new THREE.Vector3()),dist:b.getSize(new THREE.Vector3()).length()*2.2};
+  },
+  pyramid:()=>{
+    const b=new THREE.Box3().setFromObject(pyramidGroup);
+    return{target:b.getCenter(new THREE.Vector3()),dist:b.getSize(new THREE.Vector3()).length()*2.2};
+  },
+  himeji:()=>{
+    const b=new THREE.Box3().setFromObject(himejiGroup);
+    return{target:b.getCenter(new THREE.Vector3()),dist:b.getSize(new THREE.Vector3()).length()*2.2};
+  }
+};
+
+let animating=false;
+function animateCamera(newTarget,newDist){
+  if(animating)return;
+  animating=true;
+  const startPos=camera.position.clone();
+  const startTarget=controls.target.clone();
+  const dir=startPos.clone().sub(startTarget).normalize();
+  const endTarget=newTarget.clone();
+  const endPos=endTarget.clone().add(dir.multiplyScalar(newDist));
+  let t=0;
+  function step(){
+    t+=0.03;
+    if(t>=1){t=1;animating=false;}
+    const e=1-Math.pow(1-t,3);
+    camera.position.lerpVectors(startPos,endPos,e);
+    controls.target.lerpVectors(startTarget,endTarget,e);
+    controls.update();
+    if(t<1)requestAnimationFrame(step);
+  }
+  step();
+}
+
+function focusOn(name){
+  const fn=focusTargets[name]||focusTargets.all;
+  const{target,dist}=fn();
+  animateCamera(target,dist);
+  document.querySelectorAll('#btn-row button').forEach(b=>b.classList.remove('active'));
+  const btnMap={all:'btn-all',cachtice:'btn-cachtice',pyramid:'btn-pyramid',himeji:'btn-himeji'};
+  const el=document.getElementById(btnMap[name]);
+  if(el)el.classList.add('active');
+}
+
+window.__showcaseFocus=focusOn;
+
+document.getElementById('btn-all').addEventListener('click',()=>focusOn('all'));
+document.getElementById('btn-cachtice').addEventListener('click',()=>focusOn('cachtice'));
+document.getElementById('btn-pyramid').addEventListener('click',()=>focusOn('pyramid'));
+document.getElementById('btn-himeji').addEventListener('click',()=>focusOn('himeji'));
+
+// --- Explode slider ---
+const explodeSlider=document.getElementById('explode-slider');
+const groupBaseY=[];
+// We'll set base Y after fitting
+let explodeInitialized=false;
+let currentExplode=0;
+
+function applyExplode(val){
+  if(!explodeInitialized)return;
+  currentExplode=val;
+  cachticeGroup.position.y=groupBaseY[0]+val*4;
+  pyramidGroup.position.y=groupBaseY[1];
+  himejiGroup.position.y=groupBaseY[2]-val*4;
+}
+
+explodeSlider.addEventListener('input',e=>applyExplode(parseFloat(e.target.value)));
+
+// --- GLB Export ---
+window.__showcaseGLB=async function(){
+  const savedExplode=currentExplode;
+  applyExplode(0);
+  const exporter=new GLTFExporter();
+  const buf=await exporter.parseAsync(exportRoot,{binary:true});
+  applyExplode(savedExplode);
+  return buf;
+};
+
+// --- Resize ---
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// --- Animation loop ---
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=clock.getDelta();
+  // Snow
+  const pos=snowGeo.attributes.position;
+  for(let i=0;i<snowCount;i++){
+    pos.array[i*3+1]-=snowVel[i]*dt*60;
+    pos.array[i*3]+=snowDrift[i]*dt*60;
+    if(pos.array[i*3+1]<-1){
+      pos.array[i*3+1]=25+Math.random()*5;
+      pos.array[i*3]=(Math.random()-0.5)*50;
+      pos.array[i*3+2]=(Math.random()-0.5)*50;
+    }
+  }
+  pos.needsUpdate=true;
+  controls.update();
+  renderer.render(scene,camera);
+}
+
+// --- Init ---
+saveDefaultView();
+// Set base Y for explode
+groupBaseY[0]=cachticeGroup.position.y;
+groupBaseY[1]=pyramidGroup.position.y;
+groupBaseY[2]=himejiGroup.position.y;
+explodeInitialized=true;
+
+animate();
+</script>
+</body>
+</html>

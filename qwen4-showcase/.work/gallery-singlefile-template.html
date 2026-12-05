@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src blob: data:; media-src blob:; frame-src blob:; connect-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>くだらない技術博覧会</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f5f2ed;--fg:#1a1a1a;--accent:#c43a2f;--muted:#8a8580;
+  --card-bg:#fff;--border:#d8d4cf;--tag-bg:#eae7e2;--tag-fg:#5a5550;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --sans:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--sans);
+  line-height:1.6;min-height:100vh;overflow-x:hidden;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ── Hero ── */
+.hero{
+  padding:3rem 1.5rem 2rem;max-width:1400px;margin:0 auto;
+  border-bottom:1px solid var(--border);
+}
+.hero h1{
+  font-family:var(--serif);font-size:clamp(1.8rem,5vw,3.2rem);
+  font-weight:700;letter-spacing:.08em;line-height:1.3;
+}
+.hero h1 span.dot{color:var(--accent);font-size:1.2em}
+.hero .sub{
+  margin-top:.6rem;font-size:.85rem;color:var(--muted);
+  letter-spacing:.06em;
+}
+
+/* ── Controls ── */
+.controls{
+  max-width:1400px;margin:0 auto;padding:1.2rem 1.5rem;
+  display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;
+}
+.search-box{
+  flex:0 1 260px;position:relative;
+}
+.search-box input{
+  width:100%;padding:.45rem .7rem .45rem 2rem;border:1px solid var(--border);
+  border-radius:4px;font-size:.82rem;background:var(--card-bg);
+  font-family:var(--sans);outline:none;transition:border .2s;
+}
+.search-box input:focus{border-color:var(--accent)}
+.search-box .icon{
+  position:absolute;left:.55rem;top:50%;transform:translateY(-50%);
+  font-size:.8rem;color:var(--muted);pointer-events:none;
+}
+.tabs{display:flex;flex-wrap:wrap;gap:.35rem}
+.tab{
+  padding:.35rem .75rem;font-size:.75rem;border:1px solid var(--border);
+  border-radius:3px;cursor:pointer;background:var(--card-bg);
+  font-family:var(--sans);color:var(--tag-fg);transition:all .15s;
+  letter-spacing:.04em;user-select:none;
+}
+.tab:hover{border-color:var(--accent);color:var(--accent)}
+.tab.active{background:var(--fg);color:#fff;border-color:var(--fg)}
+
+/* ── Grid ── */
+.grid{
+  max-width:1400px;margin:0 auto;padding:0 1.5rem 3rem;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:1.4rem;
+}
+.card{
+  background:var(--card-bg);border:1px solid var(--border);
+  border-radius:4px;overflow:hidden;display:flex;flex-direction:column;
+  transition:box-shadow .2s;
+}
+.card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.card:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.card .thumb-wrap{
+  position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;
+  background:#e8e5e0;cursor:pointer;
+}
+.card .thumb-wrap img,.card .thumb-wrap video{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .35s ease;
+}
+.card:hover .thumb-wrap img,.card:hover .thumb-wrap video{transform:scale(1.03)}
+.card .thumb-wrap .play-overlay{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.18);opacity:0;transition:opacity .2s;pointer-events:none;
+}
+.card .thumb-wrap:hover .play-overlay{opacity:1}
+.play-overlay svg{width:48px;height:48px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.card .thumb-wrap .kind-badge{
+  position:absolute;top:.5rem;left:.5rem;
+  padding:.2rem .5rem;font-size:.65rem;font-weight:600;
+  border-radius:2px;letter-spacing:.06em;text-transform:uppercase;
+}
+.kind-game .kind-badge{background:#c43a2f;color:#fff}
+.kind-motion .kind-badge{background:#2f6ec4;color:#fff}
+.kind-space .kind-badge{background:#3a8a5c;color:#fff}
+.kind-model .kind-badge{background:#8a5a2f;color:#fff}
+.kind-art .kind-badge{background:#7a3a8a;color:#fff}
+.kind-demo .kind-badge{background:#555;color:#fff}
+
+.card .body{padding:.8rem 1rem 1rem;flex:1;display:flex;flex-direction:column}
+.card .cat-label{
+  font-size:.65rem;color:var(--muted);letter-spacing:.08em;
+  margin-bottom:.25rem;text-transform:uppercase;
+}
+.card .title{
+  font-family:var(--serif);font-size:1rem;font-weight:600;
+  line-height:1.4;margin-bottom:.5rem;
+}
+.card .links{margin-top:auto;display:flex;flex-wrap:wrap;gap:.35rem}
+.card .links button{
+  font-size:.7rem;padding:.25rem .55rem;border:1px solid var(--border);
+  border-radius:2px;color:var(--fg);letter-spacing:.04em;
+  transition:all .15s;background:var(--card-bg);cursor:pointer;
+  font-family:var(--sans);
+}
+.card .links button:hover{
+  border-color:var(--accent);color:var(--accent);
+}
+.card .links button:focus-visible{
+  outline:2px solid var(--accent);outline-offset:1px;
+}
+
+/* ── No results ── */
+.no-results{
+  grid-column:1/-1;text-align:center;padding:4rem 1rem;
+  color:var(--muted);font-size:.9rem;
+}
+.no-results .emoji{font-size:2rem;display:block;margin-bottom:.6rem}
+
+/* ── Footer ── */
+.footer{
+  max-width:1400px;margin:0 auto;padding:1.5rem;
+  border-top:1px solid var(--border);
+  font-size:.7rem;color:var(--muted);letter-spacing:.04em;
+  display:flex;flex-wrap:wrap;gap:.4rem .2rem;justify-content:space-between;
+}
+
+/* ── Count bar ── */
+.count-bar{
+  max-width:1400px;margin:0 auto;padding:.4rem 1.5rem .6rem;
+  font-size:.72rem;color:var(--muted);letter-spacing:.04em;
+}
+
+/* ── Modal Viewer ── */
+#work-viewer{
+  position:fixed;inset:0;z-index:9999;display:none;
+  flex-direction:column;background:rgba(10,10,10,.92);
+}
+#work-viewer.active{display:flex}
+#viewer-toolbar{
+  display:flex;align-items:center;gap:.6rem;
+  padding:.4rem .8rem;background:#1a1a1a;
+  border-bottom:1px solid #333;flex-shrink:0;min-height:2.6rem;
+}
+#viewer-close{
+  padding:.3rem .7rem;font-size:.75rem;border:1px solid #555;
+  border-radius:3px;background:#2a2a2a;color:#ccc;cursor:pointer;
+  font-family:var(--sans);letter-spacing:.04em;transition:all .15s;
+  white-space:nowrap;
+}
+#viewer-close:hover{border-color:#999;color:#fff}
+#viewer-close:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#viewer-title{
+  flex:1;font-size:.8rem;color:#aaa;font-family:var(--serif);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#viewer-save{
+  padding:.3rem .7rem;font-size:.7rem;border:1px solid #555;
+  border-radius:3px;background:#2a2a2a;color:#ccc;text-decoration:none;
+  font-family:var(--sans);letter-spacing:.04em;transition:all .15s;
+  white-space:nowrap;display:none;
+}
+#viewer-save:hover{border-color:#999;color:#fff;text-decoration:none}
+#viewer-body{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;
+}
+#viewer-body iframe{
+  width:100%;height:100%;border:none;background:#000;
+}
+#viewer-body video{
+  max-width:100%;max-height:100%;outline:none;background:#000;
+}
+#viewer-body img{
+  max-width:100%;max-height:100%;object-fit:contain;
+}
+#viewer-body .viewer-msg{
+  color:#999;font-size:.85rem;text-align:center;padding:2rem;
+}
+#viewer-body .viewer-error{
+  color:#e55;font-size:.8rem;text-align:center;padding:2rem;
+}
+#viewer-body .glb-container{
+  display:flex;flex-direction:column;align-items:center;gap:1rem;
+  padding:2rem;
+}
+#viewer-body .glb-container .glb-info{
+  color:#aaa;font-size:.8rem;text-align:center;
+}
+#viewer-body .glb-container .glb-preview{
+  max-width:90vw;max-height:70vh;border:1px solid #333;border-radius:4px;
+}
+
+/* ── Mobile ── */
+@media(max-width:680px){
+  .hero{padding:2rem 1rem 1.4rem}
+  .controls{padding:1rem 1rem .6rem}
+  .grid{padding:0 1rem 2rem;grid-template-columns:1fr}
+  .card .thumb-wrap{aspect-ratio:16/9}
+  .footer{padding:1rem;flex-direction:column;align-items:flex-start}
+  #viewer-toolbar{padding:.3rem .5rem}
+}
+@media(min-width:681px) and (max-width:1024px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+}
+#work-viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;padding:0;background:rgba(10,10,10,.92);flex-direction:column;overflow:hidden}
+#work-viewer[open]{display:flex}
+#work-viewer:not([open]){display:none}
+#viewer-toolbar{display:flex;align-items:center;gap:.6rem;padding:.4rem .8rem;background:#1a1a1a;border-bottom:1px solid #333;flex-shrink:0;min-height:2.6rem}
+#viewer-save:not([hidden]){display:inline-block}
+#viewer-body iframe,#viewer-body video{width:100%;height:100%;border:none;background:#000}
+#viewer-body video{object-fit:contain}
+#viewer-body img{max-width:100%;max-height:100%;object-fit:contain}
+#viewer-body .viewer-msg{color:#999;font-size:.85rem;text-align:center;padding:2rem}
+#viewer-body .glb-container{display:flex;flex-direction:column;align-items:center;gap:1rem;padding:2rem;width:100%;height:100%}
+#viewer-body .glb-container iframe{flex:1;width:100%;border:none;background:#000}
+#viewer-body .glb-container .glb-info{color:#aaa;font-size:.8rem;text-align:center}
+#tabs button.tab{font:inherit;padding:.35rem .75rem;font-size:.75rem;border:1px solid var(--border);border-radius:3px;cursor:pointer;background:var(--card-bg);font-family:var(--sans);color:var(--tag-fg);letter-spacing:.04em;user-select:none;transition:all .15s}
+#tabs button.tab:hover{border-color:var(--accent);color:var(--accent)}
+#tabs button.tab[aria-pressed="true"]{background:var(--fg);color:#fff;border-color:var(--fg)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>くだらない技術博覧会<span class="dot">。</span></h1>
+  <p class="sub">Creative Coding Exhibition</p>
+</header>
+
+<nav class="controls" id="controls" aria-label="作品フィルタ">
+  <div class="search-box">
+    <span class="icon" aria-hidden="true">⌕</span>
+    <input type="search" id="search" placeholder="作品名で検索…" autocomplete="off" aria-label="作品名で検索">
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="カテゴリ"></div>
+</nav>
+
+<div class="count-bar" id="countBar" aria-live="polite"></div>
+<main class="grid" id="grid" role="main" aria-label="作品一覧"></main>
+
+<footer class="footer" id="footer">
+  <span>制作: Qwen4-35B-A3B · 絵画: MOSS-Image · アニメ映像: MiniMax H3</span>
+  <span>© くだらない技術博覧会</span>
+</footer>
+
+<dialog id="work-viewer" aria-label="作品ビューア"><div id="viewer-toolbar"><button type="button" id="viewer-close" aria-label="一覧に戻る">一覧に戻る</button><span id="viewer-title" aria-live="polite"></span><a id="viewer-save" hidden download>保存</a></div><div id="viewer-body"></div></dialog>
+<script type="application/json" id="asset-data">__SHOWCASE_PAYLOAD_JSON__</script>
+<script>
+const works = __SHOWCASE_CATALOG_JSON__;
+const assetData = JSON.parse(document.getElementById('asset-data').textContent);
+const grid = document.getElementById('grid'), tabs = document.getElementById('tabs');
+const search = document.getElementById('search'), countBar = document.getElementById('countBar');
+const dlg = document.getElementById('work-viewer'), vb = document.getElementById('viewer-body');
+const vt = document.getElementById('viewer-title'), vc = document.getElementById('viewer-close');
+const vs = document.getElementById('viewer-save');
+let activeFilter = '', query = '', openSeq = 0, focusBtn = null;
+const thumbCache = {}, viewerCache = {};
+function decode(entry) {
+  let bin = atob(entry.data), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  if (entry.encoding === 'gzip') {
+    const ds = new DecompressionStream('gzip');
+    return new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+  }
+  return Promise.resolve(u8.buffer);
+}
+function ext(path) { return path.slice(path.lastIndexOf('.')); }
+function catOf(w) { return w.category || ''; }
+function getBlob(path, cache) {
+  if (cache[path]) return Promise.resolve(cache[path]);
+  const entry = assetData[path];
+  if (!entry) return Promise.reject(new Error('no asset'));
+  return decode(entry).then(buf => {
+    const url = URL.createObjectURL(new Blob([buf], { type: entry.type || '' }));
+    cache[path] = url; return url;
+  });
+}
+function revokeViewer() {
+  Object.values(viewerCache).forEach(u => URL.revokeObjectURL(u));
+  Object.keys(viewerCache).forEach(k => delete viewerCache[k]);
+}
+function clearBody() { while (vb.firstChild) vb.removeChild(vb.firstChild); }
+function showSave(path, title) {
+  vs.href = viewerCache[path]; vs.download = title + ext(path);
+  vs.hidden = false; vs.style.display = 'inline-block';
+}
+function openViewer(linkHref, title) {
+  const seq = ++openSeq;
+  revokeViewer(); clearBody();
+  vs.hidden = true; vs.style.display = 'none';
+  vt.textContent = title;
+  getBlob(linkHref, viewerCache).then(url => {
+    if (seq !== openSeq || !dlg.open) { URL.revokeObjectURL(url); if (viewerCache[linkHref] === url) delete viewerCache[linkHref]; return; }
+    const e = linkHref.slice(linkHref.lastIndexOf('.'));
+    if (e === '.html') {
+      const f = document.createElement('iframe');
+      f.src = url; f.style.cssText = 'width:100%;height:100%;border:none';
+      f.title = title;
+      f.setAttribute('sandbox', 'allow-scripts allow-downloads allow-pointer-lock');
+      f.allow = 'fullscreen; autoplay';
+      vb.appendChild(f);
+    } else if (e === '.mp4') {
+      const v = document.createElement('video');
+      v.src = url; v.controls = true; v.playsInline = true;
+      v.style.cssText = 'max-width:100%;max-height:80vh';
+      vb.appendChild(v); showSave(linkHref, title);
+    } else if (e === '.glb') {
+      const idx = works.find(w => w.title === title);
+      const htmlLink = idx && idx.links.find(l => l.href.endsWith('/index.html'));
+      if (htmlLink) {
+        getBlob(htmlLink.href, viewerCache).then(iUrl => {
+          if (seq !== openSeq || !dlg.open) { URL.revokeObjectURL(iUrl); if (viewerCache[htmlLink.href] === iUrl) delete viewerCache[htmlLink.href]; return; }
+          const f = document.createElement('iframe');
+          f.src = iUrl; f.style.cssText = 'width:100%;height:70vh;border:none';
+          f.title = title;
+          f.setAttribute('sandbox', 'allow-scripts allow-downloads allow-pointer-lock');
+          f.allow = 'fullscreen; autoplay';
+          vb.appendChild(f);
+        });
+      }
+      showSave(linkHref, title);
+    } else if (e === '.png') {
+      const img = document.createElement('img');
+      img.src = url; img.style.cssText = 'max-width:100%;max-height:80vh';
+      vb.appendChild(img); showSave(linkHref, title);
+    }
+  });
+  dlg.showModal();
+}
+function closeViewer() {
+  openSeq++; revokeViewer(); clearBody();
+  vs.hidden = true; vs.style.display = 'none';
+  dlg.close();
+  if (focusBtn) { focusBtn.focus(); focusBtn = null; }
+}
+vc.addEventListener('click', closeViewer);
+dlg.addEventListener('close', () => {
+  if (dlg.open) return;
+  openSeq++; revokeViewer(); clearBody();
+  vs.hidden = true; vs.style.display = 'none';
+  if (focusBtn) { focusBtn.focus(); focusBtn = null; }
+});
+function filtered() {
+  const q = query.toLowerCase();
+  return works.filter(w => {
+    if (activeFilter && catOf(w) !== activeFilter) return false;
+    if (q && !w.title.toLowerCase().includes(q) && !catOf(w).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function buildTabs() {
+  while (tabs.firstChild) tabs.removeChild(tabs.firstChild);
+  const cats = [...new Set(works.map(catOf).filter(Boolean))];
+  const allBtn = document.createElement('button');
+  allBtn.className = 'tab'; allBtn.textContent = 'すべて';
+  allBtn.setAttribute('aria-pressed', 'true');
+  allBtn.addEventListener('click', () => { activeFilter = ''; render(); });
+  tabs.appendChild(allBtn);
+  cats.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'tab'; b.textContent = c;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => { activeFilter = c; render(); });
+    tabs.appendChild(b);
+  });
+}
+function render() {
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+  const list = filtered();
+  countBar.textContent = list.length + ' 件';
+  tabs.querySelectorAll('.tab').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.textContent === (activeFilter || 'すべて')));
+  });
+  list.forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'card'; card.setAttribute('data-work-id', w.id);
+    const tw = document.createElement('div'); tw.className = 'thumb-wrap';
+    const mp4Link = w.links && w.links.find(l => l.href.endsWith('.mp4'));
+    const openHref = mp4Link ? mp4Link.href : w.href;
+    if (w.thumb) {
+      getBlob(w.thumb, thumbCache).then(url => {
+        const img = document.createElement('img');
+        img.src = url; img.alt = w.title; img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+        tw.appendChild(img);
+      });
+    }
+    tw.tabIndex = 0; tw.setAttribute('role', 'button'); tw.setAttribute('aria-label', w.title);
+    tw.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusBtn = tw; openViewer(openHref, w.title); } });
+    tw.addEventListener('click', () => { focusBtn = tw; openViewer(openHref, w.title); });
+    card.appendChild(tw);
+    const body = document.createElement('div'); body.className = 'body';
+    const cat = document.createElement('span'); cat.className = 'cat-label'; cat.textContent = catOf(w);
+    body.appendChild(cat);
+    const ti = document.createElement('span'); ti.className = 'title'; ti.textContent = w.title;
+    body.appendChild(ti);
+    card.appendChild(body);
+    const links = document.createElement('div'); links.className = 'links';
+    (w.links || []).forEach(lk => {
+      const btn = document.createElement('button');
+      btn.textContent = lk.label;
+      btn.addEventListener('click', () => { focusBtn = btn; openViewer(lk.href, w.title); });
+      links.appendChild(btn);
+    });
+    card.appendChild(links);
+    grid.appendChild(card);
+  });
+}
+search.addEventListener('input', () => { query = search.value; render(); });
+buildTabs(); render();
+</script>
+</body>
+</html>

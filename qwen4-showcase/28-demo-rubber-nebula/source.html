@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>輪ゴム銀河風洞</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;width:100vw;height:100vh}
+canvas{display:block;width:100%;height:100%}
+#ui{position:fixed;bottom:16px;left:16px;z-index:10;font-family:monospace;color:#8af;pointer-events:auto;user-select:none}
+#ui label{display:block;margin:4px 0;font-size:13px;letter-spacing:0.5px}
+#ui input[type=range]{width:160px;vertical-align:middle;accent-color:#f84}
+#ui .val{color:#fda;font-size:11px;min-width:36px;display:inline-block;text-align:right}
+#title{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:10;font-family:monospace;color:#fff;font-size:18px;letter-spacing:4px;text-shadow:0 0 12px #48f,0 0 30px #216;opacity:0.9}
+#phase-label{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:10;font-family:monospace;color:#fda;font-size:13px;letter-spacing:2px;opacity:0.85}
+.playback-chrome{transition:opacity 0.3s}
+</style>
+</head>
+<body>
+<div id="title" class="playback-chrome">輪ゴム銀河風洞</div>
+<div id="phase-label" class="playback-chrome"></div>
+<div id="ui" class="playback-chrome">
+<label>張力 <input type="range" id="s-tension" min="0" max="1" step="0.01" value="0.5"><span class="val" id="v-tension">0.50</span></label>
+<label>風速 <input type="range" id="s-wind" min="0" max="1" step="0.01" value="0.3"><span class="val" id="v-wind">0.30</span></label>
+<label>弾性 <input type="range" id="s-elastic" min="0" max="1" step="0.01" value="0.6"><span class="val" id="v-elastic">0.60</span></label>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+const DURATION = 12;
+const FPS = 24;
+const captureMode = new URLSearchParams(location.search).get('capture')==='1';
+
+const params = { tension:0.5, wind:0.3, elastic:0.6 };
+
+if(!captureMode){
+  ['tension','wind','elastic'].forEach(k=>{
+    const sl=document.getElementById('s-'+k);
+    const vl=document.getElementById('v-'+k);
+    sl.addEventListener('input',()=>{params[k]=parseFloat(sl.value);vl.textContent=params[k].toFixed(2);});
+  });
+} else {
+  document.querySelectorAll('.playback-chrome').forEach(el=>el.style.display='none');
+}
+
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.prepend(renderer.domElement);
+
+window.addEventListener('resize',()=>{
+  const c=new THREE.Vector2();renderer.getSize(c);
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020208);
+scene.fog = new THREE.FogExp2(0x020208,0.015);
+
+const camera = new THREE.PerspectiveCamera(50,window.innerWidth/window.innerHeight,0.1,200);
+camera.position.set(0,3,18);
+camera.lookAt(0,0,0);
+
+const ambLight = new THREE.AmbientLight(0x1a1a3a,0.4);
+scene.add(ambLight);
+const keyLight = new THREE.DirectionalLight(0xffeedd,1.2);
+keyLight.position.set(5,8,7);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x4488ff,0.6);
+rimLight.position.set(-5,-2,-5);
+scene.add(rimLight);
+const pointL = new THREE.PointLight(0xff6633,1.5,30);
+pointL.position.set(0,0,0);
+scene.add(pointL);
+
+// Wind tunnel frame - metallic arch structure
+const tunnelGroup = new THREE.Group();
+const archMat = new THREE.MeshStandardMaterial({color:0x667788,metalness:0.85,roughness:0.25});
+for(let i=-3;i<=3;i++){
+  const curve = new THREE.EllipseCurve(0,0,8,6,0,Math.PI,false,0);
+  const pts = curve.getPoints(40);
+  const geo3d = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,p.y,i*3-9))),
+    40,0.06,8,false
+  );
+  const mesh = new THREE.Mesh(geo3d,archMat);
+  tunnelGroup.add(mesh);
+}
+// Longitudinal rails
+for(let a=0;a<12;a++){
+  const angle=a/12*Math.PI*2;
+  const rx=Math.cos(angle)*8, ry=Math.sin(angle)*6;
+  const railGeo=new THREE.CylinderGeometry(0.04,0.04,20,6);
+  const rail=new THREE.Mesh(railGeo,archMat);
+  rail.position.set(rx,ry,0);
+  rail.rotation.x=Math.PI/2;
+  tunnelGroup.add(rail);
+}
+scene.add(tunnelGroup);
+
+// Ring nebula - main subject: rubber-band galaxy
+const NEBULA_POINTS = 6000;
+const nebulaGeo = new THREE.BufferGeometry();
+const nPos = new Float32Array(NEBULA_POINTS*3);
+const nCol = new Float32Array(NEBULA_POINTS*3);
+const nSizes = new Float32Array(NEBULA_POINTS);
+const nPhase = new Float32Array(NEBULA_POINTS);
+const nBand = new Float32Array(NEBULA_POINTS);
+
+for(let i=0;i<NEBULA_POINTS;i++){
+  nPhase[i]=Math.random()*Math.PI*2;
+  nBand[i]=Math.floor(Math.random()*5);
+  nSizes[i]=0.5+Math.random()*1.5;
+}
+
+nebulaGeo.setAttribute('position',new THREE.BufferAttribute(nPos,3));
+nebulaGeo.setAttribute('color',new THREE.BufferAttribute(nCol,3));
+nebulaGeo.setAttribute('size',new THREE.BufferAttribute(nSizes,1));
+
+const nebulaMat = new THREE.ShaderMaterial({
+  uniforms:{
+    uTime:{value:0},
+    uTension:{value:0.5},
+    uWind:{value:0.3},
+    uElastic:{value:0.6},
+    uExpansion:{value:1.0},
+    uPhase:{value:0}
+  },
+  vertexShader:`
+    attribute float size;
+    attribute float phase;
+    varying vec3 vColor;
+    varying float vAlpha;
+    uniform float uTime;
+    uniform float uTension;
+    uniform float uWind;
+    uniform float uElastic;
+    uniform float uExpansion;
+    uniform float uPhase;
+    
+    void main(){
+      vec3 pos = position;
+      float r = length(pos.xz);
+      float angle = atan(pos.z, pos.x);
+      float band = float(gl_VertexID % 5);
+      
+      // Ring nebula base shape - multiple concentric rings
+      float ringR = 3.0 + band * 1.8;
+      float ringWobble = sin(angle*3.0 + uTime*0.5 + band)*uWind*2.0;
+      float actualR = ringR + ringWobble;
+      
+      // Rubber band tension - stretches the ring
+      float tensionStretch = 1.0 + uTension * sin(angle*2.0) * 1.5;
+      actualR *= tensionStretch;
+      
+      // Elastic snap - oscillation
+      float snap = sin(uTime * 4.0 + angle * 6.0) * uElastic * 0.8;
+      actualR += snap;
+      
+      // Expansion
+      actualR *= uExpansion;
+      
+      // Vertical displacement - warps the ring
+      float yDisp = sin(angle * 2.0 + uTime * 0.7) * (1.0 + uWind * 3.0);
+      yDisp += cos(angle * 5.0 - uTime * 1.2) * uElastic * 1.5;
+      
+      // Phase offset for individual particles
+      float phaseOff = phase;
+      float finalAngle = angle + uTime * 0.15 * (1.0 + band * 0.1);
+      
+      pos.x = cos(finalAngle) * actualR;
+      pos.z = sin(finalAngle) * actualR;
+      pos.y = yDisp + sin(phaseOff + uTime) * 0.5;
+      
+      // Noise-like displacement
+      pos.x += sin(phaseOff * 17.3 + uTime * 2.0) * uWind * 0.8;
+      pos.z += cos(phaseOff * 13.7 + uTime * 1.8) * uWind * 0.8;
+      pos.y += sin(phaseOff * 23.1 + uTime * 1.5) * 0.3;
+      
+      vColor = color;
+      vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+      vAlpha = smoothstep(80.0, 5.0, -mvPos.z) * (0.6 + 0.4 * sin(phaseOff + uTime * 2.0));
+      gl_PointSize = size * (200.0 / -mvPos.z);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader:`
+    varying vec3 vColor;
+    varying float vAlpha;
+    void main(){
+      float d = length(gl_PointCoord - 0.5) * 2.0;
+      float glow = exp(-d * d * 3.0);
+      if(glow < 0.01) discard;
+      gl_FragColor = vec4(vColor * glow * 1.5, vAlpha * glow);
+    }
+  `,
+  transparent:true,
+  depthWrite:false,
+  blending:THREE.AdditiveBlending,
+  vertexColors:true
+});
+
+const nebula = new THREE.Points(nebulaGeo, nebulaMat);
+scene.add(nebula);
+
+// Inner glow core
+const coreGeo = new THREE.SphereGeometry(0.8,32,32);
+const coreMat = new THREE.MeshBasicMaterial({color:0xffaa44,transparent:true,opacity:0.6});
+const core = new THREE.Mesh(coreGeo,coreMat);
+scene.add(core);
+
+// Rubber band visual - torus that deforms
+const bandGeo = new THREE.TorusGeometry(5,0.15,16,100);
+const bandMat = new THREE.MeshPhysicalMaterial({
+  color:0xff6644,
+  metalness:0.1,
+  roughness:0.4,
+  transmission:0.3,
+  thickness:0.5,
+  emissive:0xff4422,
+  emissiveIntensity:0.3,
+  transparent:true,
+  opacity:0.7
+});
+const rubberBand = new THREE.Mesh(bandGeo,bandMat);
+rubberBand.rotation.x = Math.PI*0.5;
+scene.add(rubberBand);
+
+// Second band
+const band2Geo = new THREE.TorusGeometry(7,0.1,16,100);
+const band2Mat = bandMat.clone();
+band2Mat.color.set(0x4488ff);
+band2Mat.emissive.set(0x2244aa);
+const rubberBand2 = new THREE.Mesh(band2Geo,band2Mat);
+rubberBand2.rotation.x = Math.PI*0.5;
+scene.add(rubberBand2);
+
+// Wind particles (streaming)
+const WIND_COUNT = 800;
+const windGeo = new THREE.BufferGeometry();
+const wPos = new Float32Array(WIND_COUNT*3);
+const wVel = new Float32Array(WIND_COUNT*3);
+for(let i=0;i<WIND_COUNT;i++){
+  wPos[i*3]=(Math.random()-0.5)*20;
+  wPos[i*3+1]=(Math.random()-0.5)*12;
+  wPos[i*3+2]=(Math.random()-0.5)*20;
+}
+windGeo.setAttribute('position',new THREE.BufferAttribute(wPos,3));
+const windMat = new THREE.PointsMaterial({color:0xaaccff,size:0.08,transparent:true,opacity:0.4,blending:THREE.AdditiveBlending});
+const windParticles = new THREE.Points(windGeo,windMat);
+scene.add(windParticles);
+
+// Background stars
+const STAR_COUNT=2000;
+const starGeo=new THREE.BufferGeometry();
+const sPos=new Float32Array(STAR_COUNT*3);
+for(let i=0;i<STAR_COUNT;i++){
+  const theta=Math.random()*Math.PI*2;
+  const phi=Math.acos(2*Math.random()-1);
+  const r=40+Math.random()*60;
+  sPos[i*3]=r*Math.sin(phi)*Math.cos(theta);
+  sPos[i*3+1]=r*Math.sin(phi)*Math.sin(theta);
+  sPos[i*3+2]=r*Math.cos(phi);
+}
+starGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
+const starMat=new THREE.PointsMaterial({color:0xffffff,size:0.15,transparent:true,opacity:0.6});
+scene.add(new THREE.Points(starGeo,starMat));
+
+function setNebulaColors(phase, tension, wind){
+  const colAttr = nebulaGeo.getAttribute('color');
+  const posAttr = nebulaGeo.getAttribute('position');
+  for(let i=0;i<NEBULA_POINTS;i++){
+    const band = Math.floor(i%5);
+    const t = i/NEBULA_POINTS;
+    let r,g,b;
+    if(phase<0.3){
+      // Initial: warm orange-red rubber bands
+      r=0.9+band*0.02; g=0.4-band*0.05; b=0.1;
+    } else if(phase<0.6){
+      // Transition: stretching, color shifts
+      const blend=(phase-0.3)/0.3;
+      r=0.9*(1-blend)+0.3*blend+band*0.05;
+      g=0.4*(1-blend)+0.5*blend;
+      b=0.1*(1-blend)+0.9*blend;
+    } else {
+      // Final: cosmic blue-purple expansion
+      r=0.2+band*0.08; g=0.3+band*0.05; b=0.8-band*0.05;
+    }
+    colAttr.setXYZ(i,r,g,b);
+  }
+  colAttr.needsUpdate=true;
+}
+
+function deformBands(tension, elastic, time, expansion){
+  const bandPos = rubberBand.geometry.getAttribute('position');
+  const baseGeo = new THREE.TorusGeometry(5,0.15,16,100);
+  const basePos = baseGeo.getAttribute('position');
+  
+  for(let i=0;i<bandPos.count;i++){
+    let x=basePos.getX(i), y=basePos.getY(i), z=basePos.getZ(i);
+    const r=Math.sqrt(x*x+z*z);
+    const angle=Math.atan2(z,x);
+    
+    const stretch = 1.0 + tension*Math.sin(angle*2)*0.8;
+    const wobble = Math.sin(angle*3+time*2)*elastic*0.5;
+    const expand = expansion;
+    
+    const newR = (r + wobble) * stretch * expand;
+    const scale = newR / Math.max(r,0.01);
+    
+    x*=scale; z*=scale;
+    y += Math.sin(angle*4+time*3)*elastic*0.3;
+    
+    bandPos.setXYZ(i,x,y,z);
+  }
+  bandPos.needsUpdate=true;
+  baseGeo.dispose();
+  
+  // Band 2
+  const b2Pos = rubberBand2.geometry.getAttribute('position');
+  const base2 = new THREE.TorusGeometry(7,0.1,16,100);
+  const b2base = base2.getAttribute('position');
+  for(let i=0;i<b2Pos.count;i++){
+    let x=b2base.getX(i), y=b2base.getY(i), z=b2base.getZ(i);
+    const r=Math.sqrt(x*x+z*z);
+    const angle=Math.atan2(z,x);
+    const stretch=1.0+tension*Math.sin(angle*3+1.0)*0.6;
+    const wobble=Math.sin(angle*5-time*1.5)*elastic*0.4;
+    const newR=(r+wobble)*stretch*expansion;
+    const scale=newR/Math.max(r,0.01);
+    x*=scale;z*=scale;
+    y+=Math.cos(angle*3-time*2)*elastic*0.4;
+    b2Pos.setXYZ(i,x,y,z);
+  }
+  b2Pos.needsUpdate=true;
+  base2.dispose();
+}
+
+function updateWindParticles(time, windSpeed){
+  const wp = windGeo.getAttribute('position');
+  for(let i=0;i<WIND_COUNT;i++){
+    let x=wp.getX(i), y=wp.getY(i), z=wp.getZ(i);
+    x += windSpeed*0.15 + Math.sin(time+i)*0.02;
+    z += Math.cos(time*0.7+i*0.3)*0.03;
+    if(x>12) x=-12;
+    wp.setXYZ(i,x,y,z);
+  }
+  wp.needsUpdate=true;
+}
+
+function computePhase(t){
+  if(t<3) return 0; // Setup: tight rubber bands
+  if(t<6) return 1; // Tension building
+  if(t<9) return 2; // Expansion burst
+  return 3; // Cosmic aftermath
+}
+
+function getPhaseParams(t){
+  const phase = computePhase(t);
+  const phaseLabel = document.getElementById('phase-label');
+  const labels = ['【初期状態】張力付与','【弾性変形】風洞開始','【膨張】銀河解放','【残響】宇宙の呼吸'];
+  if(phaseLabel) phaseLabel.textContent = labels[phase];
+  
+  let tension, wind, elastic, expansion;
+  if(t<3){
+    const p=t/3;
+    tension=0.1+p*0.4;
+    wind=0.05+p*0.15;
+    elastic=0.1+p*0.2;
+    expansion=1.0+p*0.05;
+  } else if(t<6){
+    const p=(t-3)/3;
+    tension=0.5+p*0.4;
+    wind=0.2+p*0.5;
+    elastic=0.3+p*0.5;
+    expansion=1.05+p*0.3;
+  } else if(t<9){
+    const p=(t-6)/3;
+    tension=0.9-p*0.3;
+    wind=0.7+p*0.2;
+    elastic=0.8-p*0.2;
+    expansion=1.35+p*1.2;
+  } else {
+    const p=(t-9)/3;
+    tension=0.6-p*0.3;
+    wind=0.9-p*0.4;
+    elastic=0.6-p*0.3;
+    expansion=2.55+p*0.5;
+  }
+  return {tension,wind,elastic,expansion,phase};
+}
+
+function drawFrame(t){
+  const {tension,wind,elastic,expansion,phase}=getPhaseParams(t);
+  
+  // Update uniforms
+  nebulaMat.uniforms.uTime.value=t;
+  nebulaMat.uniforms.uTension.value=tension;
+  nebulaMat.uniforms.uWind.value=wind;
+  nebulaMat.uniforms.uElastic.value=elastic;
+  nebulaMat.uniforms.uExpansion.value=expansion;
+  
+  // Update nebula colors based on phase
+  setNebulaColors(phase/3, tension, wind);
+  
+  // Update initial positions for the nebula particles
+  const posAttr = nebulaGeo.getAttribute('position');
+  for(let i=0;i<NEBULA_POINTS;i++){
+    const band=Math.floor(i%5);
+    const angle=(i/NEBULA_POINTS)*Math.PI*2 + band*0.3;
+    const r=3+band*1.8;
+    const phaseOff=Math.random()*0.01;
+    posAttr.setXYZ(i,
+      Math.cos(angle+i*0.001)*r + Math.sin(i*7.77)*0.5,
+      Math.sin(i*3.33)*0.3,
+      Math.sin(angle+i*0.001)*r + Math.cos(i*11.11)*0.5
+    );
+  }
+  posAttr.needsUpdate=true;
+  
+  // Deform rubber bands
+  deformBands(tension, elastic, t, expansion);
+  
+  // Rotate bands
+  rubberBand.rotation.y = t*0.3;
+  rubberBand2.rotation.y = -t*0.2;
+  rubberBand.rotation.z = Math.sin(t*0.5)*0.1*tension;
+  rubberBand2.rotation.z = Math.cos(t*0.4)*0.15*tension;
+  
+  // Core glow
+  const coreScale = 0.5 + expansion*0.3 + Math.sin(t*3)*0.1*elastic;
+  core.scale.setScalar(coreScale);
+  coreMat.opacity = 0.3 + Math.sin(t*2)*0.2 + (phase/3)*0.3;
+  coreMat.color.setHSL(0.08+phase*0.15, 0.8, 0.5+Math.sin(t)*0.1);
+  
+  // Point light
+  pointL.intensity = 1.0 + tension*2.0 + Math.sin(t*4)*elastic;
+  pointL.color.setHSL(0.06+phase*0.2, 0.9, 0.5);
+  
+  // Wind particles
+  updateWindParticles(t, wind);
+  windMat.opacity = 0.2 + wind*0.4;
+  
+  // Camera movement
+  const camAngle = t*0.15;
+  const camDist = 16 + Math.sin(t*0.3)*2 - expansion*1.5;
+  const camHeight = 2 + Math.sin(t*0.2)*1.5 + phase*0.5;
+  camera.position.set(
+    Math.sin(camAngle)*camDist,
+    camHeight,
+    Math.cos(camAngle)*camDist
+  );
+  camera.lookAt(0, Math.sin(t*0.5)*0.5, 0);
+  
+  // Tunnel rotation (subtle)
+  tunnelGroup.rotation.z = Math.sin(t*0.1)*0.05;
+  tunnelGroup.rotation.y = t*0.02;
+  
+  // Fog density changes
+  scene.fog.density = 0.012 - expansion*0.002;
+  
+  renderer.render(scene, camera);
+}
+
+// Showcase draw function
+window.__showcaseDraw = function(seconds){
+  drawFrame(Math.min(seconds, DURATION));
+};
+
+// Audio score
+window.__showcaseScore = [
+  // 0s: Deep hum - setup
+  {at:0, dur:2.5, freq:55, amp:0.15, type:'sine'},
+  {at:0.5, dur:1.5, freq:110, amp:0.08, type:'triangle'},
+  // 2.5s: Tension rising
+  {at:2.5, dur:1.0, freq:220, amp:0.12, type:'triangle'},
+  {at:3.0, dur:2.0, freq:165, amp:0.18, type:'sine'},
+  {at:3.5, dur:1.5, freq:330, amp:0.1, type:'triangle'},
+  // 5s: Elastic snap
+  {at:5.0, dur:0.3, freq:880, amp:0.25, type:'triangle'},
+  {at:5.2, dur:0.8, freq:440, amp:0.2, type:'sine'},
+  {at:5.5, dur:1.5, freq:220, amp:0.15, type:'sine'},
+  // 6s: Expansion burst - big moment
+  {at:6.0, dur:0.5, freq:660, amp:0.3, type:'triangle'},
+  {at:6.0, dur:2.0, freq:82, amp:0.2, type:'sine'},
+  {at:6.3, dur:1.5, freq:165, amp:0.18, type:'sine'},
+  {at:7.0, dur:1.0, freq:330, amp:0.12, type:'triangle'},
+  {at:7.5, dur:1.0, freq:440, amp:0.1, type:'sine'},
+  // 9s: Cosmic aftermath
+  {at:9.0, dur:2.5, freq:55, amp:0.12, type:'sine'},
+  {at:9.5, dur:2.0, freq:110, amp:0.08, type:'sine'},
+  {at:10.0, dur:1.5, freq:220, amp:0.06, type:'triangle'},
+  // 11s: Fade
+  {at:11.0, dur:1.0, freq:82, amp:0.05, type:'sine'},
+];
+
+// Initial render
+drawFrame(0);
+
+// Playback loop
+if(!captureMode){
+  let startTime = null;
+  function animate(timestamp){
+    if(!startTime) startTime = timestamp;
+    const elapsed = (timestamp - startTime)/1000;
+    if(elapsed <= DURATION){
+      drawFrame(elapsed);
+    }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+</script>
+</body>
+</html>

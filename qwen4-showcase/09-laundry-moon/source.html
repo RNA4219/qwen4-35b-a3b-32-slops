@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月面洗濯予報</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0a}
+canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<script type="module">
+import*as THREE from'three';
+
+const W=1920,H=1080,DUR=12,FPS=24;
+window.__showcaseScore=[
+{at:0.0,dur:0.5,freq:440,amp:0.18,type:'sine'},
+{at:0.45,dur:0.4,freq:554,amp:0.18,type:'sine'},
+{at:0.8,dur:0.35,freq:659,amp:0.22,type:'sine'},
+{at:1.1,dur:0.5,freq:880,amp:0.28,type:'sine'},
+{at:1.9,dur:0.7,freq:660,amp:0.12,type:'triangle'},
+{at:2.9,dur:0.4,freq:440,amp:0.10,type:'triangle'},
+{at:3.6,dur:0.3,freq:330,amp:0.08,type:'sine'},
+{at:4.4,dur:0.25,freq:440,amp:0.09,type:'sine'},
+{at:5.0,dur:0.6,freq:523,amp:0.15,type:'sine'},
+{at:5.5,dur:0.4,freq:659,amp:0.18,type:'sine'},
+{at:5.9,dur:0.5,freq:784,amp:0.22,type:'sine'},
+{at:6.5,dur:0.3,freq:660,amp:0.10,type:'triangle'},
+{at:7.2,dur:0.5,freq:440,amp:0.12,type:'triangle'},
+{at:8.0,dur:0.6,freq:587,amp:0.16,type:'sine'},
+{at:8.5,dur:0.5,freq:698,amp:0.19,type:'sine'},
+{at:9.0,dur:0.7,freq:880,amp:0.25,type:'sine'},
+{at:9.7,dur:0.4,freq:784,amp:0.15,type:'triangle'},
+{at:10.3,dur:0.3,freq:660,amp:0.12,type:'sine'},
+{at:10.8,dur:0.6,freq:554,amp:0.18,type:'sine'},
+{at:11.3,dur:0.7,freq:440,amp:0.25,type:'sine'}
+];
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a0e1a);
+scene.fog=new THREE.FogExp2(0x0a0e1a,0.015);
+
+const camera=new THREE.PerspectiveCamera(50,W/H,0.1,200);
+camera.position.set(0,2,18);
+camera.lookAt(0,0,0);
+
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setSize(W,H);
+renderer.setPixelRatio(1);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+// Lighting - warm retro TV feel
+const ambLight=new THREE.AmbientLight(0x334466,0.4);
+scene.add(ambLight);
+const keyLight=new THREE.DirectionalLight(0xffeedd,1.2);
+keyLight.position.set(5,8,10);
+scene.add(keyLight);
+const rimLight=new THREE.DirectionalLight(0x6688cc,0.5);
+rimLight.position.set(-5,3,-5);
+scene.add(rimLight);
+const warmFill=new THREE.PointLight(0xffaa44,0.6,30);
+warmFill.position.set(-3,-2,8);
+scene.add(warmFill);
+
+// Canvas texture helper
+function makeCanvasTexture(w,h,drawFn){
+const c=document.createElement('canvas');
+c.width=w;c.height=h;
+const ctx=c.getContext('2d');
+drawFn(ctx,w,h);
+const tex=new THREE.CanvasTexture(c);
+tex.colorSpace=THREE.SRGBColorSpace;
+return tex;
+}
+
+// Stars background
+const starGeo=new THREE.BufferGeometry();
+const starCount=600;
+const starPos=new Float32Array(starCount*3);
+const starSizes=new Float32Array(starCount);
+for(let i=0;i<starCount;i++){
+starPos[i*3]=(Math.random()-0.5)*120;
+starPos[i*3+1]=(Math.random()-0.5)*80;
+starPos[i*3+2]=-20-Math.random()*60;
+starSizes[i]=0.3+Math.random()*0.7;
+}
+starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+starGeo.setAttribute('size',new THREE.BufferAttribute(starSizes,1));
+const starMat=new THREE.PointsMaterial({color:0xffeedd,size:0.15,sizeAttenuation:true});
+scene.add(new THREE.Points(starGeo,starMat));
+
+// Moon surface - large sphere at bottom
+const moonTex=makeCanvasTexture(512,512,(ctx,w,h)=>{
+ctx.fillStyle='#8a8a7a';ctx.fillRect(0,0,w,h);
+for(let i=0;i<200;i++){
+const x=Math.random()*w,y=Math.random()*h,r=2+Math.random()*15;
+ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+ctx.fillStyle=`rgba(${60+Math.random()*40},${60+Math.random()*40},${55+Math.random()*30},0.4)`;
+ctx.fill();
+}
+for(let i=0;i<50;i++){
+const x=Math.random()*w,y=Math.random()*h,r=5+Math.random()*30;
+ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+ctx.fillStyle=`rgba(50,50,45,${0.1+Math.random()*0.2})`;
+ctx.fill();
+}
+});
+const moonGeo=new THREE.SphereGeometry(40,64,64);
+const moonMat=new THREE.MeshStandardMaterial({map:moonTex,roughness:0.9,metalness:0.0,color:0x9a9a8a});
+const moon=new THREE.Mesh(moonGeo,moonMat);
+moon.position.set(0,-42,-10);
+scene.add(moon);
+
+// Orbital map - central elliptical ring showing fabric orbit
+const orbitCurve=new THREE.EllipseCurve(0,0,6,3,0,Math.PI*2,false,0);
+const orbitPoints=orbitCurve.getPoints(100);
+const orbitGeo3=new THREE.BufferGeometry().setFromPoints(
+orbitPoints.map(p=>new THREE.Vector3(p.x,p.y,0))
+);
+const orbitLine=new THREE.Line(orbitGeo3,new THREE.LineBasicMaterial({color:0x44aaff,linewidth:2,transparent:true,opacity:0.6}));
+orbitLine.position.set(0,1,-2);
+scene.add(orbitLine);
+
+// Second orbit trail
+const orbit2Curve=new THREE.EllipseCurve(0.5,0.3,8,4,0.5,Math.PI*1.8,false,0);
+const orbit2Points=orbit2Curve.getPoints(80);
+const orbit2Geo=new THREE.BufferGeometry().setFromPoints(
+orbit2Points.map(p=>new THREE.Vector3(p.x,p.y,-3))
+);
+const orbit2Line=new THREE.Line(orbit2Geo,new THREE.LineBasicMaterial({color:0x88ffaa,linewidth:1,transparent:true,opacity:0.35}));
+orbit2Line.position.set(0,1,-2);
+scene.add(orbit2Line);
+
+// Third orbit - dotted
+const orbit3Curve=new THREE.EllipseCurve(-0.3,-0.2,4.5,2.5,1,Math.PI*2.2,false,0);
+const orbit3Points=orbit3Curve.getPoints(60);
+const orbit3Geo=new THREE.BufferGeometry().setFromPoints(
+orbit3Points.map(p=>new THREE.Vector3(p.x,p.y,-1))
+);
+const orbit3Line=new THREE.Line(orbit3Geo,new THREE.LineDashedMaterial({color:0xffcc66,linewidth:1,dashSize:0.3,gapSize:0.2,transparent:true,opacity:0.4}));
+orbit3Line.computeLineDistances();
+orbit3Line.position.set(0,1,-2);
+scene.add(orbit3Line);
+
+// Fabric pieces - the laundry in orbit
+const fabrics=[];
+function createFabric(type,color,size){
+const group=new THREE.Group();
+let geo;
+if(type==='sheet'){
+geo=new THREE.PlaneGeometry(size*2,size*1.5,12,10);
+}else if(type==='sock'){
+geo=new THREE.CylinderGeometry(size*0.2,size*0.3,size*1.2,8,4,true);
+}else if(type==='towel'){
+geo=new THREE.PlaneGeometry(size*1.2,size*1.2,8,8);
+}else{
+geo=new THREE.PlaneGeometry(size*1.8,size*0.8,10,6);
+}
+const mat=new THREE.MeshStandardMaterial({
+color:color,side:THREE.DoubleSide,roughness:0.7,metalness:0.05,
+transparent:true,opacity:0.9
+});
+const mesh=new THREE.Mesh(geo,mat);
+group.add(mesh);
+group.userData={type,baseGeo:geo,mat,mesh};
+return group;
+}
+
+const fabricColors=[0xee8844,0x44aaee,0xeedd55,0xee6688,0x88ee99,0xffffff,0xddaa44,0x9966cc];
+const fabricTypes=['sheet','sock','towel','strip','sheet','sock','towel','strip'];
+for(let i=0;i<8;i++){
+const f=createFabric(fabricTypes[i],fabricColors[i],0.5+Math.random()*0.4);
+f.userData.orbitAngle=Math.random()*Math.PI*2;
+f.userData.orbitSpeed=0.15+Math.random()*0.2;
+f.userData.orbitRadiusX=5+Math.random()*4;
+f.userData.orbitRadiusY=2.5+Math.random()*2;
+f.userData.orbitOffset=Math.random()*2-1;
+f.userData.spinSpeed=0.3+Math.random()*0.5;
+f.userData.waveSeed=Math.random()*100;
+scene.add(f);
+fabrics.push(f);
+}
+
+// Clothesline poles (retro TV set dressing)
+function createPole(x,y,z,h){
+const g=new THREE.Group();
+const poleMat=new THREE.MeshStandardMaterial({color:0xccbb99,roughness:0.4,metalness:0.3});
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,h,8),poleMat);
+pole.position.set(0,h/2,0);
+g.add(pole);
+const knob=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8),poleMat);
+knob.position.set(0,h,0);
+g.add(knob);
+// Cross bar
+const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,h*0.6,6),poleMat);
+bar.rotation.z=Math.PI/2;
+bar.position.set(0,h*0.85,0);
+g.add(bar);
+g.position.set(x,y,z);
+return g;
+}
+const pole1=createPole(-8,-3,2,5);
+scene.add(pole1);
+const pole2=createPole(8,-3,2,5);
+scene.add(pole2);
+
+// Clothesline between poles
+const linePoints=[];
+for(let i=0;i<=30;i++){
+const t=i/30;
+const x=-8+t*16;
+const sag=Math.sin(t*Math.PI)*0.8;
+linePoints.push(new THREE.Vector3(x,2-sag,2));
+}
+const lineGeo=new THREE.BufferGeometry().setFromPoints(linePoints);
+const clothesLine=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xddccaa,transparent:true,opacity:0.7}));
+scene.add(clothesLine);
+
+// Hanging clothes on the line
+const hangItems=[];
+for(let i=0;i<5;i++){
+const t=0.15+i*0.17;
+const x=-8+t*16;
+const sag=Math.sin(t*Math.PI)*0.8;
+const y=2-sag;
+const color=fabricColors[i%fabricColors.length];
+const cloth=createFabric('sheet',color,0.35+Math.random()*0.2);
+cloth.position.set(x,y-0.5,2);
+cloth.userData.hangBase=y-0.5;
+cloth.userData.hangX=x;
+cloth.userData.swayPhase=Math.random()*Math.PI*2;
+scene.add(cloth);
+hangItems.push(cloth);
+// Clothespin
+const pinMat=new THREE.MeshStandardMaterial({color:0xaa9966,roughness:0.5});
+const pin=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.2,0.06),pinMat);
+pin.position.set(x,y-0.15,2);
+scene.add(pin);
+}
+
+// Weather symbols made of fabric - large readable icons
+// Sun symbol (circle of fabric strips)
+const sunGroup=new THREE.Group();
+const sunCore=new THREE.Mesh(
+new THREE.SphereGeometry(0.6,16,16),
+new THREE.MeshStandardMaterial({color:0xffcc33,emissive:0x664400,roughness:0.3})
+);
+sunGroup.add(sunCore);
+for(let i=0;i<8;i++){
+const a=i*Math.PI/4;
+const ray=new THREE.Mesh(
+new THREE.PlaneGeometry(0.15,0.5,2,4),
+new THREE.MeshStandardMaterial({color:0xffaa22,emissive:0x442200,side:THREE.DoubleSide,roughness:0.6})
+);
+ray.position.set(Math.cos(a)*1.1,Math.sin(a)*1.1,0);
+ray.rotation.z=a;
+sunGroup.add(ray);
+sunGroup.userData=sunGroup.userData||{};
+}
+sunGroup.position.set(-5.5,4.5,1);
+scene.add(sunGroup);
+
+// Cloud symbol (fabric wad)
+const cloudGroup=new THREE.Group();
+const cloudMat=new THREE.MeshStandardMaterial({color:0xeeeeff,roughness:0.8,transparent:true,opacity:0.85});
+for(let i=0;i<5;i++){
+const blob=new THREE.Mesh(
+new THREE.SphereGeometry(0.3+Math.random()*0.25,8,6),
+cloudMat
+);
+blob.position.set((i-2)*0.35,Math.random()*0.15,Math.random()*0.1);
+blob.scale.y=0.6;
+cloudGroup.add(blob);
+}
+cloudGroup.position.set(0,5,1);
+scene.add(cloudGroup);
+
+// Rain drops symbol (hanging fabric threads)
+const rainGroup=new THREE.Group();
+for(let i=0;i<6;i++){
+const drop=new THREE.Mesh(
+new THREE.CylinderGeometry(0.02,0.05,0.4+Math.random()*0.3,4),
+new THREE.MeshStandardMaterial({color:0x6699dd,roughness:0.5,transparent:true,opacity:0.7})
+);
+drop.position.set((i-2.5)*0.25,-Math.random()*0.5,0);
+rainGroup.add(drop);
+}
+rainGroup.position.set(5.5,4.5,1);
+scene.add(rainGroup);
+
+// Ground platform / studio desk area
+const deskGeo=new THREE.BoxGeometry(14,0.3,4);
+const deskMat=new THREE.MeshStandardMaterial({color:0x554433,roughness:0.6,metalness:0.1});
+const desk=new THREE.Mesh(deskGeo,deskMat);
+desk.position.set(0,-3.5,4);
+scene.add(desk);
+
+// Monitor frame on desk
+const frameMat=new THREE.MeshStandardMaterial({color:0x665544,roughness:0.4,metalness:0.2});
+const frameOuter=new THREE.Mesh(new THREE.BoxGeometry(6,4,0.3),frameMat);
+frameOuter.position.set(0,-1.2,5);
+scene.add(frameOuter);
+// Screen inner glow
+const screenMat=new THREE.MeshBasicMaterial({color:0x112233});
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3.4),screenMat);
+screen.position.set(0,-1.2,5.16);
+scene.add(screen);
+
+// CRT scanline overlay plane
+const scanlineTex=makeCanvasTexture(256,256,(ctx,w,h)=>{
+ctx.fillStyle='rgba(0,0,0,0)';ctx.fillRect(0,0,w,h);
+ctx.fillStyle='rgba(0,0,0,0.08)';
+for(let y=0;y<h;y+=3){ctx.fillRect(0,y,w,1);}
+});
+scanlineTex.wrapS=THREE.RepeatWrapping;
+scanlineTex.wrapT=THREE.RepeatWrapping;
+scanlineTex.repeat.set(4,4);
+const scanlinePlane=new THREE.Mesh(
+new THREE.PlaneGeometry(20,12),
+new THREE.MeshBasicMaterial({map:scanlineTex,transparent:true,opacity:0.3,depthWrite:false})
+);
+scanlinePlane.position.set(0,0,12);
+scene.add(scanlinePlane);
+
+// Weather scale bar on right side
+const scaleGroup=new THREE.Group();
+const scaleLabels=['乾',' slightly',' 雨',' 大雨'];
+const scaleColors=[0xffcc33,0x88cc66,0x4488cc,0x2244aa];
+for(let i=0;i<4;i++){
+const bar=new THREE.Mesh(
+new THREE.BoxGeometry(0.4,0.6,0.1),
+new THREE.MeshStandardMaterial({color:scaleColors[i],emissive:new THREE.Color(scaleColors[i]).multiplyScalar(0.3),roughness:0.4})
+);
+bar.position.set(0,(1.5-i)*0.8,0);
+scaleGroup.add(bar);
+}
+scaleGroup.position.set(7,2,3);
+scene.add(scaleGroup);
+
+// Active indicator on scale
+const indicator=new THREE.Mesh(
+new THREE.ConeGeometry(0.2,0.4,4),
+new THREE.MeshStandardMaterial({color:0xff4444,emissive:0x881111,roughness:0.3})
+);
+indicator.rotation.z=-Math.PI/2;
+indicator.position.set(6.2,2,3);
+scene.add(indicator);
+
+// Headline banner
+const bannerGeo=new THREE.PlaneGeometry(10,1.2);
+const bannerTex=makeCanvasTexture(512,64,(ctx,w,h)=>{
+ctx.fillStyle='#1a1a2e';ctx.fillRect(0,0,w,h);
+ctx.strokeStyle='#ffcc44';ctx.lineWidth=3;
+ctx.strokeRect(4,4,w-8,h-8);
+ctx.fillStyle='#ffcc44';
+ctx.font='bold 36px sans-serif';
+ctx.textAlign='center';
+ctx.textBaseline='middle';
+ctx.fillText('月面洗濯予報',w/2,h/2);
+});
+const banner=new THREE.Mesh(bannerGeo,new THREE.MeshBasicMaterial({map:bannerTex}));
+banner.position.set(0,5.5,3);
+scene.add(banner);
+
+// Time indicator
+const timeTex=makeCanvasTexture(256,48,(ctx,w,h)=>{
+ctx.fillStyle='rgba(0,0,0,0)';ctx.fillRect(0,0,w,h);
+ctx.fillStyle='#aaddff';
+ctx.font='20px monospace';
+ctx.textAlign='right';
+ctx.textBaseline='middle';
+ctx.fillText('LIVE 月面標準時',w-10,h/2);
+});
+const timePlane=new THREE.Mesh(
+new THREE.PlaneGeometry(3,0.6),
+new THREE.MeshBasicMaterial({map:timeTex,transparent:true})
+);
+timePlane.position.set(5,5.5,3);
+scene.add(timePlane);
+
+// Floating debris / space particles
+const debrisGeo=new THREE.BufferGeometry();
+const debrisCount=80;
+const debrisPos=new Float32Array(debrisCount*3);
+for(let i=0;i<debrisCount;i++){
+debrisPos[i*3]=(Math.random()-0.5)*30;
+debrisPos[i*3+1]=(Math.random()-0.5)*20;
+debrisPos[i*3+2]=(Math.random()-0.5)*15;
+}
+debrisGeo.setAttribute('position',new THREE.BufferAttribute(debrisPos,3));
+const debrisMat=new THREE.PointsMaterial({color:0x888877,size:0.05,sizeAttenuation:true});
+const debris=new THREE.Points(debrisGeo,debrisMat);
+scene.add(debris);
+
+// Noise overlay (retro TV static)
+const noiseTex=makeCanvasTexture(128,128,(ctx,w,h)=>{
+const imgData=ctx.createImageData(w,h);
+for(let i=0;i<imgData.data.length;i+=4){
+const v=Math.random()*255;
+imgData.data[i]=v;imgData.data[i+1]=v;imgData.data[i+2]=v;
+imgData.data[i+3]=25;
+}
+ctx.putImageData(imgData,0,0);
+});
+const noisePlane=new THREE.Mesh(
+new THREE.PlaneGeometry(22,14),
+new THREE.MeshBasicMaterial({map:noiseTex,transparent:true,opacity:0.06,depthWrite:false})
+);
+noisePlane.position.set(0,0,13);
+scene.add(noisePlane);
+
+// Vignette
+const vignetteTex=makeCanvasTexture(256,256,(ctx,w,h)=>{
+const grad=ctx.createRadialGradient(w/2,h/2,w*0.2,w/2,h/2,w*0.7);
+grad.addColorStop(0,'rgba(0,0,0,0)');
+grad.addColorStop(1,'rgba(0,0,0,0.6)');
+ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+});
+const vignette=new THREE.Mesh(
+new THREE.PlaneGeometry(24,15),
+new THREE.MeshBasicMaterial({map:vignetteTex,transparent:true,depthWrite:false})
+);
+vignette.position.set(0,0,14);
+scene.add(vignette);
+
+// Warm color grading plane
+const gradePlane=new THREE.Mesh(
+new THREE.PlaneGeometry(24,15),
+new THREE.MeshBasicMaterial({color:0xffaa44,transparent:true,opacity:0.04,depthWrite:false})
+);
+gradePlane.position.set(0,0,13.5);
+scene.add(gradePlane);
+
+// Deform fabric vertices for wave effect
+function deformFabric(fabric,time){
+const mesh=fabric.userData.mesh;
+if(!mesh)return;
+const geo=mesh.geometry;
+const pos=geo.attributes.position;
+const seed=fabric.userData.waveSeed||0;
+for(let i=0;i<pos.count;i++){
+const x=pos.getX(i);
+const y=pos.getY(i);
+const wave=Math.sin(x*3+time*fabric.userData.spinSpeed+seed)*0.08+
+Math.sin(y*2.5+time*0.7+seed*1.3)*0.05;
+pos.setZ(i,wave);
+}
+pos.needsUpdate=true;
+geo.computeVertexNormals();
+}
+
+// Hang item sway
+function swayHangItem(item,time){
+const mesh=item.userData.mesh;
+if(!mesh)return;
+const sway=Math.sin(time*1.2+item.userData.swayPhase)*0.15;
+item.rotation.z=sway;
+item.position.y=item.userData.hangBase+Math.sin(time*0.8+item.userData.swayPhase)*0.05;
+}
+
+let captureMode=false;
+const params=new URLSearchParams(window.location.search);
+if(params.get('capture')==='1')captureMode=true;
+
+let animId=null;
+let startTime=null;
+
+function updateScene(t){
+// Orbit fabrics
+fabrics.forEach(f=>{
+const angle=f.userData.orbitAngle+t*f.userData.orbitSpeed;
+f.position.x=Math.cos(angle)*f.userData.orbitRadiusX;
+f.position.y=Math.sin(angle)*f.userData.orbitRadiusY+f.userData.orbitOffset+1;
+f.position.z=-2+Math.sin(angle*0.7)*2;
+f.rotation.x=t*f.userData.spinSpeed*0.3;
+f.rotation.y=t*f.userData.spinSpeed*0.5;
+f.rotation.z=Math.sin(t*0.5+f.userData.waveSeed)*0.3;
+deformFabric(f,t);
+});
+
+// Hang items sway
+hangItems.forEach(h=>swayHangItem(h,t));
+
+// Sun symbol gentle rotation
+sunGroup.rotation.z=t*0.2;
+sunGroup.children.forEach((c,i)=>{
+if(i>0){
+c.scale.x=1+Math.sin(t*2+i)*0.15;
+c.scale.y=1+Math.cos(t*1.5+i)*0.1;
+}
+});
+
+// Cloud drift
+cloudGroup.position.x=Math.sin(t*0.3)*0.5;
+cloudGroup.children.forEach((c,i)=>{
+c.position.y=Math.sin(t*0.5+i*0.8)*0.1;
+});
+
+// Rain animation
+rainGroup.children.forEach((d,i)=>{
+d.position.y=-((t*2+i*0.3)%1.5);
+d.scale.y=0.8+Math.sin(t*3+i)*0.2;
+});
+
+// Weather scale indicator movement based on time
+// t=0-4: dry (乾), t=4-7: slightly rainy, t=7-10: rainy, t=10-12: heavy rain
+let indicatorY;
+if(t<4)indicatorY=1.5;
+else if(t<7)indicatorY=0.7;
+else if(t<10)indicatorY=-0.1;
+else indicatorY=-0.9;
+indicator.position.y=indicatorY+2;
+
+// Scale bar glow based on active level
+scaleGroup.children.forEach((bar,i)=>{
+const level=t<4?0:t<7?1:t<10?2:3;
+if(i===level){
+bar.material.emissive=new THREE.Color(scaleColors[i]).multiplyScalar(0.6+Math.sin(t*4)*0.2);
+}else{
+bar.material.emissive=new THREE.Color(scaleColors[i]).multiplyScalar(0.05);
+}
+});
+
+// Banner pulse
+if(banner.material.map){
+banner.scale.x=1+Math.sin(t*1.5)*0.01;
+banner.scale.y=1+Math.sin(t*1.5)*0.02;
+}
+
+// Debris slow drift
+debris.rotation.y=t*0.02;
+debris.rotation.x=Math.sin(t*0.1)*0.01;
+
+// Noise animation - regenerate occasionally
+if(Math.floor(t*8)%2===0&&noiseTex){
+const ctx=noiseTex.image.getContext('2d');
+const imgData=ctx.createImageData(128,128);
+for(let i=0;i<imgData.data.length;i+=4){
+const v=Math.random()*255;
+imgData.data[i]=v;imgData.data[i+1]=v;imgData.data[i+2]=v;
+imgData.data[i+3]=20+Math.sin(t*10)*5;
+}
+ctx.putImageData(imgData,0,0);
+noiseTex.needsUpdate=true;
+}
+
+// Scanline scroll
+scanlineTex.offset.y=t*0.5;
+
+// Camera subtle movement
+camera.position.x=Math.sin(t*0.15)*0.3;
+camera.position.y=2+Math.sin(t*0.2)*0.15;
+camera.lookAt(0,0.5,0);
+
+// Clothesline sag animation
+const lp=clothesLine.geometry.attributes.position;
+for(let i=0;i<=30;i++){
+const frac=i/30;
+const x=-8+frac*16;
+const sag=Math.sin(frac*Math.PI)*0.8+Math.sin(t*0.8+frac*3)*0.1;
+lp.setY(i,2-sag);
+}
+lp.needsUpdate=true;
+
+renderer.render(scene,camera);
+}
+
+// Initial render
+updateScene(0);
+
+if(!captureMode){
+function animate(timestamp){
+if(!startTime)startTime=timestamp;
+const t=(timestamp-startTime)/1000;
+updateScene(t%DUR);
+animId=requestAnimationFrame(animate);
+}
+animId=requestAnimationFrame(animate);
+}
+
+// Showcase draw function for video capture
+window.__showcaseDraw=function(seconds){
+updateScene(Math.min(seconds,DUR));
+};
+
+// Resize handler
+window.addEventListener('resize',()=>{
+const w=window.innerWidth,h=window.innerHeight;
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+renderer.setSize(w,h);
+});
+</script>
+</body>
+</html>

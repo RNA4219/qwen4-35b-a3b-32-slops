@@ -1,0 +1,1 @@
+{"id": "01-finish", "model": "qwen4-showcase", "seconds": 16.4, "finish": "stop", "usage": {"completion_tokens": 553, "prompt_tokens": 6322, "total_tokens": 6875, "prompt_tokens_details": {"cached_tokens": 0}}}

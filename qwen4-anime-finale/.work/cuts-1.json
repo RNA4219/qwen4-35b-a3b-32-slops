@@ -1,0 +1,275 @@
+[
+  {
+    "id": "C001",
+    "duration_frames": 170,
+    "scene": "SEQ1 — 洗い場。薄暗いタイルの空間を佐藤が画面右から左へ入ってくる。",
+    "camera": {
+      "framing": "wide",
+      "angle": "frontal, eye-level",
+      "movement": "FIX"
+    },
+    "action": "Start: Empty washing area, wet white tile, faint steam drifting upward, wooden sliding door screen-right barely ajar. Sato enters from the screen-right edge, bare feet lifting and landing on wet tile in unhurried rhythm, navy bath robe closed with cream cord, glasses pushed up on forehead. Mid: He walks steadily screen-left, arms close to his body, gaze forward. End: He reaches screen-center, weight settling onto his left foot, about to continue toward his stool.",
+    "dialogue": "",
+    "sound": "Wet tile footsteps—soft slapping contact of bare soles. Distant dripping tap. Low hum of bath ambience. No music.",
+    "on_screen_text": "",
+    "notes": "Establishing shot. Sato's rhythm is unhurried, habitual. Screen direction: right to left. The door is ajar but not the focus yet. Minimal steam, barely visible. Flame not yet framed.",
+    "board": {
+      "location": "wash",
+      "framing": "wide",
+      "vantage": "frontal",
+      "focus": "room",
+      "pose": "walk",
+      "facing": "left",
+      "person_x": 0.82,
+      "person_y": 0.72,
+      "person_scale": 0.6,
+      "flame": "none",
+      "door": "ajar",
+      "warmth": 0.2,
+      "light_x": 0.9,
+      "light_y": 0.5
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a wide frontal view of a dim Japanese public bath washing area. White tile walls and floor glisten with moisture. Pale steam rises lazily from unseen sources. A wooden sliding door on the right side of frame is slightly ajar, a thin sliver of darkness beyond. A single elderly thin man with round glasses pushed up on his forehead, wearing a closed navy bath robe tied with a cream cord at the waist, already standing near the right doorway in <Picture 1>, walks slowly leftward across the wet tile floor. His bare feet lift and land on wet tile in a slow, deliberate step. The thin ink-line art style uses minimal indigo and vermillion washes over pale grey. His silhouette is simple, no cast shadows. The camera is completely static throughout. His footfalls are the primary sound—wet slaps of bare skin on tile, echoing slightly in the tiled room. A distant drip of water is audible. No music plays.\noverall_soundscape: Bare feet slapping wet tile in steady rhythm, a single distant water drip, low ambient room tone of a humid enclosed space.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 170,
+        "description": "Sato walks from screen-right edge toward screen-center at steady pace. Each footstep lands on wet tile with audible contact."
+      },
+      {
+        "start_frame": 0,
+        "end_frame": 170,
+        "description": "Bare footstep contact on wet tile",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -6
+        }
+      }
+    ]
+  },
+  {
+    "id": "C002",
+    "duration_frames": 170,
+    "scene": "SEQ1 — 洗い場。佐藤が腰かけに座り、湯を浴びる動作を淡々と繰り返す。",
+    "camera": {
+      "framing": "medium",
+      "angle": "frontal, slightly low",
+      "movement": "FIX"
+    },
+    "action": "Start: Sato sits on a low stool along the left wall, robe gathered at his knees, forearms visible below the sleeves. His hands are cupped (though water is not shown being poured). Mid: He raises his hands to his face, shrinks his shoulders upward as if splashing warm water on his neck, then lowers his hands to his lap. He repeats this once more—shoulders rise, hands to face, shoulders fall. End: His hands rest on his thighs, his posture is relaxed, his gaze drifts slightly downward and to the right.",
+    "dialogue": "",
+    "sound": "Cloth rustle of robe as arms move. Water dripping from hands onto tile. Soft exhalation. Low bath ambience.",
+    "on_screen_text": "",
+    "notes": "Routine established. The motion is mechanical, comfortable. No emotion on face—minimal line drawing, only slight eye direction change. This is his ritual.",
+    "board": {
+      "location": "wash",
+      "framing": "medium",
+      "vantage": "frontal",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "right",
+      "person_x": 0.25,
+      "person_y": 0.65,
+      "person_scale": 0.85,
+      "flame": "none",
+      "door": "ajar",
+      "warmth": 0.3,
+      "light_x": 0.9,
+      "light_y": 0.5
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a medium shot from slightly below eye level of an elderly man seated on a low wooden stool against the left wall of a dim washing area. He is thin, slightly stooped, with round glasses pushed up on his forehead and a closed navy bath robe tied at the chest with a cream cord. His bare feet rest on wet white tile. The thin ink-line style shows him in simple outline with pale indigo wash. He raises his large-veined hands toward his face, shrinks his shoulders upward in a slow gesture of washing, then lowers them. He repeats this motion once more. The movement is slow, mechanical, comfortable. Cloth rustles as the robe sleeve shifts with his arms. Water drips softly from his hands onto tile. His expression is neutral—only the minimal suggestion of eyes looking downward. The camera does not move. Steam is faint in the upper portion of frame.\noverall_soundscape: Soft cloth rustle, water dripping from hands onto tile, a slow exhalation, humid room ambience.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 20,
+        "end_frame": 60,
+        "description": "Sato raises hands to face, shoulders shrink upward in washing gesture"
+      },
+      {
+        "start_frame": 60,
+        "end_frame": 80,
+        "description": "Hands lower to lap, shoulders relax"
+      },
+      {
+        "start_frame": 90,
+        "end_frame": 130,
+        "description": "Second repetition: hands rise to face, shoulders shrink, then lower"
+      },
+      {
+        "start_frame": 20,
+        "end_frame": 130,
+        "description": "Cloth rustle of robe sleeves as arms move",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -12
+        }
+      }
+    ]
+  },
+  {
+    "id": "C003",
+    "duration_frames": 170,
+    "scene": "SEQ1 — 洗い場。佐藤が立ち上がり、棚の方向へ歩く。画面右端の戸が背景に見える。",
+    "camera": {
+      "framing": "medium-wide",
+      "angle": "frontal, eye-level",
+      "movement": "FIX"
+    },
+    "action": "Start: Sato rises from the stool, his bare feet finding the wet tile. He stands with a slight pause, then begins walking screen-right. Mid: His steps are deliberate, one foot placed before the other. His gaze is directed forward and slightly down. The ajar sliding door is visible in the background screen-right. End: He slows his pace, his body beginning to turn slightly toward the right wall where the low shelf sits.",
+    "dialogue": "",
+    "sound": "Bare feet on wet tile—two or three steps. Cloth shift as he stands. Low bath ambience continues.",
+    "on_screen_text": "",
+    "notes": "Transition cut. The direction reverses from C001 (now moving right toward the shelf area). The door is visible but not emphasized. His movement is purposeful but not urgent.",
+    "board": {
+      "location": "wash",
+      "framing": "medium",
+      "vantage": "frontal",
+      "focus": "person",
+      "pose": "walk",
+      "facing": "right",
+      "person_x": 0.35,
+      "person_y": 0.7,
+      "person_scale": 0.75,
+      "flame": "none",
+      "door": "ajar",
+      "warmth": 0.25,
+      "light_x": 0.85,
+      "light_y": 0.5
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a medium-wide frontal shot of the washing area. The elderly man in navy bath robe and glasses on forehead rises from a low stool on the left side of frame. His bare feet touch wet tile. He pauses briefly standing, then walks toward screen-right with slow deliberate steps. In the background on the right, a wooden sliding door is slightly open, a thin gap of darkness visible. The thin ink-line art style renders him as a simple silhouette-adjacent outline. His movement is calm, habitual. The camera is static. Bare feet slap softly on wet tile with each step. The faint sound of cloth shifting as he stands is audible. Humid room tone persists underneath.\noverall_soundscape: Two or three bare footstep contacts on wet tile, soft cloth shift from standing, low ambient hum of the humid room.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 30,
+        "description": "Sato rises from stool, stands with brief pause"
+      },
+      {
+        "start_frame": 30,
+        "end_frame": 170,
+        "description": "Sato walks screen-right with deliberate bare-foot steps"
+      },
+      {
+        "start_frame": 30,
+        "end_frame": 170,
+        "description": "Bare footstep on wet tile",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -8
+        }
+      }
+    ]
+  },
+  {
+    "id": "C004",
+    "duration_frames": 170,
+    "scene": "SEQ1 — 洗い場。佐藤が棚の前でしゃがみ、灯篭火と目の高さを揃える。",
+    "camera": {
+      "framing": "medium-close",
+      "angle": "frontal, eye-level with the shelf",
+      "movement": "FIX"
+    },
+    "action": "Start: Sato is crouching before the low shelf on the right wall. His face is level with a small ceramic dish containing a tiny flame—no larger than a thumb-tip. The flame gutters weakly, leaning. Mid: Sato's eyes are fixed on the flame. His head tilts slightly, then straightens. His gaze shifts from the flame to the area above it, following something invisible. End: His eyes are directed toward the screen-right where the door gap is, his expression unchanged but his attention clearly drawn there.",
+    "dialogue": "",
+    "sound": "Very faint crackling of the small flame. Low bath ambience. A barely perceptible draft sound from the door gap.",
+    "on_screen_text": "",
+    "notes": "The flame is introduced here for close observation. It is guttering—state at start of Seq1. Sato's reaction is minimal: a gaze shift, not an emotional response. The eyeline from flame to door gap sets up his realization.",
+    "board": {
+      "location": "wash",
+      "framing": "close",
+      "vantage": "frontal",
+      "focus": "flame",
+      "pose": "kneel",
+      "facing": "right",
+      "person_x": 0.7,
+      "person_y": 0.75,
+      "person_scale": 0.9,
+      "flame": "guttering",
+      "door": "ajar",
+      "warmth": 0.35,
+      "light_x": 0.78,
+      "light_y": 0.6
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a medium-close frontal shot at the height of a low shelf against a tiled wall. An elderly man crouches before the shelf, his face level with a small shallow ceramic dish. In the dish, a tiny flame—no larger than a thumb-tip—gutters and leans sideways weakly. The man wears a navy bath robe with cream cord, round glasses on his forehead. His face is rendered in minimal ink lines: eyes fixed on the flame, then slowly shifting their gaze toward the right side of frame. The flame's light is the only warm point source, casting a faint vermillion glow on the nearby tile at this low height. The thin ink-line style keeps the flame as the most animated element—its flicker is the only organic motion besides the man's subtle head movement. The camera is static. A very faint crackling sound from the flame is audible, along with a barely perceptible whisper of draft air.\noverall_soundscape: Tiny crackling of an oil flame, faint whisper of air through a door gap, low humid room tone.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 60,
+        "description": "Sato crouched, eyes fixed on the guttering flame at shelf level"
+      },
+      {
+        "start_frame": 60,
+        "end_frame": 100,
+        "description": "Sato's gaze shifts from flame toward screen-right (door direction)"
+      },
+      {
+        "start_frame": 100,
+        "end_frame": 170,
+        "description": "Sato's eyes remain directed screen-right, attention drawn to the draft"
+      },
+      {
+        "start_frame": 0,
+        "end_frame": 170,
+        "description": "Tiny flame crackling, barely above ambient"
+      }
+    ]
+  },
+  {
+    "id": "C005",
+    "duration_frames": 170,
+    "scene": "SEQ1 — 洗い場。湯気が戸の隙間方向に横に流れるのが見える。佐藤がそれに気づく。",
+    "camera": {
+      "framing": "close",
+      "angle": "frontal, low — looking up slightly at steam and door gap",
+      "movement": "FIX"
+    },
+    "action": "Start: The frame shows the lower portion of the door gap screen-right and the steam in the air between the shelf and the door. The steam is visibly bending sideways toward the gap, drawn by the draft. Mid: Sato's face enters the lower-left of frame, still crouching, his eyes following the path of the bending steam. His gaze traces the invisible current. End: He holds still, his eyes locked on the steam's lateral movement. The flame behind him continues to gutter in the same direction the steam flows.",
+    "dialogue": "",
+    "sound": "Barely audible draft hiss from the door gap. The flame's crackle is thinner now. Low bath ambience.",
+    "on_screen_text": "",
+    "notes": "Visual effect: steam bending sideways—this is the single organic movement permitted beyond the flame. Sato's realization is conveyed purely through eyeline tracking. The audience sees what he sees: the steam's direction reveals the draft. This is the turn of Sequence 1.",
+    "board": {
+      "location": "wash",
+      "framing": "close",
+      "vantage": "low",
+      "focus": "steam",
+      "pose": "kneel",
+      "facing": "right",
+      "person_x": 0.2,
+      "person_y": 0.85,
+      "person_scale": 0.5,
+      "flame": "guttering",
+      "door": "ajar",
+      "warmth": 0.3,
+      "light_x": 0.75,
+      "light_y": 0.55
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a close shot from a low angle looking slightly upward. In the upper-right portion of frame, a thin gap beneath a wooden sliding door is visible—a sliver of darkness. Between this gap and the center of frame, wisps of pale steam are clearly bending sideways, drawn toward the door gap by an invisible draft. The steam's lateral movement is the dominant visual element. In the lower-left corner of frame, the face of the elderly man is partially visible—he is crouching, his round glasses on his forehead, his eyes tracking the path of the bending steam. Behind him, barely in focus, a tiny flame also leans in the same direction. The thin ink-line style renders the steam as soft pale washes, its curvature the only clear motion. The camera is static. A faint hiss of air through the door gap is audible beneath the room's ambient tone. The tiny flame crackles weakly.\noverall_soundscape: Faint continuous hiss of draft air through a door gap, thin crackle of a struggling flame, low humid room tone.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 50,
+        "description": "Steam visible bending sideways toward the door gap—draft revealed"
+      },
+      {
+        "start_frame": 50,
+        "end_frame": 110,
+        "description": "Sato's eyes enter frame lower-left, tracking the steam's lateral path"
+      },
+      {
+        "start_frame": 110,
+        "end_frame": 170,
+        "description": "Sato holds still, gaze locked on the bending steam. Flame gutters in same direction."
+      },
+      {
+        "start_frame": 0,
+        "end_frame": 170,
+        "description": "Faint draft hiss from door gap continues throughout"
+      }
+    ]
+  }
+]

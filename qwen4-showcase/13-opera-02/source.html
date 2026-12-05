@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>針穴艦隊 02｜封筒をすり抜けろ</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;width:100vw;height:100vh}
+canvas{display:block}
+#title{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);
+color:rgba(245,235,210,0.85);font-family:'Hiragino Kaku Gothic Pro',sans-serif;
+font-size:clamp(14px,2.5vw,28px);letter-spacing:0.3em;opacity:0;
+transition:opacity 0.6s;pointer-events:none;text-shadow:0 0 12px rgba(200,180,140,0.4)}
+</style>
+</head>
+<body>
+<div id="title">針穴艦隊 02｜封筒をすり抜けろ</div>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import*as THREE from'three';
+import{EffectComposer}from'three/addons/postprocessing/EffectComposer.js';
+import{RenderPass}from'three/addons/postprocessing/RenderPass.js';
+import{UnrealBloomPass}from'three/addons/postprocessing/UnrealBloomPass.js';
+
+const CAPTURE=new URLSearchParams(location.search).has('capture');
+const DUR=14,FPS=24,TOTAL=DUR*FPS;
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x040810,0.008);
+scene.background=new THREE.Color(0x020508);
+
+const camera=new THREE.PerspectiveCamera(50,window.innerWidth/window.innerHeight,0.05,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),0.6,0.4,0.85);
+composer.addPass(bloom);
+
+window.addEventListener('resize',()=>{
+camera.aspect=window.innerWidth/window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth,window.innerHeight);
+composer.setSize(window.innerWidth,window.innerHeight);
+if(CAPTURE)window.__showcaseDraw(performance.now()/1000);
+});
+
+// ===== MATERIALS =====
+const matCream=new THREE.MeshStandardMaterial({color:0xF0E6C8,roughness:0.55,metalness:0.05});
+const matCyan=new THREE.MeshStandardMaterial({color:0x3A8A7A,roughness:0.35,metalness:0.3});
+const matBrass=new THREE.MeshStandardMaterial({color:0xD4A843,roughness:0.3,metalness:0.7});
+const matDark=new THREE.MeshStandardMaterial({color:0x1A1A2E,roughness:0.6,metalness:0.4});
+const matRed=new THREE.MeshStandardMaterial({color:0xCC3333,roughness:0.5,metalness:0.1});
+const matEnvelope=new THREE.MeshStandardMaterial({color:0xFFF8E8,roughness:0.7,metalness:0.0,side:THREE.DoubleSide});
+const matPaperEdge=new THREE.MeshStandardMaterial({color:0xE8DCC0,roughness:0.8,metalness:0.0});
+
+// ===== STARS =====
+{const g=new THREE.BufferGeometry();
+const n=2000,pos=new Float32Array(n*3),sizes=new Float32Array(n);
+for(let i=0;i<n;i++){
+const theta=Math.random()*Math.PI*2,phi=Math.acos(2*Math.random()-1),r=80+Math.random()*150;
+pos[i*3]=r*Math.sin(phi)*Math.cos(theta);
+pos[i*3+1]=r*Math.sin(phi)*Math.sin(theta);
+pos[i*3+2]=r*Math.cos(phi);
+sizes[i]=0.3+Math.random()*1.2;
+}
+g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+g.setAttribute('size',new THREE.BufferAttribute(sizes,1));
+const m=new THREE.PointsMaterial({color:0xEEEEFF,size:0.15,sizeAttenuation:true,transparent:true,opacity:0.7});
+scene.add(new THREE.Points(g,m));
+}
+
+// ===== TEAL RINGED MOON =====
+const moonGroup=new THREE.Group();
+{
+const moonGeo=new THREE.SphereGeometry(18,64,48);
+const moonMat=new THREE.MeshStandardMaterial({
+color:0x1A5C5C,roughness:0.7,metalness:0.15,
+emissive:0x0A2828,emissiveIntensity:0.3
+});
+const moonMesh=new THREE.Mesh(moonGeo,moonMat);
+moonGroup.add(moonMesh);
+
+// Surface detail bands
+for(let i=0;i<5;i++){
+const bandGeo=new THREE.TorusGeometry(18.05,0.15+Math.random()*0.2,8,64);
+const bandMat=new THREE.MeshStandardMaterial({
+color:new THREE.Color().setHSL(0.48+Math.random()*0.05,0.5,0.25+Math.random()*0.1),
+roughness:0.8,metalness:0.1
+});
+const band=new THREE.Mesh(bandGeo,bandMat);
+band.rotation.x=Math.PI/2+(-0.3+i*0.15);
+band.rotation.y=Math.random()*0.5;
+band.position.y=(-2+i*1.2);
+moonGroup.add(band);
+}
+
+// Atmosphere glow
+const atmosGeo=new THREE.SphereGeometry(19.5,32,24);
+const atmosMat=new THREE.MeshBasicMaterial({
+color:0x40C8C8,transparent:true,opacity:0.08,side:THREE.BackSide
+});
+moonGroup.add(new THREE.Mesh(atmosGeo,atmosMat));
+
+const atmos2Geo=new THREE.SphereGeometry(21,32,24);
+const atmos2Mat=new THREE.MeshBasicMaterial({
+color:0x2088AA,transparent:true,opacity:0.04,side:THREE.BackSide
+});
+moonGroup.add(new THREE.Mesh(atmos2Geo,atmos2Mat));
+
+// Teal rings
+for(let r=0;r<3;r++){
+const ringR=26+r*5;
+const ringGeo=new THREE.TorusGeometry(ringR,0.4-r*0.08,6,80);
+const ringMat=new THREE.MeshStandardMaterial({
+color:new THREE.Color().setHSL(0.5,0.6,0.35+r*0.05),
+roughness:0.5,metalness:0.3,transparent:true,opacity:0.6-r*0.15
+});
+const ring=new THREE.Mesh(ringGeo,ringMat);
+ring.rotation.x=Math.PI*0.45;
+ring.rotation.z=0.1*r;
+moonGroup.add(ring);
+}
+
+// Shadow hemisphere
+const shadowGeo=new THREE.SphereGeometry(18.1,32,24,0,Math.PI,0,Math.PI);
+const shadowMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35,side:THREE.FrontSide});
+const shadowMesh=new THREE.Mesh(shadowGeo,shadowMat);
+shadowMesh.rotation.y=Math.PI*0.7;
+moonGroup.add(shadowMesh);
+}
+moonGroup.position.set(30,15,-80);
+scene.add(moonGroup);
+
+// ===== TEAPOT COURIER =====
+const courier=new THREE.Group();
+
+// Body - cream teapot shape
+{
+// Main body using lathe geometry for teapot profile
+const pts=[];
+pts.push(new THREE.Vector2(0,-0.4));
+pts.push(new THREE.Vector2(0.3,-0.35));
+pts.push(new THREE.Vector2(0.55,-0.15));
+pts.push(new THREE.Vector2(0.65,0.05));
+pts.push(new THREE.Vector2(0.6,0.25));
+pts.push(new THREE.Vector2(0.45,0.4));
+pts.push(new THREE.Vector2(0.3,0.5));
+pts.push(new THREE.Vector2(0.25,0.55));
+pts.push(new THREE.Vector2(0.15,0.6));
+pts.push(new THREE.Vector2(0,0.62));
+const bodyGeo=new THREE.LatheGeometry(pts,24);
+const body=new THREE.Mesh(bodyGeo,matCream.clone());
+body.castShadow=true;
+courier.add(body);
+
+// Cyan band around middle
+const bandGeo=new THREE.TorusGeometry(0.62,0.06,8,24);
+const band=new THREE.Mesh(bandGeo,matCyan);
+band.position.y=0.05;
+band.rotation.x=Math.PI/2;
+courier.add(band);
+
+// Second cyan accent band
+const band2Geo=new THREE.TorusGeometry(0.48,0.04,8,24);
+const band2=new THREE.Mesh(band2Geo,matCyan);
+band2.position.y=0.35;
+band2.rotation.x=Math.PI/2;
+courier.add(band2);
+
+// Spout (prow) - ceramic
+const spoutCurve=new THREE.CubicBezierCurve3(
+new THREE.Vector3(0.6,0.0,0),
+new THREE.Vector3(0.9,0.1,0),
+new THREE.Vector3(1.1,0.25,0),
+new THREE.Vector3(1.2,0.4,0)
+);
+const spoutGeo=new THREE.TubeGeometry(spoutCurve,12,0.07,8,false);
+const spout=new THREE.Mesh(spoutGeo,matCream.clone());
+courier.add(spout);
+
+// Handle - brass curve on back
+const handleCurve=new THREE.CubicBezierCurve3(
+new THREE.Vector3(-0.55,0.2,0),
+new THREE.Vector3(-0.9,0.4,0),
+new THREE.Vector3(-0.9,-0.1,0),
+new THREE.Vector3(-0.55,-0.1,0)
+);
+const handleGeo=new THREE.TubeGeometry(handleCurve,12,0.05,8,false);
+const handle=new THREE.Mesh(handleGeo,matBrass);
+courier.add(handle);
+
+// Lid
+const lidGeo=new THREE.SphereGeometry(0.18,12,8,0,Math.PI*2,0,Math.PI*0.5);
+const lid=new THREE.Mesh(lidGeo,matCyan);
+lid.position.y=0.6;
+courier.add(lid);
+const knobGeo=new THREE.SphereGeometry(0.06,8,6);
+const knob=new THREE.Mesh(knobGeo,matBrass);
+knob.position.y=0.72;
+courier.add(knob);
+
+// Three brass fins
+for(let i=0;i<3;i++){
+const angle=(i/3)*Math.PI*2+Math.PI*0.5;
+const finShape=new THREE.Shape();
+finShape.moveTo(0,0);
+finShape.lineTo(0.15,0.5);
+finShape.lineTo(0.05,0.6);
+finShape.lineTo(-0.05,0.3);
+finShape.lineTo(-0.1,0);
+const finGeo=new THREE.ExtrudeGeometry(finShape,{depth:0.03,bevelEnabled:true,bevelThickness:0.01,bevelSize:0.01,bevelSegments:2});
+const fin=new THREE.Mesh(finGeo,matBrass);
+fin.position.set(Math.cos(angle)*0.55,-0.25,Math.sin(angle)*0.55);
+fin.rotation.y=-angle;
+fin.rotation.x=0.2;
+courier.add(fin);
+}
+
+// Red marking - small stamp on body
+const stampGeo=new THREE.PlaneGeometry(0.15,0.1);
+const stamp=new THREE.Mesh(stampGeo,matRed);
+stamp.position.set(0,0.15,0.66);
+courier.add(stamp);
+
+// Hull panel lines
+for(let i=0;i<4;i++){
+const lineGeo=new THREE.BoxGeometry(0.01,0.5,0.01);
+const line=new THREE.Mesh(lineGeo,new THREE.MeshStandardMaterial({color:0xC8B898,roughness:0.9}));
+const a=(i/4)*Math.PI*2;
+line.position.set(Math.cos(a)*0.58,0.1,Math.sin(a)*0.58);
+courier.add(line);
+}
+}
+
+// Engine plume
+const plumeGroup=new THREE.Group();
+{
+const flameMat=new THREE.MeshBasicMaterial({color:0xFFAA33,transparent:true,opacity:0.9});
+const flameGeo=new THREE.ConeGeometry(0.12,0.5,8);
+const flame=new THREE.Mesh(flameGeo,flameMat);
+flame.rotation.x=Math.PI;
+flame.position.y=-0.65;
+plumeGroup.add(flame);
+
+const flame2Mat=new THREE.MeshBasicMaterial({color:0xFFDD66,transparent:true,opacity:0.7});
+const flame2Geo=new THREE.ConeGeometry(0.07,0.35,8);
+const flame2=new THREE.Mesh(flame2Geo,flame2Mat);
+flame2.rotation.x=Math.PI;
+flame2.position.y=-0.55;
+plumeGroup.add(flame2);
+
+const glowMat=new THREE.MeshBasicMaterial({color:0xFF8800,transparent:true,opacity:0.3});
+const glowGeo=new THREE.SphereGeometry(0.2,8,6);
+const glow=new THREE.Mesh(glowGeo,glowMat);
+glow.position.y=-0.45;
+plumeGroup.add(glow);
+
+const pl=new THREE.PointLight(0xFFAA33,2,3);
+pl.position.y=-0.6;
+plumeGroup.add(pl);
+}
+courier.add(plumeGroup);
+
+// Amber engine light on body
+const engLight=new THREE.PointLight(0xFFAA33,1.5,4);
+engLight.position.set(0,-0.3,0);
+courier.add(engLight);
+
+courier.scale.set(0.8,0.8,0.8);
+scene.add(courier);
+
+// ===== ENVELOPE RINGS =====
+function createEnvelopeRing(outerR,innerR,stampCount,rotSpeed){
+const group=new THREE.Group();
+
+// Outer frame with beveled metal rim
+const outerGeo=new THREE.TorusGeometry(outerR,0.12,12,48);
+const outerRim=new THREE.Mesh(outerGeo,matBrass.clone());
+group.add(outerRim);
+
+// Inner opening rim
+const innerGeo=new THREE.TorusGeometry(innerR,0.08,10,36);
+const innerRim=new THREE.Mesh(innerGeo,matBrass.clone());
+group.add(innerRim);
+
+// Envelope paper panels (the flat area between inner and outer)
+const panelCount=12;
+for(let i=0;i<panelCount;i++){
+const angle=(i/panelCount)*Math.PI*2;
+const nextAngle=((i+1)/panelCount)*Math.PI*2;
+const midAngle=(angle+nextAngle)/2;
+
+const shape=new THREE.Shape();
+const iR=innerR, oR=outerR;
+shape.moveTo(Math.cos(angle)*iR,Math.sin(angle)*iR);
+shape.lineTo(Math.cos(nextAngle)*iR,Math.sin(nextAngle)*iR);
+shape.lineTo(Math.cos(nextAngle)*oR,Math.sin(nextAngle)*oR);
+shape.lineTo(Math.cos(angle)*oR,Math.sin(angle)*oR);
+shape.closePath();
+
+const panelGeo=new THREE.ExtrudeGeometry(shape,{depth:0.02,bevelEnabled:false});
+const panel=new THREE.Mesh(panelGeo,matEnvelope.clone());
+panel.position.z=-0.01;
+group.add(panel);
+}
+
+// Paper fold creases
+for(let i=0;i<6;i++){
+const a=(i/6)*Math.PI*2;
+const creaseGeo=new THREE.BoxGeometry(outerR-innerR,0.008,0.015);
+const crease=new THREE.Mesh(creaseGeo,matPaperEdge);
+const midR=(outerR+innerR)/2;
+crease.position.set(Math.cos(a)*midR,Math.sin(a)*midR,0.02);
+crease.rotation.z=a;
+group.add(crease);
+}
+
+// Stamp glyphs - geometric designs on the envelope
+for(let s=0;s<stampCount;s++){
+const sa=(s/stampCount)*Math.PI*2+0.3;
+const midR=(outerR+innerR)*0.5;
+const sx=Math.cos(sa)*midR;
+const sy=Math.sin(sa)*midR;
+
+// Stamp border
+const borderShape=new THREE.Shape();
+const sw=0.12,sh=0.08;
+borderShape.moveTo(-sw,-sh);borderShape.lineTo(sw,-sh);
+borderShape.lineTo(sw,sh);borderShape.lineTo(-sw,sh);borderShape.closePath();
+const borderGeo=new THREE.ExtrudeGeometry(borderShape,{depth:0.01,bevelEnabled:true,bevelThickness:0.005,bevelSize:0.005});
+const border=new THREE.Mesh(borderGeo,matRed);
+border.position.set(sx,sy,0.03);
+border.rotation.z=sa;
+group.add(border);
+
+// Stamp inner design - simple geometric
+const dotGeo=new THREE.CircleGeometry(0.03,6);
+const dot=new THREE.Mesh(dotGeo,new THREE.MeshStandardMaterial({color:0x881111,roughness:0.8}));
+dot.position.set(sx,sy,0.05);
+group.add(dot);
+}
+
+// Flap triangle at top (envelope fold)
+const flapShape=new THREE.Shape();
+flapShape.moveTo(-outerR*0.6,outerR);
+flapShape.lineTo(0,outerR+0.4);
+flapShape.lineTo(outerR*0.6,outerR);
+flapShape.closePath();
+const flapGeo=new THREE.ExtrudeGeometry(flapShape,{depth:0.015,bevelEnabled:true,bevelThickness:0.005});
+const flap=new THREE.Mesh(flapGeo,matEnvelope.clone());
+flap.position.z=-0.005;
+group.add(flap);
+
+group.userData.rotSpeed=rotSpeed;
+group.userData.initialRotZ=Math.random()*Math.PI*2;
+return group;
+}
+
+const gates=[];
+const gateData=[
+{z:0,outerR:2.5,innerR:0.6,stamps:4,speed:0.3,tiltX:0,tiltY:0},
+{z:-12,outerR:2.8,innerR:0.55,stamps:5,speed:-0.4,tiltX:0.15,tiltY:0.1},
+{z:-24,outerR:2.2,innerR:0.5,stamps:3,speed:0.5,tiltX:-0.1,tiltY:0.2},
+{z:-36,outerR:3.0,innerR:0.55,stamps:6,speed:-0.35,tiltX:0.2,tiltY:-0.1},
+{z:-48,outerR:2.4,innerR:0.5,stamps:4,speed:0.45,tiltX:0,tiltY:0.15},
+];
+
+gateData.forEach((gd,i)=>{
+const ring=createEnvelopeRing(gd.outerR,gd.innerR,gd.stamps,gd.speed);
+ring.position.set(Math.sin(i*1.3)*1.5,Math.cos(i*0.9)*0.8,gd.z);
+ring.rotation.x=gd.tiltX;
+ring.rotation.y=gd.tiltY;
+scene.add(ring);
+gates.push(ring);
+});
+
+// ===== LIGHTING =====
+const ambientLight=new THREE.AmbientLight(0x303050,0.4);
+scene.add(ambientLight);
+
+const keyLight=new THREE.DirectionalLight(0xFFEECC,1.2);
+keyLight.position.set(5,8,3);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(1024,1024);
+scene.add(keyLight);
+
+const fillLight=new THREE.DirectionalLight(0x4488AA,0.4);
+fillLight.position.set(-3,2,-5);
+scene.add(fillLight);
+
+const rimLight=new THREE.DirectionalLight(0x88CCFF,0.6);
+rimLight.position.set(0,-2,-8);
+scene.add(rimLight);
+
+// Moon ambient
+const moonLight=new THREE.PointLight(0x40A0A0,1.5,120);
+moonLight.position.copy(moonGroup.position);
+scene.add(moonLight);
+
+// ===== COURIER PATH =====
+function getCourierPos(t){
+const progress=t/DUR;
+const z=-progress*55;
+// Gentle weaving through gates
+const x=Math.sin(t*0.4)*1.2+Math.sin(t*0.7)*0.5;
+const y=Math.cos(t*0.3)*0.6+Math.sin(t*0.5)*0.3;
+return new THREE.Vector3(x,y,z);
+}
+
+function getCourierRotation(t){
+const pos=getCourierPos(t);
+const next=getCourierPos(t+0.05);
+const dir=next.clone().sub(pos).normalize();
+const euler=new THREE.Euler();
+const dummy=new THREE.Object3D();
+dummy.position.copy(pos);
+dummy.lookAt(next);
+// Banking based on lateral movement
+const bank=Math.sin(t*0.6)*0.15+Math.cos(t*0.4)*0.1;
+dummy.rotation.z=bank;
+return dummy.rotation.clone();
+}
+
+// ===== CAMERA SYSTEM =====
+function getCameraState(t){
+const pos=getCourierPos(t);
+const result={pos:new THREE.Vector3(),lookAt:new THREE.Vector3(),fov:50};
+
+if(t<2.5){
+// Wide establishing shot - camera behind and above, slowly pulling in
+const p=t/2.5;
+result.pos.set(pos.x+3-p*1.5,pos.y+2.5-p*1,pos.z+6-p*2);
+result.lookAt.copy(pos);
+result.fov=45+p*10;
+}else if(t<5.5){
+// Three-quarter chase cam
+const angle=t*0.3;
+const dist=3.5-Math.min((t-2.5)/3,1)*0.5;
+result.pos.set(
+pos.x+Math.sin(angle)*dist,
+pos.y+1.2,
+pos.z+dist*0.8
+);
+result.lookAt.copy(pos);
+result.fov=55;
+}else if(t<8.5){
+// Dramatic orbit during gate 3 approach
+const orbitT=(t-5.5)/3;
+const orbitAngle=orbitT*Math.PI*0.8;
+const dist=2.8;
+result.pos.set(
+pos.x+Math.sin(orbitAngle)*dist,
+pos.y+0.8+Math.sin(orbitT*Math.PI)*0.5,
+pos.z+Math.cos(orbitAngle)*dist
+);
+result.lookAt.copy(pos);
+result.fov=60;
+}else if(t<11.5){
+// Tight chase through gates
+result.pos.set(pos.x-0.5,pos.y+0.6,pos.z+2.5);
+result.lookAt.set(pos.x,pos.y,pos.z-3);
+result.fov=65;
+}else{
+// Final reveal - camera pulls back to show the absurd envelope field
+const p=(t-11.5)/2.5;
+result.pos.set(pos.x+4*p,pos.y+3*p,pos.z+8*p);
+result.lookAt.set(pos.x,pos.y+1,pos.z-5);
+result.fov=50+p*15;
+}
+return result;
+}
+
+// ===== DETERMINISTIC DRAW =====
+function drawFrame(seconds){
+const t=Math.max(0,Math.min(seconds,DUR));
+
+// Update courier
+const cPos=getCourierPos(t);
+const cRot=getCourierRotation(t);
+courier.position.copy(cPos);
+courier.rotation.copy(cRot);
+
+// Plume animation
+const plumeScale=0.8+Math.sin(t*12)*0.2;
+plumeGroup.scale.set(1,plumeScale,1);
+plumeGroup.children.forEach((c,i)=>{
+if(c.isMesh){
+c.material.opacity=(i===0?0.9:0.7)*(0.7+Math.sin(t*15+i)*0.3);
+}
+});
+
+// Rotate envelope gates
+gates.forEach((g,i)=>{
+const speed=g.userData.rotSpeed;
+g.rotation.z=g.userData.initialRotZ+t*speed;
+// Slight wobble
+g.rotation.x+=Math.sin(t*0.5+i)*0.001;
+});
+
+// Moon slow rotation
+moonGroup.rotation.y=t*0.02;
+
+// Camera
+const cam=getCameraState(t);
+camera.position.copy(cam.pos);
+camera.lookAt(cam.lookAt);
+camera.fov=cam.fov;
+camera.updateProjectionMatrix();
+
+// Title overlay
+const titleEl=document.getElementById('title');
+if(t>1&&t<4){
+titleEl.style.opacity=String(Math.min((t-1)/0.5,1)*(t<3.5?1:(4-t)/0.5));
+}else{
+titleEl.style.opacity='0';
+}
+
+// Plume light intensity variation
+engLight.intensity=1.5+Math.sin(t*10)*0.5;
+
+composer.render();
+}
+
+// ===== AUDIO SCORE =====
+window.__showcaseScore=[
+// Opening - atmospheric low hum
+{at:0.0,dur:2.0,freq:82,amp:0.08,type:'sine'},
+{at:0.5,dur:1.5,freq:123,amp:0.06,type:'sine'},
+// Engine startup
+{at:1.0,dur:0.8,freq:220,amp:0.12,type:'triangle'},
+{at:1.2,dur:0.6,freq:330,amp:0.1,type:'sine'},
+// First gate approach
+{at:2.5,dur:0.3,freq:440,amp:0.15,type:'triangle'},
+{at:2.6,dur:0.2,freq:660,amp:0.2,type:'sine'},
+// Gate 1 pass - bright ping
+{at:3.0,dur:0.4,freq:880,amp:0.2,type:'sine'},
+{at:3.1,dur:0.3,freq:1320,amp:0.12,type:'triangle'},
+// Tension building
+{at:4.0,dur:1.0,freq:165,amp:0.07,type:'sine'},
+{at:4.5,dur:0.5,freq:247,amp:0.1,type:'triangle'},
+// Gate 2 - tight squeeze
+{at:5.5,dur:0.25,freq:550,amp:0.18,type:'triangle'},
+{at:5.6,dur:0.3,freq:1100,amp:0.22,type:'sine'},
+{at:5.8,dur:0.2,freq:1650,amp:0.1,type:'sine'},
+// Dramatic moment
+{at:6.5,dur:1.5,freq:110,amp:0.09,type:'sine'},
+{at:7.0,dur:0.8,freq:220,amp:0.12,type:'triangle'},
+{at:7.5,dur:0.4,freq:440,amp:0.15,type:'sine'},
+// Gate 3 pierce
+{at:8.5,dur:0.3,freq:880,amp:0.25,type:'sine'},
+{at:8.55,dur:0.25,freq:1760,amp:0.15,type:'triangle'},
+{at:8.7,dur:0.4,freq:660,amp:0.12,type:'sine'},
+// Speed section
+{at:9.5,dur:0.5,freq:330,amp:0.1,type:'triangle'},
+{at:10.0,dur:0.3,freq:550,amp:0.18,type:'sine'},
+{at:10.05,dur:0.25,freq:1100,amp:0.2,type:'sine'},
+{at:10.5,dur:0.5,freq:440,amp:0.12,type:'triangle'},
+// Gate 4
+{at:11.0,dur:0.3,freq:880,amp:0.22,type:'sine'},
+{at:11.1,dur:0.2,freq:1320,amp:0.15,type:'triangle'},
+// Final gate + reveal
+{at:12.0,dur:0.4,freq:660,amp:0.2,type:'sine'},
+{at:12.1,dur:0.5,freq:990,amp:0.18,type:'triangle'},
+{at:12.5,dur:1.0,freq:220,amp:0.1,type:'sine'},
+{at:13.0,dur:0.8,freq:330,amp:0.08,type:'sine'},
+{at:13.2,dur:0.6,freq:165,amp:0.12,type:'triangle'},
+{at:13.5,dur:0.5,freq:880,amp:0.15,type:'sine'},
+];
+
+// ===== CAPTURE MODE =====
+if(CAPTURE){
+window.__showcaseDraw=drawFrame;
+drawFrame(0);
+}else{
+// Normal playback
+window.__showcaseDraw=drawFrame;
+let startTime=null;
+function animate(timestamp){
+if(!startTime)startTime=timestamp;
+const elapsed=(timestamp-startTime)/1000;
+if(elapsed<=DUR){
+drawFrame(elapsed);
+requestAnimationFrame(animate);
+}else{
+drawFrame(DUR);
+}
+}
+requestAnimationFrame(animate);
+drawFrame(0);
+}
+</script>
+</body>
+</html>

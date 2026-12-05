@@ -1,0 +1,1 @@
+{"id": "27", "model": "qwen4-showcase", "seconds": 180.5, "finish": "stop", "usage": {"completion_tokens": 6930, "prompt_tokens": 910, "total_tokens": 7840, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "demo", "file": "27-demo-spoon-flight\\source.html"}

@@ -1,0 +1,1 @@
+{"id": "16", "model": "qwen4-showcase", "seconds": 93.4, "finish": "stop", "usage": {"completion_tokens": 8935, "prompt_tokens": 1294, "total_tokens": 10229, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "space", "file": "16-opera-05\\source.html"}

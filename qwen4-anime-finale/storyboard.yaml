@@ -1,0 +1,1034 @@
+version: 1
+meta:
+  title: 三十分の灯
+  fps: 24
+  width: 768
+  height: 432
+  target_frames: 4420
+  style: 薄墨の線画に藍と朱の彩色を限定的に重ねた2Dアニメ。人物はシンプルな影なしシルエットに近い輪郭線で描き、表情は目と口の最小限の変化のみ。佐藤は濃紺の浴衣を胸元で締め、前髪に丸眼鏡を押し上げ、裸足の常時着用の人物として描く。背景は墨滲みのような淡い水彩で空間を示す。動きは少ないキーポーズと間（ま）で構成し、湯気・炎・水音は唯一の有機的な動きとして許す。光源は火と湯気のみで、電灯は描かない。画角は正面・斜め前・真上を主とし、カメラ移動は最小限。
+  characters:
+    sato: Male, 78. Thin, slightly stooped. Round reading glasses perpetually pushed
+      up on forehead. Wears a faded navy bath robe closed at the chest, tied with
+      a cream cord at the waistline. The robe fully covers his torso and upper arms.
+      Bare feet. Never unclothed on screen. Moves slowly but with deliberate precision.
+      His hands are large-veined and steady. He carries nothing. His presence is defined
+      by stillness and the sound of his bare feet on wet tile.
+cuts:
+- id: C001
+  duration_frames: 170
+  scene: SEQ1 — 洗い場。薄暗いタイルの空間を佐藤が画面右から左へ入ってくる。
+  camera:
+    framing: wide
+    angle: frontal, eye-level
+    movement: FIX
+  action: 'Start: Empty washing area, wet white tile, faint steam drifting upward,
+    wooden sliding door screen-right barely ajar. Sato enters from the screen-right
+    edge, bare feet lifting and landing on wet tile in unhurried rhythm, navy bath
+    robe closed with cream cord, glasses pushed up on forehead. Mid: He walks steadily
+    screen-left, arms close to his body, gaze forward. End: He reaches screen-center,
+    weight settling onto his left foot, about to continue toward his stool.'
+  dialogue: ''
+  sound: Wet tile footsteps—soft slapping contact of bare soles. Distant dripping
+    tap. Low hum of bath ambience. No music.
+  on_screen_text: ''
+  notes: 'Establishing shot. Sato''s rhythm is unhurried, habitual. Screen direction:
+    right to left. The door is ajar but not the focus yet. Minimal steam, barely visible.
+    Flame not yet framed.'
+  characters:
+  - sato
+  image: boards/C001.png
+  cues:
+  - start_frame: 0
+    end_frame: 170
+    description: Sato walks from screen-right edge toward screen-center at steady
+      pace. Each footstep lands on wet tile with audible contact.
+  - start_frame: 0
+    end_frame: 170
+    description: Bare footstep contact on wet tile
+    audio:
+      source:
+        effect: footstep
+      gain_db: -6.0
+      allow_tail: true
+- id: C002
+  duration_frames: 170
+  scene: SEQ1 — 洗い場。佐藤が腰かけに座り、湯を浴びる動作を淡々と繰り返す。
+  camera:
+    framing: medium
+    angle: frontal, slightly low
+    movement: FIX
+  action: 'Start: Sato sits on a low stool along the left wall, robe gathered at his
+    knees, forearms visible below the sleeves. His hands are cupped (though water
+    is not shown being poured). Mid: He raises his hands to his face, shrinks his
+    shoulders upward as if splashing warm water on his neck, then lowers his hands
+    to his lap. He repeats this once more—shoulders rise, hands to face, shoulders
+    fall. End: His hands rest on his thighs, his posture is relaxed, his gaze drifts
+    slightly downward and to the right.'
+  dialogue: ''
+  sound: Cloth rustle of robe as arms move. Water dripping from hands onto tile. Soft
+    exhalation. Low bath ambience.
+  on_screen_text: ''
+  notes: Routine established. The motion is mechanical, comfortable. No emotion on
+    face—minimal line drawing, only slight eye direction change. This is his ritual.
+  characters:
+  - sato
+  image: boards/C002.png
+  cues:
+  - start_frame: 20
+    end_frame: 60
+    description: Sato raises hands to face, shoulders shrink upward in washing gesture
+  - start_frame: 60
+    end_frame: 80
+    description: Hands lower to lap, shoulders relax
+  - start_frame: 90
+    end_frame: 130
+    description: 'Second repetition: hands rise to face, shoulders shrink, then lower'
+  - start_frame: 20
+    end_frame: 130
+    description: Cloth rustle of robe sleeves as arms move
+    audio:
+      source:
+        effect: cloth
+      gain_db: -12.0
+      allow_tail: true
+- id: C003
+  duration_frames: 170
+  scene: SEQ1 — 洗い場。佐藤が立ち上がり、棚の方向へ歩く。画面右端の戸が背景に見える。
+  camera:
+    framing: medium-wide
+    angle: frontal, eye-level
+    movement: FIX
+  action: 'Start: Sato rises from the stool, his bare feet finding the wet tile. He
+    stands with a slight pause, then begins walking screen-right. Mid: His steps are
+    deliberate, one foot placed before the other. His gaze is directed forward and
+    slightly down. The ajar sliding door is visible in the background screen-right.
+    End: He slows his pace, his body beginning to turn slightly toward the right wall
+    where the low shelf sits.'
+  dialogue: ''
+  sound: Bare feet on wet tile—two or three steps. Cloth shift as he stands. Low bath
+    ambience continues.
+  on_screen_text: ''
+  notes: Transition cut. The direction reverses from C001 (now moving right toward
+    the shelf area). The door is visible but not emphasized. His movement is purposeful
+    but not urgent.
+  characters:
+  - sato
+  image: boards/C003.png
+  cues:
+  - start_frame: 0
+    end_frame: 30
+    description: Sato rises from stool, stands with brief pause
+  - start_frame: 30
+    end_frame: 170
+    description: Sato walks screen-right with deliberate bare-foot steps
+  - start_frame: 30
+    end_frame: 170
+    description: Bare footstep on wet tile
+    audio:
+      source:
+        effect: footstep
+      gain_db: -8.0
+      allow_tail: true
+- id: C004
+  duration_frames: 170
+  scene: SEQ1 — 洗い場。佐藤が棚の前でしゃがみ、灯篭火と目の高さを揃える。
+  camera:
+    framing: medium-close
+    angle: frontal, eye-level with the shelf
+    movement: FIX
+  action: 'Start: Sato is crouching before the low shelf on the right wall. His face
+    is level with a small ceramic dish containing a tiny flame—no larger than a thumb-tip.
+    The flame gutters weakly, leaning. Mid: Sato''s eyes are fixed on the flame. His
+    head tilts slightly, then straightens. His gaze shifts from the flame to the area
+    above it, following something invisible. End: His eyes are directed toward the
+    screen-right where the door gap is, his expression unchanged but his attention
+    clearly drawn there.'
+  dialogue: ''
+  sound: Very faint crackling of the small flame. Low bath ambience. A barely perceptible
+    draft sound from the door gap.
+  on_screen_text: ''
+  notes: 'The flame is introduced here for close observation. It is guttering—state
+    at start of Seq1. Sato''s reaction is minimal: a gaze shift, not an emotional
+    response. The eyeline from flame to door gap sets up his realization.'
+  characters:
+  - sato
+  image: boards/C004.png
+  cues:
+  - start_frame: 0
+    end_frame: 60
+    description: Sato crouched, eyes fixed on the guttering flame at shelf level
+  - start_frame: 60
+    end_frame: 100
+    description: Sato's gaze shifts from flame toward screen-right (door direction)
+  - start_frame: 100
+    end_frame: 170
+    description: Sato's eyes remain directed screen-right, attention drawn to the
+      draft
+  - start_frame: 0
+    end_frame: 170
+    description: Tiny flame crackling, barely above ambient
+- id: C005
+  duration_frames: 170
+  scene: SEQ1 — 洗い場。湯気が戸の隙間方向に横に流れるのが見える。佐藤がそれに気づく。
+  camera:
+    framing: close
+    angle: frontal, low — looking up slightly at steam and door gap
+    movement: FIX
+  action: 'Start: The frame shows the lower portion of the door gap screen-right and
+    the steam in the air between the shelf and the door. The steam is visibly bending
+    sideways toward the gap, drawn by the draft. Mid: Sato''s face enters the lower-left
+    of frame, still crouching, his eyes following the path of the bending steam. His
+    gaze traces the invisible current. End: He holds still, his eyes locked on the
+    steam''s lateral movement. The flame behind him continues to gutter in the same
+    direction the steam flows.'
+  dialogue: ''
+  sound: Barely audible draft hiss from the door gap. The flame's crackle is thinner
+    now. Low bath ambience.
+  on_screen_text: ''
+  notes: 'Visual effect: steam bending sideways—this is the single organic movement
+    permitted beyond the flame. Sato''s realization is conveyed purely through eyeline
+    tracking. The audience sees what he sees: the steam''s direction reveals the draft.
+    This is the turn of Sequence 1.'
+  characters:
+  - sato
+  image: boards/C005.png
+  cues:
+  - start_frame: 0
+    end_frame: 50
+    description: Steam visible bending sideways toward the door gap—draft revealed
+  - start_frame: 50
+    end_frame: 110
+    description: Sato's eyes enter frame lower-left, tracking the steam's lateral
+      path
+  - start_frame: 110
+    end_frame: 170
+    description: Sato holds still, gaze locked on the bending steam. Flame gutters
+      in same direction.
+  - start_frame: 0
+    end_frame: 170
+    description: Faint draft hiss from door gap continues throughout
+- id: C006
+  duration_frames: 170
+  scene: 洗い場・棚前の床。佐藤はしゃがんだまま、湯気の横流れを見つめている。
+  camera:
+    framing: medium
+    angle: low
+    movement: FIX
+  action: 佐藤はしゃがんだ姿勢のまま、画面左の棚方向に視線を固定する。湯気が画面右の戸の隙間へ横に流れるのが目に入る。肩がわずかに動き、息を止める。やがて膝に力を込め、ゆっくりと立ち上がり始める。
+  dialogue: ''
+  sound: 湯気の微かな音、遠くの蛇口から一滴落ちる水音、戸の隙間からの微風、足元のタイルに接する濡れた衣の擦れ
+  on_screen_text: ''
+  notes: 画面方向：佐藤は画面左を向く（棚方向）。立ち上がりの初動から次のカットへの連続性を保つ。湯気の横流れが視覚的な主情報。ローアングルで人物と棚の関係を同時に見せる。
+  characters:
+  - sato
+  image: boards/C006.png
+  cues:
+  - start_frame: 0
+    end_frame: 40
+    description: 佐藤、しゃがんだまま湯気の横流れを見つめる。目は動かず、胸の呼吸だけがゆっくり。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -28.0
+      allow_tail: true
+  - start_frame: 40
+    end_frame: 80
+    description: 遠くの蛇口から水滴がひとつ落ちる。佐藤の視線がわずかに戸の方向へ動くが、体は動かず。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -32.0
+      allow_tail: true
+  - start_frame: 100
+    end_frame: 170
+    description: 膝に手を置き、ゆっくりと立ち上がり始める。膝が伸び、体幹が上昇する。画面下端から頭上へ向けて重心が動く。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -24.0
+      allow_tail: true
+- id: C007
+  duration_frames: 170
+  scene: 洗い場。佐藤が立ち、画面右の障子戸へ向かって歩く。
+  camera:
+    framing: wide
+    angle: frontal
+    movement: FIX
+  action: 佐藤は立ち上がり、画面右へ向かってゆっくりと歩む。裸足が濡れたタイルに触れる。右手を伸ばし、戸の縁に手をかける。戸は開いたまま、その隙間から薄い外光が差し込んでいる。彼は戸の縁を握り、少し力を込める。
+  dialogue: ''
+  sound: 裸足の足音が濡れたタイルに響く（3歩）、戸の縁に手が触れる木の音、戸の隙間からの微風の音
+  on_screen_text: ''
+  notes: ワイドショットで洗い場全体と人物の移動を見せる。画面方向：佐藤は画面左から右へ移動（戸の方向）。足音はタイルの濡れた表面との接触音として明確に。戸を閉じる動作はこのカットでは触れるだけ、閉じるのは次カット。
+  characters:
+  - sato
+  image: boards/C007.png
+  cues:
+  - start_frame: 0
+    end_frame: 20
+    description: 佐藤、立った姿勢で戸方向（画面右）へ第一歩を踏み出す。裸足が濡れたタイルに接する。
+    audio:
+      source:
+        effect: footstep
+      gain_db: -18.0
+      allow_tail: true
+  - start_frame: 40
+    end_frame: 55
+    description: 第二歩。足音が明確にタイル上の濡れた面で鳴る。
+    audio:
+      source:
+        effect: footstep
+      gain_db: -18.0
+      allow_tail: true
+  - start_frame: 80
+    end_frame: 95
+    description: 第三歩。戸が近づき、戸の縁が画面右端に大きく見える。
+    audio:
+      source:
+        effect: footstep
+      gain_db: -16.0
+      allow_tail: true
+  - start_frame: 120
+    end_frame: 170
+    description: 右手が戸の縁に届き、木に触れる。戸はまだ開いたまま。佐藤の指が縁を握る。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -22.0
+      allow_tail: true
+- id: C008
+  duration_frames: 170
+  scene: 洗い場・戸元。佐藤が戸を静かに閉める。
+  camera:
+    framing: medium
+    angle: profile
+    movement: FIX
+  action: 佐藤は右横顔で戸に面している。右手で戸の縁を引く。戸が滑らかに閉じ、隙間が消える。閉じた瞬間、外光の帯が途切れる。湯気が即座に垂直へ戻る。佐藤は戸から手を離し、少し間を置いて振り向く。
+  dialogue: ''
+  sound: 戸が滑らかに閉まる木の音（滑走音）、閉じた後の即座な静けさ、微風が途切れる音、遠くの水滴
+  on_screen_text: ''
+  notes: プロファイルで戸の閉じる動作と湯気の変化を同時に見せる。画面右が戸、左が棚方向。戸が閉じた瞬間の静けさが音の主イベント。湯気の垂直復帰が視覚的な主イベント。このカットで風の原因を除去したことが明確に伝わるべき。
+  characters:
+  - sato
+  image: boards/C008.png
+  cues:
+  - start_frame: 0
+    end_frame: 60
+    description: 佐藤、戸の縁を引く。戸が滑らかに閉じる動作の全程。戸の隙間が縮まり、外光の帯が消える。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -14.0
+      allow_tail: true
+  - start_frame: 60
+    end_frame: 80
+    description: 戸が完全に閉まる。静けさが降りる。湯気が垂直に戻る。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -20.0
+      allow_tail: true
+  - start_frame: 100
+    end_frame: 170
+    description: 佐藤、戸から手を離し、ゆっくりと振り向く。画面左（棚方向）へ视线が動く。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -26.0
+      allow_tail: true
+- id: C009
+  duration_frames: 170
+  scene: 洗い場・棚の火。閉めた戸から戻った佐藤の視線の先。火は依然としてかすかな青い線だけ。
+  camera:
+    framing: detail
+    angle: frontal
+    movement: FIX
+  action: 棚の陶器の皿に座する灯篭火のクローズアップ。炎は非常に小さく、青い線のようにかすか。風はない（戸は閉じた）が、燃料が尽きかけた炎は依然として弱い。炎がわずかに揺れ、やがて静止する。揺れは風ではなく燃料枯渇によるものであることが視覚的に伝わる。
+  dialogue: ''
+  sound: 火の很小的な音（パチと消えかかり）、静けさ、水滴が遠くでひとつ
+  on_screen_text: ''
+  notes: ディテールショットで火の状態を明確に見せる。風はもうないが火は弱い——これがカット10の佐藤の気づきへの布石。炎の揺れが風によるものから燃料不足によるものへと変質していることを、動きの違いで示す。青みがかった小さな炎が陶器の皿の上に静かにある。
+  characters:
+  - sato
+  image: boards/C009.png
+  cues:
+  - start_frame: 0
+    end_frame: 50
+    description: 炎、不規則に小さく揺れる。方向性はない。風ではなく燃料の枯渇による揺らぎ。
+    audio:
+      source:
+        effect: bell
+      gain_db: -36.0
+      allow_tail: true
+  - start_frame: 50
+    end_frame: 100
+    description: 炎、わずかに大きになろうとして、また小さくなる。青い線が明滅。
+    audio:
+      source:
+        effect: bell
+      gain_db: -38.0
+      allow_tail: true
+  - start_frame: 100
+    end_frame: 170
+    description: 炎、静止する。揺れが収まり、青い線として定まる。かすかながら存在している。
+    audio:
+      source:
+        effect: bell
+      gain_db: -40.0
+      allow_tail: true
+- id: C010
+  duration_frames: 170
+  scene: 洗い場。佐藤が自分の手を見る。静かで、温かい。火に何もできないことを理解する。
+  camera:
+    framing: close
+    angle: frontal
+    movement: FIX
+  action: 佐藤は正面を向いて立つ。両手を体の前でゆっくりと開く。手のひらを見る。大きな血管の目だった手が、静かに、温かい。彼は手をわずか見つめ、やがて落とす。その視線が画面左（棚の火の方向）へ動く。理解がある。風を止めた。あとは火自身まかせだ。彼は動かない。
+  dialogue: ''
+  sound: 静けさ、遠くの換気口の微かな音、水滴がひとつ、衣の微擦れ
+  on_screen_text: ''
+  notes: クローズで佐藤の手と顔の関係を捉える。手は大きな血管を持つ、 steady な手。次のカット（シーケンス3）への橋渡し——佐藤が湯船場へ向かう準備となる静かな受容の瞬間。画面左に棚の火の方向を示す視線で連続性を保つ。
+  characters:
+  - sato
+  image: boards/C010.png
+  cues:
+  - start_frame: 0
+    end_frame: 60
+    description: 佐藤、両手を体の前で開く。手のひらを上に向けて見る。血管の目だった手が静かに震えている。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -30.0
+      allow_tail: true
+  - start_frame: 60
+    end_frame: 100
+    description: 手をわずか見つめる。指が微かに動くが、それは反射のよう。やがて手がゆっくりと体へ下がる。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -32.0
+      allow_tail: true
+  - start_frame: 120
+    end_frame: 170
+    description: 視線が画面左（棚の火）へ動く。佐藤、動かない。受容の静けさ。
+    audio:
+      source:
+        effect: bell
+      gain_db: -40.0
+      allow_tail: true
+- id: C011
+  duration_frames: 170
+  scene: 湯船場
+  camera:
+    framing: wide
+    angle: overhead
+    movement: FIX
+  action: 佐藤が湯船の縁に腰かける。浴衣は水線より上、足先が湯に浸かる。湯気に包まれ、目を閉じ、両手を膝の上に開く。水面に火の光が小さな反射として現れ、やがて消える。
+  dialogue: ''
+  sound: 湯の静かな水面音、縁に座る時の衣の擦れ音、遠くの水滴音、湯気の微かな音
+  on_screen_text: ''
+  notes: 俯瞰で湯船全体と佐藤の後ろ姿。水面の反射が唯一の光源の手掛かり。湯気は垂直に立ちのぼり、閉じた戸の後の静けさを示す。佐藤の位置は画面中央、湯船の縁に腰かける。
+  characters:
+  - sato
+  image: boards/C011.png
+  cues:
+  - start_frame: 0
+    end_frame: 40
+    description: 佐藤が縁に座る。衣の擦れ音
+    audio:
+      source:
+        effect: cloth
+      gain_db: -12.0
+      allow_tail: true
+  - start_frame: 60
+    end_frame: 170
+    description: 水面の小さな反射が現れ、消える
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -24.0
+      allow_tail: true
+- id: C012
+  duration_frames: 170
+  scene: 湯船場
+  camera:
+    framing: medium
+    angle: frontal
+    movement: FIX
+  action: 佐藤の正面。目を閉じ、両手を膝の上に開く。湯の温もりが彼の手を包む。唇が微かに動く。
+  dialogue: '佐藤: ……ああ、そうか。'
+  sound: 静かな湯の音、佐藤の低い囁き、湯気の音
+  on_screen_text: ''
+  notes: 正面ミディアム。佐藤の顔と手元が画面中心。丸眼鏡は額に押し上げたまま。表情は最小限——目を開き、唇が微動し、また閉じる。台詞はほぼ息声。湯気の向こうに洗い場方面の薄暗さが見える。
+  characters:
+  - sato
+  image: boards/C012.png
+  cues:
+  - start_frame: 40
+    end_frame: 100
+    description: 佐藤が囁く「……ああ、そうか。」
+    audio:
+      source:
+        effect: cloth
+      gain_db: -18.0
+      allow_tail: true
+  - start_frame: 120
+    end_frame: 170
+    description: 目を閉じ、静けさ
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -28.0
+      allow_tail: true
+- id: C013
+  duration_frames: 170
+  scene: 湯船場→洗い場
+  camera:
+    framing: wide
+    angle: frontal
+    movement: FIX
+  action: 佐藤が立ち上がる。湯船の縁から降り、裸足で洗い場へ向かって画面右から左へ歩く。湯気をかき分けるように進む。壁にもたれかかっている薄い金属の防風板に視線が向く。
+  dialogue: ''
+  sound: 裸足の足音（濡れたタイル）、湯の波紋音、衣の擦れ
+  on_screen_text: ''
+  notes: ワイドで湯船場から洗い場への移動。佐藤は画面右から左へ移動（画面方向 continuity）。壁にもたれる防風板が画面左端に見える。足音の質感が前のカットの静けさと対比。
+  characters:
+  - sato
+  image: boards/C013.png
+  cues:
+  - start_frame: 0
+    end_frame: 30
+    description: 立ち上がる、衣の音
+    audio:
+      source:
+        effect: cloth
+      gain_db: -14.0
+      allow_tail: true
+  - start_frame: 40
+    end_frame: 140
+    description: 裸足の足音、濡れたタイル
+    audio:
+      source:
+        effect: footstep
+      gain_db: -10.0
+      allow_tail: true
+- id: C014
+  duration_frames: 170
+  scene: 洗い場
+  camera:
+    framing: detail
+    angle: low
+    movement: FIX
+  action: 佐藤の手が壁にもたれた薄い金属の防風板を取り上げる。彼が防風板を棚の隣に立てかける。金属がタイルに触れる音。火の光が防風板の表面に小さな反射を作る。
+  dialogue: ''
+  sound: 金属がタイルに触れる音、防風板の微かな震え、火の很小的な音
+  on_screen_text: ''
+  notes: ローアングルで手元と防風板のディテール。佐藤の手は静かで正確。防風板は薄い金属板、壁に立てかけられる。火の光が金属に反射する。棚の下の火は小さく、安定し始めている。
+  characters:
+  - sato
+  image: boards/C014.png
+  cues:
+  - start_frame: 20
+    end_frame: 60
+    description: 防風板を持ち上げる金属音
+    audio:
+      source:
+        effect: cloth
+      gain_db: -16.0
+      allow_tail: true
+  - start_frame: 100
+    end_frame: 140
+    description: 防風板を壁に立てかける音
+    audio:
+      source:
+        effect: cloth
+      gain_db: -12.0
+      allow_tail: true
+  - start_frame: 140
+    end_frame: 170
+    description: 火の安定した很小的な音
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -26.0
+      allow_tail: true
+- id: C015
+  duration_frames: 170
+  scene: 洗い場
+  camera:
+    framing: medium
+    angle: frontal
+    movement: FIX
+  action: 佐藤が棚の前に正座する。防風板の向こう、小さな火が揺れるが、止まった空気の中で消えない。火は小さながら安定している。佐藤の見つめる目が微かに暖かる。湯気が垂直に立ちのぼる。
+  dialogue: ''
+  sound: 静けさ、火の很小的な音、湯気の微かな音、遠くの水滴
+  on_screen_text: ''
+  notes: 正面ミディアム。佐藤の膝から上が画面。棚の下の火と防風板が画面中央。火は小さく安定している（Seq3の終端状態：revived-small）。湯気は完全に垂直。佐藤の姿勢は静か、見守る。
+  characters:
+  - sato
+  image: boards/C015.png
+  cues:
+  - start_frame: 0
+    end_frame: 80
+    description: 静けさと火の很小的な音
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -28.0
+      allow_tail: true
+  - start_frame: 100
+    end_frame: 130
+    description: 遠くの水滴音
+    audio:
+      source:
+        effect: footstep
+      gain_db: -30.0
+      allow_tail: true
+- id: C016
+  duration_frames: 170
+  scene: SEQ4 カット16 — 湯船場。佐藤が湯船の縁に腰を下ろす。壁にもたれ、浴衣は水線より上。肩の力が抜ける。
+  camera:
+    framing: medium
+    angle: three-quarter frontal
+    movement: FIX
+  action: 佐藤が湯船の縁に座り、背を壁につける。湯気が彼の肩の高さまで立ち上る。水面が微かに揺れ、火の光が水面に淡い帯として映る。
+  dialogue: ''
+  sound: 湯船の縁に座る時の衣の擦れ音、足が湯に触れる微かな音、湯面的低い波动音
+  on_screen_text: ''
+  notes: SEQ3の出口（防風板設置後、しゃがみ込み）から連続。佐藤は画面右の湯船縁に座り、画面左方向（棚・火の方向）を視線で向く。火はsmall-steady状態。水面に火の反射帯が現れることでSEQ4の光の増強が始まる。
+  characters:
+  - sato
+  image: boards/C016.png
+  cues:
+  - start_frame: 0
+    end_frame: 40
+    description: 佐藤が縁に腰を下ろす。衣の擦れ音。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -8.0
+      allow_tail: true
+  - start_frame: 40
+    end_frame: 70
+    description: 足が湯に触れる。微かな水音。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -12.0
+      allow_tail: true
+  - start_frame: 70
+    end_frame: 170
+    description: 静止。湯気の垂直な上昇と水面の微揺動のみ。
+    audio:
+      source:
+        effect: bell
+      gain_db: -24.0
+      allow_tail: true
+- id: C017
+  duration_frames: 170
+  scene: SEQ4 カット17 — 湯船場。火の光が佐藤の横顔と肩を照らし始める。湯気が垂直に漂う。彼は目を閉じる。
+  camera:
+    framing: close
+    angle: profile
+    movement: FIX
+  action: 佐藤の横顔クローズアップ。画面左から届く火の光が彼の頬と浴衣の襟元を淡く照らす。湯気が彼の輪郭の後ろを垂直に漂う。目を閉じ、ゆっくりと呼吸する。口角がほぼ変化なし。
+  dialogue: ''
+  sound: 静かな呼吸音、遠くの換気口の低い音、火の很小的なパチパチ音
+  on_screen_text: ''
+  notes: 火の状態：steady、SEQ4の光増強開始。佐藤の表情は最小限——目のまぶたが下がるのみ。火の光が横顔に当たることがこのカットの唯一のビジュアル変化。湯気は完全に垂直。
+  characters:
+  - sato
+  image: boards/C017.png
+  cues:
+  - start_frame: 0
+    end_frame: 60
+    description: 火の光が佐藤の横顔を徐々照らし始める。
+    audio:
+      source:
+        effect: bell
+      gain_db: -22.0
+      allow_tail: true
+  - start_frame: 60
+    end_frame: 100
+    description: 佐藤が目を閉じる。呼吸音。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -18.0
+      allow_tail: true
+  - start_frame: 100
+    end_frame: 170
+    description: 静止した横顔。湯気の垂直上昇のみ。火の安定した音。
+    audio:
+      source:
+        effect: bell
+      gain_db: -24.0
+      allow_tail: true
+- id: C018
+  duration_frames: 170
+  scene: SEQ4 カット18 — 湯船場。佐藤の正面。湯気が彼と棚（画面左）の間を垂直に漂う。火の光が水面に帯として広がり始める。
+  camera:
+    framing: wide
+    angle: frontal
+    movement: FIX
+  action: 正面からのワイド。佐藤が湯船の縁に座る姿が画面右にあり、画面左の棚の火の方向へ湯気が垂直に立っている。水面に火の光の帯が広がり、湯船場全体が徐々に温かみを帯びる。彼は動かない。
+  dialogue: ''
+  sound: 湯の静かな波動音、水滴がタイルに落ちる音（間欠的）、火の很小的な燃焼音
+  on_screen_text: ''
+  notes: SEQ4の空間全体を見せるカット。火の光の増強が水面に明確に読み取れる。佐藤は画面右、火は画面左の棚上。湯気が両者の間を垂直に通過する構図。 SEQ4の中間——静けさが深まる。
+  characters:
+  - sato
+  image: boards/C018.png
+  cues:
+  - start_frame: 0
+    end_frame: 50
+    description: ワイド構図の定着。空間の静けさ。
+    audio:
+      source:
+        effect: bell
+      gain_db: -26.0
+      allow_tail: true
+  - start_frame: 50
+    end_frame: 80
+    description: 水滴がタイルに落ちる音（単発）。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -16.0
+      allow_tail: true
+  - start_frame: 80
+    end_frame: 140
+    description: 水面に火の光の帯が広がる。湯気の垂直上昇。
+    audio:
+      source:
+        effect: bell
+      gain_db: -22.0
+      allow_tail: true
+  - start_frame: 140
+    end_frame: 170
+    description: 又一つの水滴音。空間の完全な静止。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -18.0
+      allow_tail: true
+- id: C019
+  duration_frames: 170
+  scene: SEQ4 カット19 — 湯船場。火のディテール。灯篭火が徐々に明るさを増す。炎は親指ほどの大きさで、安定した中火になる。
+  camera:
+    framing: detail
+    angle: slightly low
+    movement: FIX
+  action: 浅い青灰色の陶器の皿に座する灯篭火のディテール。炎が小さく揺れながら徐々に背を伸ばし、親指ほどの安定した中火になる。炎の周囲の空気が静かで、揺れは最小限。陶器の縁に火の光が反射する。
+  dialogue: ''
+  sound: 火の安定した小さな燃焼音、油が静かに燃える微音
+  on_screen_text: ''
+  notes: 火の状態遷移：steady-small → steady-medium。SEQ4の光増強の可視化。炎の動きは最小限の揺れ——風はない。SEQ1〜2の弱々しい揺れと対比される静かな炎。このカットがSEQ4のビジュアル的な見せ場。
+  characters:
+  - sato
+  image: boards/C019.png
+  cues:
+  - start_frame: 0
+    end_frame: 55
+    description: 炎の初期状態。小さく揺れるが安定の兆し。
+    audio:
+      source:
+        effect: bell
+      gain_db: -20.0
+      allow_tail: true
+  - start_frame: 55
+    end_frame: 120
+    description: 炎が徐々に背を伸ばす。光の増強。
+    audio:
+      source:
+        effect: bell
+      gain_db: -18.0
+      allow_tail: true
+  - start_frame: 120
+    end_frame: 170
+    description: 炎がsteady-mediumに定着。陶器に光が反射。
+    audio:
+      source:
+        effect: bell
+      gain_db: -20.0
+      allow_tail: true
+- id: C020
+  duration_frames: 170
+  scene: SEQ4 カット20 — 湯船場。佐藤のシルエットが湯船の縁に座ったまま静止。火の光が彼の輪郭を暖色で縁取る。湯気が彼と棚の間に垂直に立ち続ける。部屋全体が静か。
+  camera:
+    framing: medium
+    angle: slightly overhead three-quarter
+    movement: FIX
+  action: やや俯瞰のthree-quarter構図。佐藤のシルエットが湯船の縁に座り、壁にもたれ、目を閉じたまま静止している。火の光が彼の右側（画面左側）の輪郭を暖色の縁取りとして与える。湯気が画面左から右へ垂直に漂い、彼と棚を隔てる。水面が穏やかに光を反射する。彼は動かない。ただ呼吸する。
+  dialogue: ''
+  sound: 静かな呼吸、湯からの滴り落ちる水の音、遠くの換気口、火が静かに燃える音
+  on_screen_text: ''
+  notes: SEQ4の出口カット。火の状態：steady-medium。佐藤の姿勢は完全に relaxation。SEQ5へのブリッジ——この静けさが閉館を告げる音を聞き流す理由になる。画面方向：佐藤は画面右、火は画面左。湯気が両者間を垂直に通過。SEQ4のテーマ「火が彼を冷たさから守っている」が視覚的に完成するカット。
+  characters:
+  - sato
+  image: boards/C020.png
+  cues:
+  - start_frame: 0
+    end_frame: 45
+    description: 構図の定着。佐藤の静止したシルエットと火の縁取り光。
+    audio:
+      source:
+        effect: bell
+      gain_db: -24.0
+      allow_tail: true
+  - start_frame: 45
+    end_frame: 80
+    description: 湯から一滴がタイルに落ちる。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -16.0
+      allow_tail: true
+  - start_frame: 80
+    end_frame: 130
+    description: 静かな呼吸音。湯気の垂直上昇。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -22.0
+      allow_tail: true
+  - start_frame: 130
+    end_frame: 170
+    description: 完全な静けさ。火の安定した音のみが残る。SEQ5への静かなブリッジ。
+    audio:
+      source:
+        effect: bell
+      gain_db: -26.0
+      allow_tail: true
+- id: C021
+  duration_frames: 170
+  scene: 湯船場。佐藤が湯船の縁に腰かけ、目を閉じている。火の光が肩と横顔を暖めている。遠くから閉館の自動告知メロディが一度鳴る。
+  camera:
+    framing: medium
+    angle: three-quarter frontal from slightly screen-left
+    movement: FIX
+  action: 佐藤は湯船の縁に腰かけたまま動かない。遠くから自動告知のチャイムが一度鳴り、その響きの中で彼はゆっくりと瞼を閉じる。湯気が彼を取り囲むように漂う。火の光が彼の新設の輪郭を暖める。
+  dialogue: ''
+  sound: 遠くの自動告知メロディが一度鳴る（透明な壁の向こう）、湯の静かな水面の音、湯気の微かな音、火の很小的なパチパチ、低音量の浴場環境音
+  on_screen_text: ''
+  notes: SEQ5最初のカット。佐藤はすでに湯船の縁に座っている状態から始まる。チャイム音は空間的距離を感じさせるようリバーブを付与。火はsteady-bright状態を維持。佐藤の姿勢はSEQ4の終端から連続。湯気の密度はSEQ5として最も高い。
+  characters:
+  - sato
+  image: boards/C021.png
+  cues:
+  - start_frame: 12
+    end_frame: 52
+    description: 遠くから自動告知メロディが一度鳴る。壁の向こうのような残響付き。
+    audio:
+      source:
+        effect: bell
+      gain_db: -18.0
+      allow_tail: true
+  - start_frame: 55
+    end_frame: 75
+    description: 佐藤の瞼が完全に閉じる。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -28.0
+      allow_tail: true
+  - start_frame: 108
+    end_frame: 120
+    description: 湯から水滴が一滴落ちる。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -24.0
+      allow_tail: true
+- id: C022
+  duration_frames: 170
+  scene: 湯船場。佐藤の顔の接写。目を閉じたまま、湯気の向こうから届く火の光がまぶたを透かして暖めている。微細な呼吸の動きのみ。
+  camera:
+    framing: close
+    angle: slightly low, looking up at his face from bath level
+    movement: FIX
+  action: 佐藤の顔を正面から約40cmの距離で捉える。目を閉じたまま。湯気の粒子が画面を横切っていく。まぶたの上を火の暖色光がゆっくりと移動する。彼の呼吸は遅く、浅い。口角は最小限の上向き——痛みのない眠りではない、ただ疲れを許した顔。
+  dialogue: ''
+  sound: 湯気の微かな音（湯船場特有の低く湿った環境音）、遠くで水滴が落ちる音、火の很小的なパチパチ、佐藤の浅い呼吸音
+  on_screen_text: ''
+  notes: SEQ5の中間カット。表情の変化は最小限——瞼の動きもほぼない静止状態。唯一の動きは湯気の粒子と火の光の微細な揺らぎ。このカットで観客に『彼はまだいる』という存在を音と光の持続で伝える。
+  characters:
+  - sato
+  image: boards/C022.png
+  cues:
+  - start_frame: 82
+    end_frame: 100
+    description: 湯気の房が画面手前を横切る。光が一瞬やわらぐ。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -30.0
+      allow_tail: true
+  - start_frame: 128
+    end_frame: 142
+    description: 湯船から水滴が一つ。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -26.0
+      allow_tail: true
+- id: C023
+  duration_frames: 170
+  scene: 湯船場。火のディテール。棚の陶器の皿に収まった小さな灯篭火が、風のない室内で静かに、しかし確かに燃えている。
+  camera:
+    framing: detail
+    angle: slightly above, looking down at the shelf
+    movement: FIX
+  action: 棚の陶器の皿の中の火を接写する。炎はthumb-tip-sized、青みがかった橙的稳定した火柱。周囲に風はない。炎はゆっくりと、規則的に揺れるが、消えかけの兆候はない。皿の縁に反射する暖色光が、湿ったタイルの表面を照らす。汤気の粒子が炎の周囲をゆっくり上昇する。
+  dialogue: ''
+  sound: 火の很小的なパチパチ（このカットでは最も明瞭に聞こえる）、遠くの湯の音、水滴がタイルに落ちる音、低音量の浴場環境音
+  on_screen_text: ''
+  notes: 火のsteady-bright状態を唯一の被写体として提示する insert shot。佐藤は画面にいない。このカットで火の存在を単独で確認し、観客に『火は守られた』という達成感を与える。火の炎の動きは唯一の有機的動き。
+  characters:
+  - sato
+  image: boards/C023.png
+  cues:
+  - start_frame: 35
+    end_frame: 55
+    description: 湯気の房が炎のそばを静かに通過する。炎は揺れない。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -30.0
+      allow_tail: true
+  - start_frame: 68
+    end_frame: 78
+    description: 水滴がタイルに落ちる。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -22.0
+      allow_tail: true
+  - start_frame: 95
+    end_frame: 115
+    description: 炎がわずかに背を伸ばす。燃料が行き渡った兆候。
+    audio:
+      source:
+        effect: bell
+      gain_db: -32.0
+      allow_tail: true
+- id: C024
+  duration_frames: 170
+  scene: 湯船場→渡り廊下。建物の内部から外部への移行。佐藤の座る姿を後方から捉えたワイドで始まり、やがて暗い渡り廊下へ切り替わる。
+  camera:
+    framing: wide
+    angle: rear three-quarter, from inside the bath hall looking toward the exit
+    movement: slow DOLLY BACK
+  action: 佐藤が湯船の縁に座っている後ろ姿をワイドで捉える。湯気に包まれた彼のシルエットは小さく、静かだ。カメラはゆっくりと後退し、彼の姿と湯船場全体が画面から消えていく。やがて暗い渡り廊下のコンクリートの床と柱が現れ、建物の内部から外部への境界が画面を横切る。
+  dialogue: ''
+  sound: 湯船場の環境音が徐々に向こう側に下がる（ドリーバックに同期）、足元のコンクリートの質感に変化、屋外の静けさが広がり始める、遠くで雨滴が水たまりから落ちる音
+  on_screen_text: ''
+  notes: 空間の移行カット。ドリーバックは最小限の速度——約70フレームで移動完了、以降は固定。佐藤のシルエットが湯気の中で消える瞬間が感情の転換点。音も同様に室内→屋外へ移行。ハードカットではなく、このカット内で空間が変化する。
+  characters:
+  - sato
+  image: boards/C024.png
+  cues:
+  - start_frame: 0
+    end_frame: 70
+    description: カメラがゆっくりと後退。佐藤のシルエットが小さくなる。
+    audio:
+      source:
+        effect: cloth
+      gain_db: -28.0
+      allow_tail: true
+  - start_frame: 85
+    end_frame: 110
+    description: 屋外の環境音が徐々に混ざる始める。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -26.0
+      allow_tail: true
+  - start_frame: 130
+    end_frame: 160
+    description: 雨滴が水たまりから落ちる音が明瞭になる。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -20.0
+      allow_tail: true
+- id: C025
+  duration_frames: 170
+  scene: 渡り廊下（外）。暗い屋根付き通路。建物の磨りガラス戸向こうから温かい光が漏れている。湯気の柱が屋根の上から立ち上る。佐藤の足音が遠くで響く。
+  camera:
+    framing: wide
+    angle: profile, looking along the covered passage toward the building entrance
+    movement: FIX
+  action: 暗い渡り廊下を横から捉える。コンクリートの床は濡れている。手前（画面左）に点灯していない提灯がシルエットとして hanging している。画面右奥に建物の入口があり、磨りガラス戸向こうから温かい橙の光が漏れている。やがて建物の内部から佐藤の足音が聞こえ、やがて彼の足が廊下の端に現れ、画面右から左へゆっくりと歩いて去的となる。足音は湯気の向こう、壁の向こう而非常に明瞭——だが確かに存在する。
+  dialogue: ''
+  sound: 屋外の静けさ、雨滴が水たまりから落ちる音、遠くで佐藤の裸足の足音（濡れたコンクリートに接する音）、建物の向こうから微かに聞こえる湯の音
+  on_screen_text: ''
+  notes: 外部への初登場カット。佐藤が建物の外に出たことを示す。足音は空间的距离を感じさせ、常に遠近感がある。提灯は点灯していない——外の寒さと内の温かさの対比。磨りガラスからの光が画面の唯一の暖色光源。
+  characters:
+  - sato
+  image: boards/C025.png
+  cues:
+  - start_frame: 15
+    end_frame: 30
+    description: 雨滴が水たまりに落ちる。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -22.0
+      allow_tail: true
+  - start_frame: 35
+    end_frame: 65
+    description: 建物の内部から佐藤の足音が聞こえ始める。
+    audio:
+      source:
+        effect: footstep
+      gain_db: -24.0
+      allow_tail: true
+  - start_frame: 60
+    end_frame: 170
+    description: 佐藤が画面右から左へゆっくりと歩き続ける。足音は遠近感がある。
+    audio:
+      source:
+        effect: footstep
+      gain_db: -18.0
+      allow_tail: true
+- id: C026
+  duration_frames: 170
+  scene: 渡り廊下（外）。最終画。建物の磨りガラスが温かく光り、湯気の柱が屋根から立ち上る。静寂。やがて、湯が静まる很小的な音が壁の向こうから聞こえる。
+  camera:
+    framing: wide
+    angle: three-quarter from the courtyard side, looking at the building exterior
+    movement: FIX
+  action: 建物の外観を固定画角で捉える。磨りガラス戸向こうから温かい橙の光が漏れ、濡れたコンクリートの床に反射する。屋根からは湯気の柱が立ち上り、暗い空に溶けていく。佐藤の姿はもう見えない——彼は建物の内部にいる。画面は完全に静止する。やがて、壁の向こうから微かに湯が静まる音が聞こえてくる。火は消えていない。
+  dialogue: ''
+  sound: 屋外の静けさ、雨滴が水たまりから intermittently 落ちる音、壁の向こうから微かに聞こえる湯の静まる音、遠くで火のパチパチ（非常に小さいが、確かに存在する）、最後の静寂
+  on_screen_text: ''
+  notes: 映画の最終カット。完全な静止画に等しい。動きは湯気の柱と光の微細な揺ら只のみ。音が最後の感情を担う——壁の向こうの火の音は『まだ燃えている』という证明。エンドクレジットはこの後に_post
+    overlay_で重なる。
+  characters:
+  - sato
+  image: boards/C026.png
+  cues:
+  - start_frame: 55
+    end_frame: 72
+    description: 雨滴が水たまりに落ちる。琥珀色の光がリプルで一瞬揺れる。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -20.0
+      allow_tail: true
+  - start_frame: 105
+    end_frame: 120
+    description: 別の雨滴。二番目のリプル。
+    audio:
+      source:
+        effect: clock_tick
+      gain_db: -22.0
+      allow_tail: true
+  - start_frame: 130
+    end_frame: 170
+    description: 壁の向こうから微かに湯の音がする。火のパチパチが非常に小さいが聞こえる。
+    audio:
+      source:
+        effect: bell
+      gain_db: -34.0
+      allow_tail: true

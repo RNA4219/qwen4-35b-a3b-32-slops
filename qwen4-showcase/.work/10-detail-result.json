@@ -1,0 +1,1 @@
+{"id": "10-detail", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 69.2, "finish": "stop", "usage": {"prompt_tokens": 1330, "total_tokens": 7766, "completion_tokens": 6436, "completion_tokens_details": {"reasoning_tokens": 0}}, "kind": "motion", "file": "10-elevator-revenge\\source.html"}

@@ -1,0 +1,1 @@
+{"id": "10", "model": "qwen4-showcase", "seconds": 60.4, "finish": "stop", "usage": {"completion_tokens": 7507, "prompt_tokens": 1180, "total_tokens": 8687, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "motion", "file": "10-elevator-revenge\\source.html"}

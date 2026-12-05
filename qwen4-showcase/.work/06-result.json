@@ -1,0 +1,1 @@
+{"id": "06", "model": "qwen4-showcase", "seconds": 59.2, "finish": "stop", "usage": {"completion_tokens": 6815, "prompt_tokens": 1308, "total_tokens": 8123, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "game", "file": "06-soapbox-downhill\\source.html"}

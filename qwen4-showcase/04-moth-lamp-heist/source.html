@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>蛾の電気泥棒</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#07080f;overflow:hidden;display:flex;justify-content:center;align-items:center;height:100vh;width:100vw;font-family:sans-serif}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:none;z-index:10}
+#start{pointer-events:all;padding:18px 48px;font-size:22px;background:rgba(255,210,120,0.92);color:#1a1000;border:2px solid #c89030;border-radius:6px;cursor:pointer;font-weight:bold;letter-spacing:2px;min-width:48px;min-height:48px;transition:transform 0.15s,box-shadow 0.15s;box-shadow:0 0 30px rgba(255,180,60,0.3)}
+#start:hover,#start:focus{transform:scale(1.05);box-shadow:0 0 50px rgba(255,180,60,0.5);outline:3px solid #ffd070;outline-offset:3px}
+#start:active{transform:scale(0.97)}
+#hud{position:fixed;top:12px;left:12px;color:#ffe8b0;font-size:15px;z-index:11;pointer-events:none;text-shadow:0 1px 4px #000;line-height:1.6}
+#msg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#ffe0a0;font-size:28px;z-index:12;pointer-events:none;text-align:center;text-shadow:0 0 20px rgba(255,180,60,0.6);display:none;line-height:1.5}
+#restart{pointer-events:all;padding:14px 40px;font-size:18px;background:rgba(255,210,120,0.9);color:#1a1000;border:2px solid #c89030;border-radius:6px;cursor:pointer;margin-top:16px;font-weight:bold;min-width:48px;min-height:48px;display:none}
+#restart:hover,#restart:focus{box-shadow:0 0 40px rgba(255,180,60,0.5);outline:3px solid #ffd070;outline-offset:3px}
+#touchzone{position:fixed;bottom:0;left:0;width:100%;height:40%;z-index:9;display:none;touch-action:none}
+</style>
+</head>
+<body>
+<div id="ui">
+<button id="start" aria-label="ゲームを開始する">蛾の電気泥棒</button>
+</div>
+<div id="hud" aria-live="polite"></div>
+<div id="msg" role="alert">
+<span id="msgText"></span><br>
+<button id="restart" aria-label="もう一度遊ぶ">再挑戦</button>
+</div>
+<div id="touchzone" aria-hidden="true"></div>
+
+<script type="module">
+import*as THREE from'three';
+
+const W=window.innerWidth,H=window.innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setSize(W,H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.3;
+document.body.prepend(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0e1225);
+scene.fog=new THREE.FogExp2(0x0e1225,0.025);
+
+const aspect=W/H;
+const camera=new THREE.PerspectiveCamera(50,aspect,0.1,100);
+camera.position.set(0,2,14);
+camera.lookAt(0,3,0);
+
+const ambient=new THREE.AmbientLight(0xc8cce0,1.05);
+scene.add(ambient);
+const moonLight=new THREE.DirectionalLight(0xb0c0e8,1.0);
+moonLight.position.set(5,15,5);
+scene.add(moonLight);
+
+// --- ROOM GEOMETRY: Late-night diner interior ---
+const floorGeo=new THREE.PlaneGeometry(24,20);
+const floorMat=new THREE.MeshStandardMaterial({color:0x1a1510,roughness:0.9,metalness:0.1});
+const floor=new THREE.Mesh(floorGeo,floorMat);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-1;
+floor.receiveShadow=true;
+scene.add(floor);
+
+// Checkerboard tiles on floor
+const tileMat1=new THREE.MeshStandardMaterial({color:0x222018,roughness:0.85});
+const tileMat2=new THREE.MeshStandardMaterial({color:0x181410,roughness:0.85});
+for(let x=-5;x<=5;x++){for(let z=-4;z<=4;z++){
+const t=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),(x+z)%2===0?tileMat1:tileMat2);
+t.rotation.x=-Math.PI/2;t.position.set(x*2,-0.98,z*2);t.receiveShadow=true;scene.add(t);
+}}
+
+// Back wall
+const wallMat=new THREE.MeshStandardMaterial({color:0x1a1815,roughness:0.95});
+const backWall=new THREE.Mesh(new THREE.PlaneGeometry(24,12),wallMat);
+backWall.position.set(0,5,-10);backWall.receiveShadow=true;scene.add(backWall);
+
+// Side walls
+const sideWall1=new THREE.Mesh(new THREE.PlaneGeometry(20,12),wallMat);
+sideWall1.rotation.y=Math.PI/2;sideWall1.position.set(-12,5,0);scene.add(sideWall1);
+const sideWall2=new THREE.Mesh(new THREE.PlaneGeometry(20,12),wallMat);
+sideWall2.rotation.y=-Math.PI/2;sideWall2.position.set(12,5,0);scene.add(sideWall2);
+
+// Ceiling
+const ceilMat=new THREE.MeshStandardMaterial({color:0x0e0c0a,roughness:1.0});
+const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(24,20),ceilMat);
+ceiling.rotation.x=Math.PI/2;ceiling.position.y=11;scene.add(ceiling);
+
+// Counter / bar
+const counterGeo=new THREE.BoxGeometry(16,1.8,1.5);
+const counterMat=new THREE.MeshStandardMaterial({color:0x3a2a18,roughness:0.6,metalness:0.05});
+const counter=new THREE.Mesh(counterGeo,counterMat);
+counter.position.set(0,0,-6);counter.castShadow=true;counter.receiveShadow=true;scene.add(counter);
+
+// Counter top surface
+const topMat=new THREE.MeshStandardMaterial({color:0x5a4a30,roughness:0.3,metalness:0.1});
+const counterTop=new THREE.Mesh(new THREE.BoxGeometry(16.2,0.1,1.7),topMat);
+counterTop.position.set(0,0.95,-6);scene.add(counterTop);
+
+// Stools
+for(let i=-3;i<=3;i++){
+const stoolBase=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.6,8),new THREE.MeshStandardMaterial({color:0x444444,metalness:0.6,roughness:0.4}));
+stoolBase.position.set(i*2.2,-0.2,-4.2);stoolBase.castShadow=true;scene.add(stoolBase);
+const stoolSeat=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.4,0.15,12),new THREE.MeshStandardMaterial({color:0x8b2020,roughness:0.7}));
+stoolSeat.position.set(i*2.2,0.65,-4.2);stoolSeat.castShadow=true;scene.add(stoolSeat);
+}
+
+// Booth tables
+function makeBooth(x,z){
+const tableMat=new THREE.MeshStandardMaterial({color:0x4a3a28,roughness:0.5});
+const table=new THREE.Mesh(new THREE.BoxGeometry(2,0.1,1.2),tableMat);
+table.position.set(x,0.2,z);table.castShadow=true;scene.add(table);
+const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,1.2,6),new THREE.MeshStandardMaterial({color:0x555555,metalness:0.7}));
+leg.position.set(x,-0.4,z);scene.add(leg);
+// Booth seats
+for(let s of[-1,1]){
+const seat=new THREE.Mesh(new THREE.BoxGeometry(2,1.2,0.6),new THREE.MeshStandardMaterial({color:0x6b1a1a,roughness:0.8}));
+seat.position.set(x,-0.1,z+s*1.0);seat.castShadow=true;scene.add(seat);
+}
+}
+makeBooth(-7,2);makeBooth(-7,-2);makeBooth(7,2);makeBooth(7,-2);
+
+// Jukebox in corner
+const jbBody=new THREE.Mesh(new THREE.BoxGeometry(1.2,2,0.8),new THREE.MeshStandardMaterial({color:0x4a2020,roughness:0.4,metalness:0.2}));
+jbBody.position.set(-10,0,-8);jbBody.castShadow=true;scene.add(jbBody);
+const jbTop=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xdd6622,roughness:0.3,emissive:0xdd4400,emissiveIntensity:0.15}));
+jbTop.position.set(-10,1.2,-8);scene.add(jbTop);
+
+// Neon sign on back wall (dimmed, "OPEN" but flickering off)
+const signGeo=new THREE.PlaneGeometry(3,0.8);
+const signMat=new THREE.MeshStandardMaterial({color:0xff2020,emissive:0xff1010,emissiveIntensity:0.08,transparent:true,opacity:0.6});
+const sign=new THREE.Mesh(signGeo,signMat);
+sign.position.set(6,7,-9.9);scene.add(sign);
+
+// --- LAMPS (hanging pendant lamps with parchment shades) ---
+const lamps=[];
+const lampPositions=[
+{x:-4,y:8,z:-3},{x:0,y:9,z:0},{x:4,y:8,z:-3},
+{x:-6,y:7,z:3},{x:6,y:7,z:3},{x:0,y:8.5,z:-7}
+];
+
+function createLamp(x,y,z,isHiding){
+const group=new THREE.Group();
+group.position.set(x,y,z);
+
+// Wire
+const wireMat=new THREE.MeshBasicMaterial({color:0x333333});
+const wire=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,11-y,4),wireMat);
+wire.position.y=(11-y)/2;group.add(wire);
+
+// Parchment shade - cone shape
+const shadeH=isHiding?1.2:0.8;
+const shadeR=isHiding?1.0:0.6;
+const shadeMat=new THREE.MeshStandardMaterial({
+color:isHiding?0xf5e6c8:0xeedd99,
+roughness:0.8,
+side:THREE.DoubleSide,
+transparent:true,opacity:0.85,
+emissive:isHiding?0x332200:0x221100,
+emissiveIntensity:0.3
+});
+const shade=new THREE.Mesh(new THREE.ConeGeometry(shadeR,shadeH,16,1,true),shadeMat);
+shade.rotation.x=Math.PI;
+shade.position.y=-shadeH/2;
+shade.castShadow=true;
+group.add(shade);
+
+// Bulb glow
+const bulbMat=new THREE.MeshBasicMaterial({color:0xffeedd});
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,6),bulbMat);
+bulb.position.y=-shadeH*0.3;
+group.add(bulb);
+
+// Point light
+const light=new THREE.PointLight(0xffd090,isHiding?1.5:2.0,8,1.5);
+light.position.copy(bulb.position);
+light.castShadow=true;
+light.shadow.mapSize.set(512,512);
+group.add(light);
+
+// Light cone visualization (volumetric fake)
+const coneH=isHiding?3:4;
+const coneR=isHiding?1.5:2.0;
+const coneMat=new THREE.MeshBasicMaterial({
+color:0xffe8a0,transparent:true,opacity:0.04,side:THREE.DoubleSide,depthWrite:false
+});
+const cone=new THREE.Mesh(new THREE.ConeGeometry(coneR,coneH,16,1,true),coneMat);
+cone.position.y=-shadeH-coneH/2+0.2;
+group.add(cone);
+
+scene.add(group);
+const lampData={group,shade,light,bulb,cone,isHiding,shadeH,shadeR,baseIntensity:isHiding?1.5:2.0};
+lamps.push(lampData);
+return lampData;
+}
+
+lampPositions.forEach((p,i)=>{
+createLamp(p.x,p.y,p.z,i===1||i===4);
+});
+
+// --- CEILING SHADOW GEOMETRY (opaque shapes that patrol) ---
+const shadowObjects=[];
+function createCeilingShadow(x,z,size,speed,phase){
+const shape=new THREE.Group();
+const mat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.85,side:THREE.DoubleSide});
+
+// Geometric shadow: angular fan/blade shape
+const s=size;
+const geo=new THREE.BufferGeometry();
+const vertices=new Float32Array([
+0,0,0, s*0.8,0,-s*0.3, s*0.3,0,-s,
+0,0,0, s*0.3,0,-s, -s*0.3,0,-s,
+0,0,0, -s*0.3,0,-s, -s*0.8,0,-s*0.3,
+0,0,0, -s*0.8,0,-s*0.3, -s*0.5,0,s*0.2,
+0,0,0, -s*0.5,0,s*0.2, s*0.5,0,s*0.2,
+0,0,0, s*0.5,0,s*0.2, s*0.8,0,-s*0.3
+]);
+geo.setAttribute('position',new THREE.BufferAttribute(vertices,3));
+const mesh=new THREE.Mesh(geo,mat);
+mesh.position.set(x,10.8,z);
+mesh.rotation.x=Math.PI/2;
+scene.add(mesh);
+
+// Shadow on floor (projected)
+const floorShadowMat=new THREE.MeshBasicMaterial({color:0x000015,transparent:true,opacity:0.5,side:THREE.DoubleSide});
+const floorShadow=new THREE.Mesh(new THREE.CircleGeometry(s*0.6,8),floorShadowMat);
+floorShadow.rotation.x=-Math.PI/2;
+floorShadow.position.set(x,-0.95,z);
+scene.add(floorShadow);
+
+shadowObjects.push({mesh,floorShadow,x,z,speed,phase,baseX:x,baseZ:z,size:s});
+}
+
+createCeilingShadow(0,0,2.5,0.4,0);
+createCeilingShadow(-5,-2,2.0,0.6,Math.PI*0.7);
+createCeilingShadow(5,2,2.2,0.5,Math.PI*1.3);
+createCeilingShadow(-3,4,1.8,0.7,Math.PI*0.3);
+createCeilingShadow(4,-4,2.0,0.55,Math.PI*1.8);
+
+// --- MOTH ---
+const mothGroup=new THREE.Group();
+mothGroup.position.set(0,4,5);
+
+// Body (fuzzy cylinder)
+const bodyMat=new THREE.MeshStandardMaterial({color:0x8b7355,roughness:1.0});
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.12,0.4,8,8),bodyMat);
+body.rotation.x=Math.PI/6;
+mothGroup.add(body);
+
+// Fuzzy texture suggestion: small spheres around body
+for(let i=0;i<12;i++){
+const fuzz=new THREE.Mesh(new THREE.SphereGeometry(0.04,4,3),new THREE.MeshStandardMaterial({color:0xa08860,roughness:1}));
+const a=Math.random()*Math.PI*2;
+const r=0.1+Math.random()*0.05;
+fuzz.position.set(Math.cos(a)*r,(Math.random()-0.5)*0.3,Math.sin(a)*r);
+mothGroup.add(fuzz);
+}
+
+// Head
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6),new THREE.MeshStandardMaterial({color:0x6b5540,roughness:0.9}));
+head.position.set(0,0.15,0.2);
+mothGroup.add(head);
+
+// Antennae
+for(let s of[-1,1]){
+const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.02,0.3,4),new THREE.MeshStandardMaterial({color:0x5a4530}));
+ant.position.set(s*0.06,0.25,0.25);
+ant.rotation.z=s*0.3;ant.rotation.x=-0.4;
+mothGroup.add(ant);
+// Antenna tip (feathered look)
+const tip=new THREE.Mesh(new THREE.SphereGeometry(0.03,4,3),new THREE.MeshStandardMaterial({color:0x7a6545}));
+tip.position.set(s*0.12,0.35,0.3);
+mothGroup.add(tip);
+}
+
+// Wings
+const wingMat=new THREE.MeshStandardMaterial({
+color:0xc4a66a,roughness:0.7,side:THREE.DoubleSide,
+transparent:true,opacity:0.85
+});
+const wingMatInner=new THREE.MeshStandardMaterial({
+color:0x8b6b3a,roughness:0.8,side:THREE.DoubleSide,
+transparent:true,opacity:0.8
+});
+
+// Wing shape
+function makeWingShape(){
+const shape=new THREE.Shape();
+shape.moveTo(0,0);
+shape.bezierCurveTo(0.1,0.3,0.4,0.5,0.6,0.4);
+shape.bezierCurveTo(0.8,0.3,0.7,0.1,0.5,-0.1);
+shape.bezierCurveTo(0.3,-0.2,0.1,-0.1,0,0);
+return shape;
+}
+const wingGeo=new THREE.ShapeGeometry(makeWingShape());
+
+const leftWing=new THREE.Mesh(wingGeo,wingMat);
+leftWing.position.set(0.05,0,0);
+leftWing.rotation.y=0.3;
+mothGroup.add(leftWing);
+
+const rightWing=new THREE.Mesh(wingGeo,wingMat);
+rightWing.position.set(-0.05,0,0);
+rightWing.scale.x=-1;
+rightWing.rotation.y=-0.3;
+mothGroup.add(rightWing);
+
+// Lower wings (smaller, darker)
+const lowerWingShape=new THREE.Shape();
+lowerWingShape.moveTo(0,0);
+lowerWingShape.bezierCurveTo(0.05,0.15,0.25,0.3,0.35,0.2);
+lowerWingShape.bezierCurveTo(0.4,0.1,0.3,-0.05,0.15,-0.1);
+lowerWingShape.bezierCurveTo(0.05,-0.08,0,-0.02,0,0);
+const lowerWingGeo=new THREE.ShapeGeometry(lowerWingShape);
+
+const leftLower=new THREE.Mesh(lowerWingGeo,wingMatInner);
+leftLower.position.set(0.05,-0.1,-0.05);
+leftLower.rotation.y=0.2;
+mothGroup.add(leftLower);
+
+const rightLower=new THREE.Mesh(lowerWingGeo,wingMatInner);
+rightLower.position.set(-0.05,-0.1,-0.05);
+rightLower.scale.x=-1;
+rightLower.rotation.y=-0.2;
+mothGroup.add(rightLower);
+
+// Eye spots on wings
+const eyeSpotMat=new THREE.MeshBasicMaterial({color:0x2a1a05});
+for(let s of[-1,1]){
+const spot=new THREE.Mesh(new THREE.CircleGeometry(0.06,8),eyeSpotMat);
+spot.position.set(s*0.35,0.15,0.02);
+spot.rotation.y=s>0?0.3:-0.3;
+mothGroup.add(spot);
+const spotInner=new THREE.Mesh(new THREE.CircleGeometry(0.03,6),new THREE.MeshBasicMaterial({color:0xffd060}));
+spotInner.position.set(s*0.35,0.15,0.03);
+spotInner.rotation.y=s>0?0.3:-0.3;
+mothGroup.add(spotInner);
+}
+
+// Moth glow (subtle)
+const mothGlow=new THREE.PointLight(0xffe8c0,0.3,2,2);
+mothGlow.position.set(0,0,0);
+mothGroup.add(mothGlow);
+
+scene.add(mothGroup);
+
+// --- SPARKS (collectibles) ---
+const sparks=[];
+const sparkPositions=[
+{x:-3,y:5,z:-2},{x:3,y:6,z:-4},{x:0,y:4,z:2},
+{x:-6,y:3,z:1},{x:6,y:5,z:-1},{x:-2,y:7,z:-6},
+{x:4,y:3,z:4},{x:-5,y:6,z:-5},{x:2,y:4,z:-7},
+{x:-1,y:5,z:5},{x:5,y:7,z:-2},{x:-4,y:4,z:-3}
+];
+
+function createSpark(x,y,z){
+const group=new THREE.Group();
+group.position.set(x,y,z);
+
+// Electric spark: jagged lines
+const sparkMat=new THREE.MeshBasicMaterial({color:0x88ccff});
+for(let i=0;i<5;i++){
+const len=0.15+Math.random()*0.2;
+const angle=Math.random()*Math.PI*2;
+const line=new THREE.Mesh(new THREE.BoxGeometry(0.02,len,0.02),sparkMat);
+line.rotation.z=angle;
+line.position.set(Math.cos(angle)*0.1,Math.sin(angle)*0.1,0);
+group.add(line);
+}
+
+// Core glow
+const coreMat=new THREE.MeshBasicMaterial({color:0xffffff});
+const core=new THREE.Mesh(new THREE.SphereGeometry(0.06,6,4),coreMat);
+group.add(core);
+
+// Glow sprite
+const glowMat=new THREE.MeshBasicMaterial({color:0x4488ff,transparent:true,opacity:0.4,depthWrite:false});
+const glow=new THREE.Mesh(new THREE.SphereGeometry(0.2,8,6),glowMat);
+group.add(glow);
+
+// Point light for spark
+const sparkLight=new THREE.PointLight(0x4488ff,0.5,3,2);
+group.add(sparkLight);
+
+scene.add(group);
+sparks.push({group,collected:false,light:sparkLight,glow,baseY:y,time:Math.random()*10});
+}
+
+sparkPositions.forEach(p=>createSpark(p.x,p.y,p.z));
+
+// --- GAME STATE ---
+let phase='ready';
+let score=0;
+let health=3;
+let mothTarget=new THREE.Vector3(0,4,5);
+let mothVel=new THREE.Vector3();
+let wingAngle=0;
+let wingSpeed=8;
+let gameTime=0;
+let invincibleTime=0;
+let detectionLevel=0;
+
+// Input
+const keys={};
+let touchTarget=null;
+
+document.addEventListener('keydown',e=>{keys[e.key]=true;if(phase==='ready')startGame();});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+
+const touchZone=document.getElementById('touchzone');
+touchZone.addEventListener('touchstart',e=>{e.preventDefault();handleTouch(e.touches[0]);if(phase==='ready')startGame();},{passive:false});
+touchZone.addEventListener('touchmove',e=>{e.preventDefault();handleTouch(e.touches[0]);},{passive:false});
+touchZone.addEventListener('touchend',()=>{touchTarget=null;},{passive:false});
+
+function handleTouch(t){
+const rect=renderer.domElement.getBoundingClientRect();
+const nx=(t.clientX-rect.left)/rect.width*2-1;
+const ny=-(t.clientY-rect.top)/rect.height*2+1;
+touchTarget=new THREE.Vector3(nx*10,ny*5+4,0);
+}
+
+// Start button
+const startBtn=document.getElementById('start');
+const restartBtn=document.getElementById('restart');
+const hud=document.getElementById('hud');
+const msgEl=document.getElementById('msg');
+const msgText=document.getElementById('msgText');
+
+startBtn.addEventListener('click',startGame);
+restartBtn.addEventListener('click',()=>{resetGame();startGame();});
+
+function startGame(){
+if(phase==='playing')return;
+phase='playing';
+startBtn.style.display='none';
+msgEl.style.display='none';
+restartBtn.style.display='none';
+touchZone.style.display='block';
+hud.style.display='block';
+}
+
+function resetGame(){
+phase='ready';
+score=0;health=3;
+mothGroup.position.set(0,4,5);
+mothTarget.set(0,4,5);
+mothVel.set(0,0,0);
+detectionLevel=0;invincibleTime=0;
+sparks.forEach(s=>{s.collected=false;s.group.visible=true;});
+hud.style.display='none';
+msgEl.style.display='none';
+startBtn.style.display='block';
+touchZone.style.display='none';
+}
+
+function endGame(won){
+phase='ended';
+touchZone.style.display='none';
+msgEl.style.display='block';
+restartBtn.style.display='inline-block';
+if(won){
+msgText.textContent='全回収成功！\n蛾の泥棒、見事な仕事だ。';
+}else{
+msgText.textContent='捕まった…\n影に隠れて再挑戦だ。';
+}
+}
+
+// --- SHOWCASE STATE ---
+window.__showcaseState=()=>({phase,score});
+
+// --- AUDIO (Web Audio API simple tones) ---
+let audioCtx=null;
+function playTone(freq,dur,vol=0.1,type='sine'){
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.value=vol;
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+dur);
+}
+
+function playCollect(){playTone(880,0.15,0.08);playTone(1320,0.1,0.06,'triangle');}
+function playCaught(){playTone(150,0.3,0.12,'sawtooth');playTone(100,0.4,0.08,'square');}
+function playWin(){playTone(523,0.2,0.08);setTimeout(()=>playTone(659,0.2,0.08),100);setTimeout(()=>playTone(784,0.3,0.1),200);}
+
+// --- MAIN LOOP ---
+const clock=new THREE.Clock();
+
+function update(){
+const dt=Math.min(clock.getDelta(),0.05);
+gameTime+=dt;
+
+// Animate ceiling shadows
+shadowObjects.forEach(s=>{
+const t=gameTime*s.speed+s.phase;
+s.mesh.position.x=s.baseX+Math.sin(t)*3;
+s.mesh.position.z=s.baseZ+Math.cos(t*0.7)*2;
+s.mesh.rotation.z=t*0.3;
+s.floorShadow.position.x=s.mesh.position.x;
+s.floorShadow.position.z=s.mesh.position.z;
+s.floorShadow.scale.setScalar(0.8+Math.sin(t*2)*0.2);
+});
+
+// Animate sparks
+sparks.forEach(s=>{
+if(s.collected)return;
+s.time+=dt;
+s.group.position.y=s.baseY+Math.sin(s.time*3)*0.2;
+s.group.rotation.y=s.time*2;
+s.glow.scale.setScalar(0.8+Math.sin(s.time*5)*0.3);
+s.light.intensity=0.3+Math.sin(s.time*4)*0.2;
+});
+
+// Lamp flicker
+lamps.forEach((l,i)=>{
+const flicker=1+Math.sin(gameTime*7+i*2)*0.05+Math.sin(gameTime*13+i*5)*0.03;
+l.light.intensity=l.baseIntensity*flicker;
+});
+
+if(phase!=='playing'){
+// Idle moth animation
+wingAngle+=dt*wingSpeed;
+const wf=Math.sin(wingAngle);
+leftWing.rotation.z=wf*0.6;
+rightWing.rotation.z=-wf*0.6;
+leftLower.rotation.z=wf*0.4;
+rightLower.rotation.z=-wf*0.4;
+mothGroup.position.y=4+Math.sin(gameTime*1.5)*0.3;
+renderer.render(scene,camera);
+requestAnimationFrame(update);
+return;
+}
+
+// --- MOTH MOVEMENT ---
+const speed=6;
+let inputX=0,inputY=0;
+if(keys['ArrowLeft']||keys['a']||keys['A'])inputX-=1;
+if(keys['ArrowRight']||keys['d']||keys['D'])inputX+=1;
+if(keys['ArrowUp']||keys['w']||keys['W'])inputY+=1;
+if(keys['ArrowDown']||keys['s']||keys['S'])inputY-=1;
+
+if(touchTarget){
+const dx=touchTarget.x-mothGroup.position.x;
+const dy=touchTarget.y-mothGroup.position.y;
+const dist=Math.sqrt(dx*dx+dy*dy);
+if(dist>0.3){inputX=dx/dist;inputY=dy/dist;}
+}
+
+// Normalize
+const inputLen=Math.sqrt(inputX*inputX+inputY*inputY);
+if(inputLen>0){inputX/=inputLen;inputY/=inputLen;}
+
+mothVel.x+=(inputX*speed-mothVel.x)*dt*4;
+mothVel.y+=(inputY*speed*0.6-mothVel.y)*dt*4;
+
+mothGroup.position.x+=mothVel.x*dt;
+mothGroup.position.y+=mothVel.y*dt;
+
+// Bounds
+mothGroup.position.x=THREE.MathUtils.clamp(mothGroup.position.x,-10,10);
+mothGroup.position.y=THREE.MathUtils.clamp(mothGroup.position.y,0,9);
+mothGroup.position.z=THREE.MathUtils.clamp(mothGroup.position.z,-8,8);
+
+// Moth faces movement direction
+if(Math.abs(mothVel.x)>0.1){
+mothGroup.rotation.y=mothVel.x>0?0.3:-0.3;
+}
+mothGroup.rotation.z=-mothVel.x*0.1;
+
+// Wing flap - faster when moving
+const moveSpeed=Math.sqrt(mothVel.x*mothVel.x+mothVel.y*mothVel.y);
+wingSpeed=8+moveSpeed*2;
+wingAngle+=dt*wingSpeed;
+const wf=Math.sin(wingAngle);
+leftWing.rotation.z=wf*0.7;
+rightWing.rotation.z=-wf*0.7;
+leftLower.rotation.z=wf*0.5;
+rightLower.rotation.z=-wf*0.5;
+
+// Slight hover bob
+mothGroup.position.y+=Math.sin(gameTime*4)*0.01;
+
+// --- COLLISION: SPARKS ---
+if(invincibleTime>0)invincibleTime-=dt;
+
+sparks.forEach(s=>{
+if(s.collected)return;
+const d=mothGroup.position.distanceTo(s.group.position);
+if(d<0.8){
+s.collected=true;
+s.group.visible=false;
+score++;
+playCollect();
+if(score>=sparks.length){
+playWin();
+endGame(true);
+}
+}
+});
+
+// --- COLLISION: CEILING SHADOWS (detection) ---
+if(invincibleTime<=0){
+let inShadow=false;
+shadowObjects.forEach(s=>{
+const dx=mothGroup.position.x-s.mesh.position.x;
+const dz=mothGroup.position.z-s.mesh.position.z;
+const dist=Math.sqrt(dx*dx+dz*dz);
+if(dist<s.size*0.8){
+inShadow=true;
+}
+});
+
+if(inShadow){
+detectionLevel+=dt*2;
+if(detectionLevel>1.5){
+health--;
+detectionLevel=0;
+invincibleTime=2;
+playCaught();
+// Flash moth red
+mothGroup.children.forEach(c=>{if(c.material&&c.material.color)c.material._origColor=c.material.color.clone();if(c.material)c.material.color.set(0xff0000);});
+setTimeout(()=>{mothGroup.children.forEach(c=>{if(c.material&&c.material._origColor)c.material.color.copy(c.material._origColor);});},300);
+
+if(health<=0){
+endGame(false);
+}
+}
+}else{
+detectionLevel=Math.max(0,detectionLevel-dt*0.5);
+}
+}
+
+// --- HUD ---
+const detectPercent=Math.round(detectionLevel/1.5*100);
+hud.innerHTML=`⚡ ${score}/${sparks.length}  ❤️ ${'❤'.repeat(health)}${'♡'.repeat(3-health)}`
++(detectionLevel>0.3?`<br><span style="color:#ff4444">危険 ${detectPercent}%</span>`:'');
+
+// Camera subtle follow
+camera.position.x=mothGroup.position.x*0.1;
+camera.position.y=2+mothGroup.position.y*0.05;
+camera.lookAt(mothGroup.position.x*0.3,mothGroup.position.y*0.5+2,0);
+
+renderer.render(scene,camera);
+requestAnimationFrame(update);
+}
+
+// Initial render
+renderer.render(scene,camera);
+hud.style.display='none';
+update();
+
+// Handle resize
+window.addEventListener('resize',()=>{
+const w=window.innerWidth,h=window.innerHeight;
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+renderer.setSize(w,h);
+});
+</script>
+</body>
+</html>

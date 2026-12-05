@@ -1,0 +1,9 @@
+動画用のラフ絵コンテを1枚だけ描く。1画像1カット。画面比 768:432。
+共通画風: 薄墨の線画に藍と朱の彩色を限定的に重ねた2Dアニメ。人物はシンプルな影なしシルエットに近い輪郭線で描き、表情は目と口の最小限の変化のみ。佐藤は濃紺の浴衣を胸元で締め、前髪に丸眼鏡を押し上げ、裸足の常時着用の人物として描く。背景は墨滲みのような淡い水彩で空間を示す。動きは少ないキーポーズと間（ま）で構成し、湯気・炎・水音は唯一の有機的な動きとして許す。光源は火と湯気のみで、電灯は描かない。画角は正面・斜め前・真上を主とし、カメラ移動は最小限。
+人物設定:
+- sato: Male, 78. Thin, slightly stooped. Round reading glasses perpetually pushed up on forehead. Wears a faded navy bath robe closed at the chest, tied with a cream cord at the waistline. The robe fully covers his torso and upper arms. Bare feet. Never unclothed on screen. Moves slowly but with deliberate precision. His hands are large-veined and steady. He carries nothing. His presence is defined by stillness and the sound of his bare feet on wet tile.
+場面: SEQ4 カット18 — 湯船場。佐藤の正面。湯気が彼と棚（画面左）の間を垂直に漂う。火の光が水面に帯として広がり始める。
+構図: wide / frontal
+動作（代表的な瞬間を選び、移動方向を分かるように）: 正面からのワイド。佐藤が湯船の縁に座る姿が画面右にあり、画面左の棚の火の方向へ湯気が垂直に立っている。水面に火の光の帯が広がり、湯船場全体が徐々に温かみを帯びる。彼は動かない。
+カメラの動きの制作指示: FIX
+文字、セリフ、吹き出し、カット番号、コンテ表の罫線は描かない。指定リファレンスの顔・衣装・背景を連続カット間で維持する。

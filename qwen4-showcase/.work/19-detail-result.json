@@ -1,0 +1,1 @@
+{"id": "19-detail", "model": "qwen4-showcase", "seconds": 395.9, "finish": "stop", "usage": {"completion_tokens": 9575, "prompt_tokens": 1013, "total_tokens": 10588, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "model", "file": "19-isopod-kiosk\\source.html"}

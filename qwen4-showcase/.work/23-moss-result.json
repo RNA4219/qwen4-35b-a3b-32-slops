@@ -1,0 +1,172 @@
+{
+  "prompt": [
+    1,
+    "e1c07d78-5378-47bc-ae22-c88391a74ee5",
+    {
+      "1": {
+        "class_type": "UNETLoader",
+        "inputs": {
+          "unet_name": "moss_image_sft_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        }
+      },
+      "2": {
+        "class_type": "CLIPLoader",
+        "inputs": {
+          "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+          "type": "moss_image",
+          "device": "default"
+        }
+      },
+      "3": {
+        "class_type": "VAELoader",
+        "inputs": {
+          "vae_name": "flux2-vae_small.safetensors"
+        }
+      },
+      "4": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "clip": [
+            "2",
+            0
+          ],
+          "text": "A full-body illustration of an anthropomorphic goldfish station attendant standing upright on a dark railway platform at night, rendered in MOSS-Image painterly style. The goldfish has translucent orange-pink scales with amber iridescent highlights along its dorsal ridge, large expressive dark eyes behind a small attendant cap, and webbed pectoral fins gripping a brass signal lantern in its right hand. It wears a navy-blue station uniform jacket with amber piping on the cuffs and collar, a small enamel name badge pinned at the chest. The attendant stands at center-left of the frame, facing slightly right toward the empty platform edge, positioned at mid-distance so the full figure is visible from head to tail. Foreground: wet concrete platform tiles reflecting the blue gaslight in shallow puddles, a low iron bench with peeling dark paint at the lower-left corner. Midground: the goldfish attendant and a cast-iron gas lamp post beside it, the lamp flame burning warm amber-orange, casting a cone of soft golden light onto the attendant's face and upper body while the lower body remains in cool shadow. A wooden bench and a small timetable board with no legible text sit behind the figure. Background: the dark silhouette of a station canopy stretching across the upper frame, beyond it a deep indigo night sky with no stars, and the faint suggestion of train tracks disappearing into darkness on the right side. Framing is cinematic landscape 3:2 ratio, the attendant placed on the left third following rule of thirds, with the empty right side emphasizing solitude. Palette: dominant deep navy and prussian blue for the environment, warm amber and burnt orange for the lamp glow and the goldfish's scales, muted teal for mid-tone shadows on the concrete, touches of oxidized brass on fixtures. Material rendering: the gas lamp has a slightly frosted glass globe, the platform concrete is rough and damp with specular wet highlights, the uniform fabric is matte wool texture. Lighting is single-source from the gas lamp, creating strong chiaroscuro with warm-cool contrast, the goldfish's tail fin is semi-transparent and catches a rim of amber backlight. No text, no watermark, no decorative borders."
+        }
+      },
+      "5": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "clip": [
+            "2",
+            0
+          ],
+          "text": ""
+        }
+      },
+      "6": {
+        "class_type": "EmptyFlux2LatentImage",
+        "inputs": {
+          "width": 1024,
+          "height": 768,
+          "batch_size": 1
+        }
+      },
+      "7": {
+        "class_type": "KSampler",
+        "inputs": {
+          "model": [
+            "1",
+            0
+          ],
+          "positive": [
+            "4",
+            0
+          ],
+          "negative": [
+            "5",
+            0
+          ],
+          "latent_image": [
+            "6",
+            0
+          ],
+          "seed": 940023,
+          "steps": 32,
+          "cfg": 3.0,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "8": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "7",
+            0
+          ],
+          "vae": [
+            "3",
+            0
+          ]
+        }
+      },
+      "9": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "8",
+            0
+          ],
+          "filename_prefix": "showcase/moss-goldfish-night"
+        }
+      }
+    },
+    {
+      "client_id": "qwen4-showcase-moss-23",
+      "create_time": 1796387113050
+    },
+    [
+      "9"
+    ]
+  ],
+  "outputs": {
+    "9": {
+      "images": [
+        {
+          "filename": "moss-goldfish-night_00001_.png",
+          "subfolder": "showcase",
+          "type": "output",
+          "metadata": {
+            "kind": "image",
+            "width": 1024,
+            "height": 768
+          }
+        }
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "e1c07d78-5378-47bc-ae22-c88391a74ee5",
+          "timestamp": 1796387113052
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [
+            "1",
+            "2",
+            "3",
+            "5",
+            "6"
+          ],
+          "prompt_id": "e1c07d78-5378-47bc-ae22-c88391a74ee5",
+          "timestamp": 1796387113061
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "e1c07d78-5378-47bc-ae22-c88391a74ee5",
+          "timestamp": 1796387250748
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "9": {
+      "node_id": "9",
+      "display_node": "9",
+      "parent_node": null,
+      "real_node_id": "9"
+    }
+  }
+}

@@ -1,0 +1,359 @@
+[
+  {
+    "id": "C016",
+    "duration_frames": 170,
+    "scene": "SEQ4 カット16 — 湯船場。佐藤が湯船の縁に腰を下ろす。壁にもたれ、浴衣は水線より上。肩の力が抜ける。",
+    "camera": {
+      "framing": "medium",
+      "angle": "three-quarter frontal",
+      "movement": "FIX"
+    },
+    "action": "佐藤が湯船の縁に座り、背を壁につける。湯気が彼の肩の高さまで立ち上る。水面が微かに揺れ、火の光が水面に淡い帯として映る。",
+    "dialogue": [],
+    "sound": "湯船の縁に座る時の衣の擦れ音、足が湯に触れる微かな音、湯面的低い波动音",
+    "on_screen_text": "",
+    "notes": "SEQ3の出口（防風板設置後、しゃがみ込み）から連続。佐藤は画面右の湯船縁に座り、画面左方向（棚・火の方向）を視線で向く。火はsmall-steady状態。水面に火の反射帯が現れることでSEQ4の光の増強が始まる。",
+    "board": {
+      "location": "bath",
+      "framing": "medium",
+      "vantage": "profile",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.62,
+      "person_y": 0.55,
+      "person_scale": 0.7,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.35,
+      "light_x": 0.15,
+      "light_y": 0.65
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a medium three-quarter frontal shot of a Japanese public bath interior rendered in thin ink-line 2D animation with pale watercolor washes. The old man Sato, wearing his closed navy bath robe tied with a cream cord and round glasses pushed up on his forehead, sits down on the tiled edge of the rectangular bath, his back leaning against the wall. His bare feet dip into the dark blue-grey water. Steam rises vertically from the water surface, reaching his shoulder height. A faint warm band of light reflects on the water surface from the off-screen flame to screen-left. The frosted glass panel on the far wall glows as a pale rectangle. Sato's posture settles—his shoulders drop as he finds his resting position. The animation is minimal: only the steam drifts upward and the water surface shows a gentle ripple. Restrained indigo and vermillion coloring. No electric lights. The mood is quiet, the first moment of rest.\noverall_soundscape: Diegetic foley only. Soft cloth rustle as the robe settles against the tile edge. A gentle splash as bare feet enter the warm water. Low ambient sound of still bath water. Consistent low-volume steam-room atmosphere throughout.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 40,
+        "description": "佐藤が縁に腰を下ろす。衣の擦れ音。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -8
+        }
+      },
+      {
+        "start_frame": 40,
+        "end_frame": 70,
+        "description": "足が湯に触れる。微かな水音。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -12
+        }
+      },
+      {
+        "start_frame": 70,
+        "end_frame": 170,
+        "description": "静止。湯気の垂直な上昇と水面の微揺動のみ。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -24
+        }
+      }
+    ]
+  },
+  {
+    "id": "C017",
+    "duration_frames": 170,
+    "scene": "SEQ4 カット17 — 湯船場。火の光が佐藤の横顔と肩を照らし始める。湯気が垂直に漂う。彼は目を閉じる。",
+    "camera": {
+      "framing": "close",
+      "angle": "profile",
+      "movement": "FIX"
+    },
+    "action": "佐藤の横顔クローズアップ。画面左から届く火の光が彼の頬と浴衣の襟元を淡く照らす。湯気が彼の輪郭の後ろを垂直に漂う。目を閉じ、ゆっくりと呼吸する。口角がほぼ変化なし。",
+    "dialogue": [],
+    "sound": "静かな呼吸音、遠くの換気口の低い音、火の很小的なパチパチ音",
+    "on_screen_text": "",
+    "notes": "火の状態：steady、SEQ4の光増強開始。佐藤の表情は最小限——目のまぶたが下がるのみ。火の光が横顔に当たることがこのカットの唯一のビジュアル変化。湯気は完全に垂直。",
+    "board": {
+      "location": "bath",
+      "framing": "close",
+      "vantage": "profile",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.55,
+      "person_y": 0.5,
+      "person_scale": 1.1,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.45,
+      "light_x": 0.12,
+      "light_y": 0.55
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a close profile shot of the old man Sato's face and upper shoulder, rendered in thin ink-line 2D animation with restrained indigo and vermillion coloring. He faces screen-left. His round glasses rest pushed up on his forehead. The navy bath robe collar is visible, tied with the cream cord. A warm light from screen-left—the off-screen flame—gradually touches his cheek, the bridge of his nose, and the collar of his robe with a soft vermillion-tinged glow. His eyes close slowly. Steam drifts vertically behind his silhouette in thin pale lines. The background is a soft watercolor wash of the bath hall wall. The only movement is the slow closing of his eyes and the vertical drift of steam. His expression is minimal—peaceful stillness. The warm light on his face intensifies very slightly over the duration.\noverall_soundscape: Diegetic foley only. A slow, quiet breath audible as the man exhales. Very faint crackling of the distant steady flame. Low hum of a ventilation vent. Consistent low-volume bath ambience.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 60,
+        "description": "火の光が佐藤の横顔を徐々照らし始める。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -22
+        }
+      },
+      {
+        "start_frame": 60,
+        "end_frame": 100,
+        "description": "佐藤が目を閉じる。呼吸音。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -18
+        }
+      },
+      {
+        "start_frame": 100,
+        "end_frame": 170,
+        "description": "静止した横顔。湯気の垂直上昇のみ。火の安定した音。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -24
+        }
+      }
+    ]
+  },
+  {
+    "id": "C018",
+    "duration_frames": 170,
+    "scene": "SEQ4 カット18 — 湯船場。佐藤の正面。湯気が彼と棚（画面左）の間を垂直に漂う。火の光が水面に帯として広がり始める。",
+    "camera": {
+      "framing": "wide",
+      "angle": "frontal",
+      "movement": "FIX"
+    },
+    "action": "正面からのワイド。佐藤が湯船の縁に座る姿が画面右にあり、画面左の棚の火の方向へ湯気が垂直に立っている。水面に火の光の帯が広がり、湯船場全体が徐々に温かみを帯びる。彼は動かない。",
+    "dialogue": [],
+    "sound": "湯の静かな波動音、水滴がタイルに落ちる音（間欠的）、火の很小的な燃焼音",
+    "on_screen_text": "",
+    "notes": "SEQ4の空間全体を見せるカット。火の光の増強が水面に明確に読み取れる。佐藤は画面右、火は画面左の棚上。湯気が両者の間を垂直に通過する構図。 SEQ4の中間——静けさが深まる。",
+    "board": {
+      "location": "bath",
+      "framing": "wide",
+      "vantage": "frontal",
+      "focus": "room",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.72,
+      "person_y": 0.58,
+      "person_scale": 0.45,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.55,
+      "light_x": 0.18,
+      "light_y": 0.62
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a wide frontal shot of the bath hall in thin ink-line 2D animation with pale watercolor washes and restrained indigo and vermillion coloring. The rectangular bath dominates the lower half of the frame, its dark blue-grey surface reflecting a growing warm band of light from the left side of the frame where a small flame burns steadily on a low shelf. The old man Sato sits on the right edge of the bath, his navy robe and cream cord visible, glasses on his forehead, facing screen-left toward the flame. Steam rises in perfectly vertical columns between him and the shelf. The frosted glass panel on the far wall glows pale. The room gradually brightens as the flame's reflection spreads across the water surface. Sato is motionless. The only animated elements are the vertical steam drift and the gentle expansion of warm light on the water. The composition is balanced and still.\noverall_soundscape: Diegetic foley only. Quiet lapping of still bath water. An occasional water droplet falling on wet tile—single, spaced drops. A very small, steady crackle from the flame. Consistent low-volume bath ambience.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 50,
+        "description": "ワイド構図の定着。空間の静けさ。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -26
+        }
+      },
+      {
+        "start_frame": 50,
+        "end_frame": 80,
+        "description": "水滴がタイルに落ちる音（単発）。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -16
+        }
+      },
+      {
+        "start_frame": 80,
+        "end_frame": 140,
+        "description": "水面に火の光の帯が広がる。湯気の垂直上昇。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -22
+        }
+      },
+      {
+        "start_frame": 140,
+        "end_frame": 170,
+        "description": "又一つの水滴音。空間の完全な静止。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -18
+        }
+      }
+    ]
+  },
+  {
+    "id": "C019",
+    "duration_frames": 170,
+    "scene": "SEQ4 カット19 — 湯船場。火のディテール。灯篭火が徐々に明るさを増す。炎は親指ほどの大きさで、安定した中火になる。",
+    "camera": {
+      "framing": "detail",
+      "angle": "slightly low",
+      "movement": "FIX"
+    },
+    "action": "浅い青灰色の陶器の皿に座する灯篭火のディテール。炎が小さく揺れながら徐々に背を伸ばし、親指ほどの安定した中火になる。炎の周囲の空気が静かで、揺れは最小限。陶器の縁に火の光が反射する。",
+    "dialogue": [],
+    "sound": "火の安定した小さな燃焼音、油が静かに燃える微音",
+    "on_screen_text": "",
+    "notes": "火の状態遷移：steady-small → steady-medium。SEQ4の光増強の可視化。炎の動きは最小限の揺れ——風はない。SEQ1〜2の弱々しい揺れと対比される静かな炎。このカットがSEQ4のビジュアル的な見せ場。",
+    "board": {
+      "location": "bath",
+      "framing": "detail",
+      "vantage": "low",
+      "focus": "flame",
+      "pose": "none",
+      "facing": "left",
+      "person_x": 0.5,
+      "person_y": 0.8,
+      "person_scale": 0.1,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.65,
+      "light_x": 0.5,
+      "light_y": 0.5
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a detail close-up shot from a slightly low angle of a small chōchin-style oil lamp flame sitting in a shallow ceramic dish with blue-grey glaze, rendered in thin ink-line 2D animation with restrained vermillion and indigo coloring. The flame is no larger than a thumb-tip at the start, gently flickering. Over the duration, it gradually grows taller and more stable, reaching a steady medium height—still small, but no longer guttering. The air around it is perfectly still; no draft distorts the flame. The ceramic dish rim catches a warm vermillion reflection from the flame. The background is a soft dark watercolor wash suggesting the recessed shelf and tile wall. The only movement is the flame's slow, gentle growth and its minimal, steady flicker. The warm glow intensifies subtly.\noverall_soundscape: Diegetic foley only. A small, steady crackling of the flame—quiet, intimate, the sound of oil burning in a shallow dish. No other sounds compete. Consistent low-volume bath ambience beneath.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 55,
+        "description": "炎の初期状態。小さく揺れるが安定の兆し。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -20
+        }
+      },
+      {
+        "start_frame": 55,
+        "end_frame": 120,
+        "description": "炎が徐々に背を伸ばす。光の増強。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -18
+        }
+      },
+      {
+        "start_frame": 120,
+        "end_frame": 170,
+        "description": "炎がsteady-mediumに定着。陶器に光が反射。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -20
+        }
+      }
+    ]
+  },
+  {
+    "id": "C020",
+    "duration_frames": 170,
+    "scene": "SEQ4 カット20 — 湯船場。佐藤のシルエットが湯船の縁に座ったまま静止。火の光が彼の輪郭を暖色で縁取る。湯気が彼と棚の間に垂直に立ち続ける。部屋全体が静か。",
+    "camera": {
+      "framing": "medium",
+      "angle": "slightly overhead three-quarter",
+      "movement": "FIX"
+    },
+    "action": "やや俯瞰のthree-quarter構図。佐藤のシルエットが湯船の縁に座り、壁にもたれ、目を閉じたまま静止している。火の光が彼の右側（画面左側）の輪郭を暖色の縁取りとして与える。湯気が画面左から右へ垂直に漂い、彼と棚を隔てる。水面が穏やかに光を反射する。彼は動かない。ただ呼吸する。",
+    "dialogue": [],
+    "sound": "静かな呼吸、湯からの滴り落ちる水の音、遠くの換気口、火が静かに燃える音",
+    "on_screen_text": "",
+    "notes": "SEQ4の出口カット。火の状態：steady-medium。佐藤の姿勢は完全に relaxation。SEQ5へのブリッジ——この静けさが閉館を告げる音を聞き流す理由になる。画面方向：佐藤は画面右、火は画面左。湯気が両者間を垂直に通過。SEQ4のテーマ「火が彼を冷たさから守っている」が視覚的に完成するカット。",
+    "board": {
+      "location": "bath",
+      "framing": "medium",
+      "vantage": "overhead",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.65,
+      "person_y": 0.52,
+      "person_scale": 0.65,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.7,
+      "light_x": 0.2,
+      "light_y": 0.55
+    },
+    "h3_prompt": "integrated_multimodal_description: Starting from <Picture 1>, a medium shot from a slightly overhead three-quarter angle of the bath hall, rendered in thin ink-line 2D animation with restrained indigo and vermillion coloring. The old man Sato sits motionless on the edge of the rectangular bath, his back against the wall, eyes closed, wearing his navy bath robe with cream cord, glasses on his forehead. The warm light from the steady flame—off-screen to screen-left—traces the right side of his silhouette with a soft vermillion edge-light, illuminating his cheek and the fold of his robe. Steam rises in perfectly vertical columns between him and the shelf, creating a curtain of pale movement. The bath water surface reflects the warm glow in a gentle band. The frosted glass panel provides a pale ambient fill. Sato does not move. The only animated elements are the vertical steam drift and the subtle warmth of light on his轮廓. The room is completely still. This is the quietest moment in the film.\noverall_soundscape: Diegetic foley only. A slow, quiet breath from the resting man. Water dripping from the bath edge onto tile—one drop, then silence. A distant, low hum of ventilation. The steady, small crackle of the flame persists beneath everything. Consistent low-volume bath ambience.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 45,
+        "description": "構図の定着。佐藤の静止したシルエットと火の縁取り光。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -24
+        }
+      },
+      {
+        "start_frame": 45,
+        "end_frame": 80,
+        "description": "湯から一滴がタイルに落ちる。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -16
+        }
+      },
+      {
+        "start_frame": 80,
+        "end_frame": 130,
+        "description": "静かな呼吸音。湯気の垂直上昇。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -22
+        }
+      },
+      {
+        "start_frame": 130,
+        "end_frame": 170,
+        "description": "完全な静けさ。火の安定した音のみが残る。SEQ5への静かなブリッジ。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -26
+        }
+      }
+    ]
+  }
+]

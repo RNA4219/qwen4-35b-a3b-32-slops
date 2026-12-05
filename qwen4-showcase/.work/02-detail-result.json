@@ -1,0 +1,1 @@
+{"id": "02-detail", "model": "qwen4-showcase", "seconds": 303.8, "finish": "stop", "usage": {"completion_tokens": 10520, "prompt_tokens": 1426, "total_tokens": 11946, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "game", "file": "02-mooncake-parking\\source.html"}

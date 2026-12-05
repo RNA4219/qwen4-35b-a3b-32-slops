@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ボクセル港の朝便</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#1a1a2e;font-family:sans-serif}
+canvas{display:block}
+#ui{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:10}
+#ui button{padding:8px 18px;border:none;border-radius:6px;background:#e8a44a;color:#1a1a2e;font-weight:700;cursor:pointer;font-size:14px}
+#ui button:hover{background:#f0c060}
+#label{position:fixed;top:16px;left:16px;color:#e8d8c4;font-size:13px;opacity:0.8;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="label">ボクセル港の朝便</div>
+<div id="ui">
+<button id="btnRotate">自動回転</button>
+<button id="btnExport">GLB Export</button>
+</div>
+<script type="module">
+import*as THREE from'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+import{GLTFExporter}from'three/addons/exporters/GLTFExporter.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x4a6d8c);
+scene.fog=new THREE.Fog(0x4a6d8c,60,140);
+
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,0.1,200);
+camera.position.set(20,14,24);
+camera.lookAt(2,3,0);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(2,3,1);
+controls.enableDamping=true;
+controls.dampingFactor=0.07;
+controls.maxPolarAngle=Math.PI*0.48;
+controls.minDistance=10;
+controls.maxDistance=60;
+controls.update();
+
+const keyLight=new THREE.DirectionalLight(0xffecd2,2.2);
+keyLight.position.set(15,20,10);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(2048,2048);
+keyLight.shadow.camera.left=-25;keyLight.shadow.camera.right=25;
+keyLight.shadow.camera.top=25;keyLight.shadow.camera.bottom=-10;
+keyLight.shadow.camera.near=1;keyLight.shadow.camera.far=60;
+keyLight.shadow.bias=-0.002;
+scene.add(keyLight);
+
+const fillLight=new THREE.HemisphereLight(0x6688cc,0x444422,0.6);
+scene.add(fillLight);
+
+const rimLight=new THREE.DirectionalLight(0xffc870,0.5);
+rimLight.position.set(-10,8,-15);
+scene.add(rimLight);
+
+const exportRoot=new THREE.Group();
+exportRoot.name='VoxelHarbor';
+scene.add(exportRoot);
+
+const mat={
+  concrete:new THREE.MeshStandardMaterial({color:0x8a8a7a,roughness:0.85,metalness:0.05}),
+  concreteDark:new THREE.MeshStandardMaterial({color:0x6a6a5c,roughness:0.9,metalness:0.05}),
+  water:new THREE.MeshStandardMaterial({color:0x2a5a7a,roughness:0.2,metalness:0.3,transparent:true,opacity:0.8}),
+  wood:new THREE.MeshStandardMaterial({color:0x7a5a30,roughness:0.75,metalness:0.0}),
+  woodDark:new THREE.MeshStandardMaterial({color:0x5a3a18,roughness:0.8,metalness:0.0}),
+  metalRed:new THREE.MeshStandardMaterial({color:0xaa2222,roughness:0.5,metalness:0.6}),
+  metalWhite:new THREE.MeshStandardMaterial({color:0xe8e0d0,roughness:0.4,metalness:0.5}),
+  metalBlue:new THREE.MeshStandardMaterial({color:0x2244aa,roughness:0.5,metalness:0.6}),
+  metalGreen:new THREE.MeshStandardMaterial({color:0x227744,roughness:0.5,metalness:0.6}),
+  metalYellow:new THREE.MeshStandardMaterial({color:0xccaa22,roughness:0.5,metalness:0.5}),
+  craneBody:new THREE.MeshStandardMaterial({color:0xdd8811,roughness:0.6,metalness:0.4}),
+  craneCable:new THREE.MeshStandardMaterial({color:0x333333,roughness:0.3,metalness:0.8}),
+  boatHull:new THREE.MeshStandardMaterial({color:0x1a3355,roughness:0.6,metalness:0.2}),
+  boatDeck:new THREE.MeshStandardMaterial({color:0x9a7a4a,roughness:0.7,metalness:0.0}),
+  suitcase:new THREE.MeshStandardMaterial({color:0x884422,roughness:0.55,metalness:0.15}),
+  suitcaseStrap:new THREE.MeshStandardMaterial({color:0x442200,roughness:0.7,metalness:0.1}),
+  roof:new THREE.MeshStandardMaterial({color:0x445566,roughness:0.7,metalness:0.3}),
+  glass:new THREE.MeshStandardMaterial({color:0x88bbdd,roughness:0.1,metalness:0.2,transparent:true,opacity:0.5}),
+  tire:new THREE.MeshStandardMaterial({color:0x222222,roughness:0.9,metalness:0.0}),
+  truckBody:new THREE.MeshStandardMaterial({color:0x336644,roughness:0.6,metalness:0.3}),
+  rope:new THREE.MeshStandardMaterial({color:0xaa9966,roughness:0.85,metalness:0.0}),
+  stripeRed:new THREE.MeshStandardMaterial({color:0xcc3333,roughness:0.6,metalness:0.2}),
+  stripeWhite:new THREE.MeshStandardMaterial({color:0xeee8dd,roughness:0.5,metalness:0.1}),
+  shutter:new THREE.MeshStandardMaterial({color:0x998877,roughness:0.7,metalness:0.3}),
+  sign:new THREE.MeshStandardMaterial({color:0x222222,roughness:0.5,metalness:0.1}),
+  cornerGuard:new THREE.MeshStandardMaterial({color:0x888888,roughness:0.3,metalness:0.7}),
+};
+
+function box(w,h,d,m){const g=new THREE.BoxGeometry(w,h,d);const mesh=new THREE.Mesh(g,m);mesh.castShadow=true;mesh.receiveShadow=true;return mesh}
+
+// Water plane
+const waterGeo=new THREE.PlaneGeometry(80,80,32,32);
+const waterMesh=new THREE.Mesh(waterGeo,mat.water);
+waterMesh.rotation.x=-Math.PI/2;
+waterMesh.position.y=0;
+waterMesh.receiveShadow=true;
+waterMesh.name='Water';
+exportRoot.add(waterMesh);
+
+// Quay / Dock
+const quay=new THREE.Group();quay.name='Quay';
+const quayBase=box(30,1.5,14,mat.concrete);
+quayBase.position.set(0,0.75,-5);
+quay.add(quayBase);
+const quayEdge=box(30,0.3,0.6,mat.concreteDark);
+quayEdge.position.set(0,1.65,-5+7);
+quay.add(quayEdge);
+// Bollards
+for(let i=-12;i<=12;i+=6){
+  const b=box(0.4,0.8,0.4,mat.metalYellow);
+  b.position.set(i,1.9,-5+7);
+  quay.add(b);
+}
+// Quay surface lines
+for(let z=-10;z<=-1;z+=3){
+  const line=box(28,0.05,0.15,mat.concreteDark);
+  line.position.set(0,1.52,z);
+  quay.add(line);
+}
+exportRoot.add(quay);
+
+// Striped Storage Buildings with shutters and signage
+function makeStorage(x,z,w,h,d,stripeMat,name){
+  const g=new THREE.Group();g.name=name;
+  const body=box(w,h,d,mat.metalWhite);
+  body.position.set(0,h/2,0);
+  g.add(body);
+  // Horizontal corrugated stripes (more bands for bold look)
+  const stripeCount=Math.floor(h/0.9);
+  for(let i=0;i<stripeCount;i++){
+    const s=box(w+0.08,0.35,d+0.08,stripeMat);
+    s.position.set(0,0.6+i*0.9,0);
+    g.add(s);
+  }
+  // Roof with overhang
+  const roofG=box(w+0.6,0.25,d+0.6,mat.roof);
+  roofG.position.set(0,h+0.12,0);
+  g.add(roofG);
+  // Roof ridge
+  const ridge=box(w*0.3,0.4,0.3,mat.roof);
+  ridge.position.set(0,h+0.4,0);
+  g.add(ridge);
+  // Shutter door (roll-up style)
+  const shutterW=w*0.5;
+  const shutterH=h*0.6;
+  const shutterFrame=box(shutterW+0.2,shutterH+0.2,0.15,mat.concreteDark);
+  shutterFrame.position.set(0,shutterH/2,d/2+0.08);
+  g.add(shutterFrame);
+  const shutterPanel=box(shutterW,shutterH,0.1,mat.shutter);
+  shutterPanel.position.set(0,shutterH/2,d/2+0.12);
+  g.add(shutterPanel);
+  // Shutter slats
+  for(let r=0;r<Math.floor(shutterH/0.4);r++){
+    const slat=box(shutterW-0.1,0.05,0.12,mat.concreteDark);
+    slat.position.set(0,0.2+r*0.4,d/2+0.18);
+    g.add(slat);
+  }
+  // Sign board above shutter
+  const signBoard=box(shutterW+0.4,0.6,0.1,mat.sign);
+  signBoard.position.set(0,shutterH+0.6,d/2+0.1);
+  g.add(signBoard);
+  // Sign text blocks (abstract)
+  const signBlock1=box(shutterW*0.6,0.25,0.12,mat.stripeWhite);
+  signBlock1.position.set(0,shutterH+0.6,d/2+0.17);
+  g.add(signBlock1);
+  g.position.set(x,1.5,z);
+  return g;
+}
+const storage1=makeStorage(-8,-9,5,5,4,mat.stripeRed,'Storage_A');
+exportRoot.add(storage1);
+const storage2=makeStorage(-1,-9,4,4,3.5,mat.stripeWhite,'Storage_B');
+exportRoot.add(storage2);
+const storage3=makeStorage(5,-10,6,6,5,mat.stripeRed,'Storage_C');
+exportRoot.add(storage3);
+
+// Cubic Crane
+const crane=new THREE.Group();crane.name='Crane';
+const craneBase=box(2,1,2,mat.craneBody);
+craneBase.position.set(10,2,-3);
+crane.add(craneBase);
+const craneTower=box(1.2,8,1.2,mat.craneBody);
+craneTower.position.set(10,6.5,-3);
+crane.add(craneTower);
+const craneCab=box(2,1.8,2,mat.craneBody);
+craneCab.position.set(10,11,-3);
+crane.add(craneCab);
+const craneCabGlass=box(1.8,1.2,0.1,mat.glass);
+craneCabGlass.position.set(10,11.2,-3+1.05);
+crane.add(craneCabGlass);
+// Boom arm
+const craneArm=box(10,0.6,0.6,mat.craneBody);
+craneArm.position.set(15,11.5,-3);
+crane.add(craneArm);
+// Counter arm
+const craneCounter=box(3,0.5,0.5,mat.craneBody);
+craneCounter.position.set(7.5,11.5,-3);
+crane.add(craneCounter);
+const counterWeight=box(1.5,1.5,1,mat.concreteDark);
+counterWeight.position.set(6.5,11,-3);
+crane.add(counterWeight);
+// Cable
+const cable=box(0.08,4,0.08,mat.craneCable);
+cable.position.set(18,9.5,-3);
+crane.add(cable);
+// Hook
+const hook=box(0.5,0.5,0.5,mat.metalYellow);
+hook.position.set(18,7.3,-3);
+crane.add(hook);
+exportRoot.add(crane);
+
+// Fishing Boat
+const boat=new THREE.Group();boat.name='FishingBoat';
+// Hull
+const hullShape=new THREE.Group();
+const hullBottom=box(4,1.2,8,mat.boatHull);
+hullBottom.position.set(0,0.6,0);
+hullShape.add(hullBottom);
+// Bow (tapered)
+const bow=box(3,1.0,2,mat.boatHull);
+bow.position.set(0,0.5,5);
+hullShape.add(bow);
+const bowTip=box(1.5,0.8,1.5,mat.boatHull);
+bowTip.position.set(0,0.6,6.5);
+hullShape.add(bowTip);
+// Stern
+const stern=box(4.2,1.4,1,mat.boatHull);
+stern.position.set(0,0.7,-4);
+hullShape.add(stern);
+boat.add(hullShape);
+// Deck
+const deck=box(3.6,0.2,7,mat.boatDeck);
+deck.position.set(0,1.3,0);
+boat.add(deck);
+// Cabin (small, ~2 units tall)
+const cabin=box(2.5,2,2.5,mat.metalWhite);
+cabin.position.set(0,2.4,-1);
+boat.add(cabin);
+const cabinRoof=box(2.8,0.2,2.8,mat.roof);
+cabinRoof.position.set(0,3.5,-1);
+boat.add(cabinRoof);
+const cabinWindow=box(1.0,0.8,0.1,mat.glass);
+cabinWindow.position.set(0,2.6,-1+1.3);
+boat.add(cabinWindow);
+const cabinWindow2=box(0.1,0.8,1.0,mat.glass);
+cabinWindow2.position.set(1.3,2.6,-1);
+boat.add(cabinWindow2);
+// Mast
+const mast=box(0.2,4,0.2,mat.woodDark);
+mast.position.set(0,4.5,1);
+boat.add(mast);
+const mastCross=box(2.5,0.15,0.15,mat.woodDark);
+mastCross.position.set(0,5.5,1);
+boat.add(mastCross);
+// Railing posts
+for(let z=-3;z<=4;z+=2){
+  const lp=box(0.1,0.8,0.1,mat.metalWhite);lp.position.set(-1.7,1.8,z);boat.add(lp);
+  const rp=box(0.1,0.8,0.1,mat.metalWhite);rp.position.set(1.7,1.8,z);boat.add(rp);
+}
+// Rails
+const railL=box(0.06,0.06,8,mat.metalWhite);railL.position.set(-1.7,2.2,0.5);boat.add(railL);
+const railR=box(0.06,0.06,8,mat.metalWhite);railR.position.set(1.7,2.2,0.5);boat.add(railR);
+
+// Ludicrously disproportionate suitcase — taller than the cabin (cabin=2, suitcase=7)
+const suitcase=new THREE.Group();suitcase.name='Suitcase';
+const caseBody=box(3.5,7,2.5,mat.suitcase);
+caseBody.position.set(0,3.5,0);
+suitcase.add(caseBody);
+// Corner guards (8 corners)
+const cgSize=0.35;
+const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+corners.forEach(([cx,cz])=>{
+  const cgTop=box(cgSize,cgSize,cgSize,mat.cornerGuard);
+  cgTop.position.set(cx*1.75,6.85,cz*1.25);
+  suitcase.add(cgTop);
+  const cgBot=box(cgSize,cgSize,cgSize,mat.cornerGuard);
+  cgBot.position.set(cx*1.75,0.15,cz*1.25);
+  suitcase.add(cgBot);
+});
+// Straps (3 horizontal)
+const strap1=box(3.6,0.35,2.6,mat.suitcaseStrap);strap1.position.set(0,1.5,0);suitcase.add(strap1);
+const strap2=box(3.6,0.35,2.6,mat.suitcaseStrap);strap2.position.set(0,3.5,0);suitcase.add(strap2);
+const strap3=box(3.6,0.35,2.6,mat.suitcaseStrap);strap3.position.set(0,5.5,0);suitcase.add(strap3);
+// Handle (top)
+const handleL=box(0.2,0.6,0.2,mat.cornerGuard);handleL.position.set(-0.5,7.3,0);suitcase.add(handleL);
+const handleR=box(0.2,0.6,0.2,mat.cornerGuard);handleR.position.set(0.5,7.3,0);suitcase.add(handleR);
+const handleBar=box(1.2,0.2,0.2,mat.cornerGuard);handleBar.position.set(0,7.6,0);suitcase.add(handleBar);
+// Clasps
+const clasp1=box(0.3,0.3,0.12,mat.metalYellow);clasp1.position.set(-0.8,3.5,1.3);suitcase.add(clasp1);
+const clasp2=box(0.3,0.3,0.12,mat.metalYellow);clasp2.position.set(0.8,3.5,1.3);suitcase.add(clasp2);
+// Stickers
+const sticker=box(0.9,0.7,0.06,mat.stripeRed);sticker.position.set(0.6,4.5,1.28);suitcase.add(sticker);
+const sticker2=box(0.6,0.6,0.06,mat.metalBlue);sticker2.position.set(-0.7,2.2,1.28);suitcase.add(sticker2);
+const sticker3=box(0.5,0.4,0.06,mat.metalYellow);sticker3.position.set(0.3,6.0,1.28);suitcase.add(sticker3);
+
+suitcase.position.set(0,1.4,2.5);
+boat.add(suitcase);
+
+boat.position.set(4,0.2,5);
+boat.rotation.y=0.15;
+exportRoot.add(boat);
+
+// Mooring rope from boat to bollard
+const ropeGeo=new THREE.CylinderGeometry(0.04,0.04,5,6);
+const ropeMesh=new THREE.Mesh(ropeGeo,mat.rope);
+ropeMesh.position.set(6,1.5,7);
+ropeMesh.rotation.z=Math.PI*0.35;
+ropeMesh.rotation.y=0.3;
+ropeMesh.name='MooringRope';
+exportRoot.add(ropeMesh);
+
+// Truck on quay
+const truck=new THREE.Group();truck.name='Truck';
+const truckCab=box(2.2,2,2.5,mat.metalBlue);truckCab.position.set(0,1.8,0);truck.add(truckCab);
+const truckCabGlass=box(2.0,1.0,0.1,mat.glass);truckCabGlass.position.set(0,2.2,1.3);truck.add(truckCabGlass);
+const truckBed=box(2.2,1.5,4,mat.truckBody);truckBed.position.set(0,1.5,-2);truck.add(truckBed);
+const wheelGeo=new THREE.CylinderGeometry(0.45,0.45,0.3,12);
+const positions=[[-1.2,0.45,0.8],[1.2,0.45,0.8],[-1.2,0.45,-1.5],[1.2,0.45,-1.5],[-1.2,0.45,-2.8],[1.2,0.45,-2.8]];
+positions.forEach(p=>{
+  const w=new THREE.Mesh(wheelGeo,mat.tire);
+  w.position.set(...p);w.rotation.z=Math.PI/2;w.castShadow=true;
+  truck.add(w);
+});
+truck.position.set(-5,1.5,-2);
+truck.rotation.y=Math.PI*0.1;
+exportRoot.add(truck);
+
+// Small van
+const van=new THREE.Group();van.name='Van';
+const vanBody=box(1.8,2.2,4,mat.metalGreen);vanBody.position.set(0,1.8,0);van.add(vanBody);
+const vanGlass=box(1.5,0.9,0.1,mat.glass);vanGlass.position.set(0,2.3,2.05);van.add(vanGlass);
+const vPositions=[[-1.0,0.45,1.2],[1.0,0.45,1.2],[-1.0,0.45,-1.2],[1.0,0.45,-1.2]];
+vPositions.forEach(p=>{
+  const w=new THREE.Mesh(wheelGeo,mat.tire);
+  w.position.set(...p);w.rotation.z=Math.PI/2;w.castShadow=true;
+  van.add(w);
+});
+van.position.set(3,1.5,-4);
+van.rotation.y=-0.2;
+exportRoot.add(van);
+
+// Crates on dock
+for(let i=0;i<5;i++){
+  const s=0.8+Math.random()*0.4;
+  const crate=box(s,s,s,mat.wood);
+  crate.position.set(-10+i*1.5,1.5+s/2,-1);
+  crate.rotation.y=Math.random()*0.3;
+  crate.name='Crate_'+i;
+  exportRoot.add(crate);
+}
+
+// Fishing nets
+const netPost=box(0.2,3,0.2,mat.woodDark);netPost.position.set(-13,3,-1);exportRoot.add(netPost);
+const netPost2=box(0.2,3,0.2,mat.woodDark);netPost2.position.set(-13,3,2);exportRoot.add(netPost2);
+const netBar=box(0.1,0.1,3,mat.woodDark);netBar.position.set(-13,4.3,0.5);exportRoot.add(netBar);
+for(let r=0;r<3;r++){
+  for(let c=0;c<4;c++){
+    const np=box(0.05,0.05,0.05,mat.rope);
+    np.position.set(-13+r*0.4,2+c*0.6,0.5);
+    exportRoot.add(np);
+  }
+}
+
+// Seagull
+const bird=new THREE.Group();bird.name='Seagull';
+const birdBody=box(0.3,0.2,0.6,mat.metalWhite);bird.add(birdBody);
+const birdWing1=box(0.8,0.05,0.3,mat.metalWhite);birdWing1.position.set(-0.5,0.05,0);bird.add(birdWing1);
+const birdWing2=box(0.8,0.05,0.3,mat.metalWhite);birdWing2.position.set(0.5,0.05,0);bird.add(birdWing2);
+const birdHead=box(0.2,0.2,0.2,mat.metalWhite);birdHead.position.set(0,0.15,0.35);bird.add(birdHead);
+const birdBeak=box(0.08,0.06,0.15,mat.metalYellow);birdBeak.position.set(0,0.12,0.5);bird.add(birdBeak);
+bird.position.set(-2,8,3);
+exportRoot.add(bird);
+
+// Lighthouse in background
+const lighthouse=new THREE.Group();lighthouse.name='Lighthouse';
+const lhBase=box(2,1,2,mat.concrete);lhBase.position.set(0,0.5,0);lighthouse.add(lhBase);
+const lhTower=box(1.5,8,1.5,mat.metalWhite);lhTower.position.set(0,5,0);lighthouse.add(lhTower);
+const lhStripe=box(1.6,1.5,1.6,mat.stripeRed);lhStripe.position.set(0,5,0);lighthouse.add(lhStripe);
+const lhTop=box(1.8,0.3,1.8,mat.metalYellow);lhTop.position.set(0,9.2,0);lighthouse.add(lhTop);
+const lhLamp=box(1.0,1.0,1.0,mat.metalYellow);lhLamp.position.set(0,9.8,0);lighthouse.add(lhLamp);
+const lhCap=box(1.2,0.3,1.2,mat.metalRed);lhCap.position.set(0,10.5,0);lighthouse.add(lhCap);
+lighthouse.position.set(14,0.5,10);
+exportRoot.add(lighthouse);
+
+// Background breakwater
+const breakwater=box(20,1.5,2,mat.concreteDark);
+breakwater.position.set(-5,0.75,14);
+breakwater.name='Breakwater';
+exportRoot.add(breakwater);
+
+// Auto-rotate state
+let autoRotate=false;
+document.getElementById('btnRotate').addEventListener('click',()=>{autoRotate=!autoRotate});
+
+// Export
+window.__showcaseGLB=async()=>await new GLTFExporter().parseAsync(exportRoot,{binary:true});
+document.getElementById('btnExport').addEventListener('click',async()=>{
+  const buf=await window.__showcaseGLB();
+  const blob=new Blob([buf],{type:'application/octet-stream'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='voxel_harbor.glb';a.click();
+});
+
+// Animation
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+
+  const pos=waterGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i);
+    pos.setZ(i,Math.sin(x*0.3+t*1.2)*0.15+Math.cos(z*0.4+t*0.8)*0.1);
+  }
+  pos.needsUpdate=true;
+  waterGeo.computeVertexNormals();
+
+  boat.position.y=0.2+Math.sin(t*0.7)*0.15;
+  boat.rotation.z=Math.sin(t*0.5)*0.02;
+  boat.rotation.x=Math.sin(t*0.6+0.5)*0.015;
+
+  bird.position.x=-2+Math.sin(t*0.4)*8;
+  bird.position.y=8+Math.sin(t*0.8)*1.5;
+  bird.position.z=3+Math.cos(t*0.3)*5;
+  bird.rotation.y=t*0.4;
+  birdWing1.rotation.z=Math.sin(t*6)*0.4;
+  birdWing2.rotation.z=-Math.sin(t*6)*0.4;
+
+  cable.rotation.z=Math.sin(t*0.3)*0.02;
+  hook.position.x=18+Math.sin(t*0.3)*0.1;
+
+  controls.autoRotate=autoRotate;
+  controls.autoRotateSpeed=1.5;
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>

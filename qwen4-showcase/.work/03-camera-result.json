@@ -1,0 +1,1 @@
+{"id": "03-camera", "model": "qwen4-showcase", "seconds": 123.6, "finish": "stop", "usage": {"completion_tokens": 77, "prompt_tokens": 864, "total_tokens": 941, "prompt_tokens_details": {"cached_tokens": 187}}}

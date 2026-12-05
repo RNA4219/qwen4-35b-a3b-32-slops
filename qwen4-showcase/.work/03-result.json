@@ -1,0 +1,1 @@
+{"id": "03", "model": "qwen4-showcase", "seconds": 74.9, "finish": "stop", "usage": {"completion_tokens": 7575, "prompt_tokens": 1022, "total_tokens": 8597, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "game", "file": "03-umbrellas-traffic\\source.html"}

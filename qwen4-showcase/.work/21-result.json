@@ -1,0 +1,1 @@
+{"id": "21", "model": "qwen4-showcase", "seconds": 52.0, "finish": "stop", "usage": {"completion_tokens": 6364, "prompt_tokens": 869, "total_tokens": 7233, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "model", "file": "21-voxel-harbor\\source.html"}

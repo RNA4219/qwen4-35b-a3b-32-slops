@@ -1,0 +1,1 @@
+{"id": "32", "model": "qwen4-showcase", "seconds": 354.2, "finish": "stop", "usage": {"completion_tokens": 7025, "prompt_tokens": 906, "total_tokens": 7931, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "app", "file": "32-desk-clock\\source.html"}

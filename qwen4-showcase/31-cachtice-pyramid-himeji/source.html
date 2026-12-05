@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>チェイテピラミッド姫路城｜聖夜の三層城</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#08090f;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;color:#f0ece4}
+canvas{display:block}
+#title-bar{position:fixed;top:0;left:0;width:100%;text-align:center;padding:10px 8px 6px;
+background:linear-gradient(180deg,rgba(8,9,15,.88) 0%,rgba(8,9,15,.4) 70%,transparent 100%);
+pointer-events:none;z-index:10}
+#title-bar h1{font-size:clamp(11px,2.4vw,17px);font-weight:600;letter-spacing:.12em;
+color:#f0ece4;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#controls{position:fixed;bottom:0;left:0;width:100%;padding:8px 6px 12px;
+background:linear-gradient(0deg,rgba(8,9,15,.92) 0%,rgba(8,9,15,.5) 70%,transparent 100%);
+z-index:10;display:flex;flex-direction:column;align-items:center;gap:6px}
+#btn-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+#btn-row button{padding:5px 12px;border:1px solid rgba(240,236,228,.25);border-radius:4px;
+background:rgba(22,30,52,.75);color:#f0ece4;font-size:clamp(10px,2vw,13px);cursor:pointer;
+transition:background .2s,border-color .2s;backdrop-filter:blur(4px)}
+#btn-row button:hover,#btn-row button.active{background:rgba(50,62,100,.85);border-color:rgba(240,236,228,.5)}
+#explode-row{display:flex;align-items:center;gap:8px;font-size:clamp(9px,1.8vw,12px);opacity:.85}
+#explode-slider{width:min(180px,40vw);accent-color:#7a8bbf;height:3px}
+</style>
+</head>
+<body>
+<div id="title-bar"><h1>チェイテピラミッド姫路城｜聖夜の三層城</h1></div>
+<div id="controls">
+<div id="btn-row">
+<button id="btn-all" class="active">全景</button>
+<button id="btn-cachtice">チェイテ城</button>
+<button id="btn-pyramid">逆ピラミッド</button>
+<button id="btn-himeji">姫路城</button>
+</div>
+<div id="explode-row">
+<span>分解表示</span>
+<input id="explode-slider" type="range" min="0" max="1" step="0.01" value="0">
+</div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import*as THREE from'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+import{GLTFExporter}from'three/addons/exporters/GLTFExporter.js';
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.prepend(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x08090f);
+scene.fog=new THREE.FogExp2(0x08090f,0.012);
+
+const camera=new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.1,500);
+
+const ambientLight=new THREE.AmbientLight(0xf5f0e8,0.6);
+scene.add(ambientLight);
+
+const dirLight=new THREE.DirectionalLight(0xfff4e0,2.0);
+dirLight.position.set(8,14,10);
+dirLight.castShadow=true;
+dirLight.shadow.mapSize.set(2048,2048);
+dirLight.shadow.camera.left=-15;dirLight.shadow.camera.right=15;
+dirLight.shadow.camera.top=20;dirLight.shadow.camera.bottom=-5;
+dirLight.shadow.camera.near=1;dirLight.shadow.camera.far=50;
+dirLight.shadow.bias=-0.001;
+scene.add(dirLight);
+
+const rimLight=new THREE.DirectionalLight(0x6080cc,0.5);
+rimLight.position.set(-6,8,-8);
+scene.add(rimLight);
+
+const fillLight=new THREE.HemisphereLight(0x1a2040,0x0a0a10,0.3);
+scene.add(fillLight);
+
+// Ground plane
+const groundGeo=new THREE.PlaneGeometry(40,40);
+const groundMat=new THREE.MeshStandardMaterial({color:0x1a1e2a,roughness:0.9,metalness:0.0});
+const ground=new THREE.Mesh(groundGeo,groundMat);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-1;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Subtle textured floor circle
+const floorGeo=new THREE.CircleGeometry(12,64);
+const floorMat=new THREE.MeshStandardMaterial({color:0x22262f,roughness:0.85});
+const floorMesh=new THREE.Mesh(floorGeo,floorMat);
+floorMesh.rotation.x=-Math.PI/2;
+floorMesh.position.y=-0.98;
+floorMesh.receiveShadow=true;
+scene.add(floorMesh);
+
+// --- Module markers (will be replaced by actual geometry source) ---
+function buildCachtice(THREE) {
+  const root = new THREE.Group();
+  root.name = 'Cachtice';
+
+  // --- Seeded random ---
+  let _s = 11827;
+  function R(){ _s=(_s*16807)%2147483647; return(_s-1)/2147483646; }
+  function RR(a,b){ return a+(b-a)*R(); }
+
+  // --- Materials ---
+  const matStone = new THREE.MeshStandardMaterial({color:0x9E8E76,roughness:0.92,metalness:0.02});
+  const matStoneDk = new THREE.MeshStandardMaterial({color:0x7A6E5A,roughness:0.95,metalness:0.01});
+  const matStoneLt = new THREE.MeshStandardMaterial({color:0xB8A88E,roughness:0.88,metalness:0.02});
+  const matMortar = new THREE.MeshStandardMaterial({color:0x5C5347,roughness:1.0,metalness:0.0});
+  const matLichen = new THREE.MeshStandardMaterial({color:0x8A9A50,roughness:0.95,metalness:0.0});
+  const matSnow = new THREE.MeshStandardMaterial({color:0xE8EDF2,roughness:0.4,metalness:0.0,transparent:true,opacity:0.92});
+  const matIce = new THREE.MeshStandardMaterial({color:0xC8DDEF,roughness:0.15,metalness:0.1,transparent:true,opacity:0.7});
+  const matRock = new THREE.MeshStandardMaterial({color:0x6B6055,roughness:0.95,metalness:0.02});
+  const matPath = new THREE.MeshStandardMaterial({color:0x7E7568,roughness:0.9,metalness:0.01});
+  const matFir = new THREE.MeshStandardMaterial({color:0x2A4A2A,roughness:0.85,metalness:0.0});
+  const matFirDk = new THREE.MeshStandardMaterial({color:0x1E3A1E,roughness:0.88,metalness:0.0});
+  const matWood = new THREE.MeshStandardMaterial({color:0x5A3E28,roughness:0.85,metalness:0.0});
+  const matWoodDk = new THREE.MeshStandardMaterial({color:0x3E2A18,roughness:0.9,metalness:0.0});
+  const matMetal = new THREE.MeshStandardMaterial({color:0x3A3A3A,roughness:0.4,metalness:0.7});
+  const matMetalBrass = new THREE.MeshStandardMaterial({color:0x8B7330,roughness:0.35,metalness:0.8});
+  const matOrnRed = new THREE.MeshStandardMaterial({color:0x8B1A1A,roughness:0.3,metalness:0.15});
+  const matOrnGold = new THREE.MeshStandardMaterial({color:0xC4A035,roughness:0.25,metalness:0.4});
+  const matOrnJewel = new THREE.MeshStandardMaterial({color:0x1A4A6B,roughness:0.2,metalness:0.2});
+  const matGlow = new THREE.MeshStandardMaterial({color:0xFFE4A0,emissive:0xFFD070,emissiveIntensity:2.5,roughness:0.3,metalness:0.0});
+  const matGlowWarm = new THREE.MeshStandardMaterial({color:0xFFCC66,emissive:0xFF9930,emissiveIntensity:3.0,roughness:0.2,metalness:0.0});
+  const matGlass = new THREE.MeshStandardMaterial({color:0xD4E8F0,roughness:0.05,metalness:0.05,transparent:true,opacity:0.35});
+  const matChapelGlow = new THREE.MeshStandardMaterial({color:0xFFE8C0,emissive:0xFFAA40,emissiveIntensity:1.8,roughness:0.3,metalness:0.0});
+
+  // --- Shared geometries ---
+  const geoBox = new THREE.BoxGeometry(1,1,1);
+  const geoSphere = new THREE.SphereGeometry(1,8,6);
+  const geoCone = new THREE.ConeGeometry(1,1,6);
+  const geoCyl = new THREE.CylinderGeometry(1,1,1,8);
+  const geoCylLow = new THREE.CylinderGeometry(1,1,1,6);
+  const geoIco = new THREE.IcosahedronGeometry(1,0);
+
+  // --- Helper: stone course wall segment ---
+  function buildStoneCourse(parent, x, y, z, w, h, d, rotY, courses, seed) {
+    _s = seed;
+    const courseH = h / courses;
+    for (let c = 0; c < courses; c++) {
+      const cy = y + c * courseH + courseH * 0.5;
+      const offset = (c % 2) * 0.3;
+      let cx = -w * 0.5 + offset;
+      while (cx < w * 0.5) {
+        const bw = RR(0.3, 0.7) * (w / 3);
+        const bh = courseH * RR(0.85, 0.98);
+        const bd = d * RR(0.9, 1.05);
+        const mat = R() > 0.6 ? matStoneLt : (R() > 0.3 ? matStone : matStoneDk);
+        const m = new THREE.Mesh(geoBox, mat);
+        m.scale.set(bw * 0.92, bh, bd);
+        m.position.set(cx + bw * 0.5, cy, RR(-0.02, 0.02));
+        parent.add(m);
+        // Mortar recess behind
+        if (R() > 0.5) {
+          const mt = new THREE.Mesh(geoBox, matMortar);
+          mt.scale.set(bw * 0.9, bh * 0.3, 0.02);
+          mt.position.set(cx + bw * 0.5, cy - bh * 0.3, d * 0.45);
+          parent.add(mt);
+        }
+        cx += bw + RR(0.04, 0.1);
+      }
+    }
+  }
+
+  // --- Helper: add lichen patches ---
+  function addLichen(parent, cx, cy, cz, count, radius) {
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geoSphere, matLichen);
+      const s = RR(0.04, 0.1);
+      m.scale.set(s, s * 0.3, s);
+      m.position.set(cx + RR(-radius, radius), cy + RR(-0.3, 0.3), cz + RR(-radius, radius));
+      parent.add(m);
+    }
+  }
+
+  // --- Helper: snow cap on surface ---
+  function addSnowCap(parent, cx, cy, cz, w, d) {
+    const m = new THREE.Mesh(geoBox, matSnow);
+    m.scale.set(w * RR(0.6, 0.95), RR(0.04, 0.1), d * RR(0.5, 0.8));
+    m.position.set(cx + RR(-0.1, 0.1), cy, cz);
+    m.rotation.z = RR(-0.05, 0.05);
+    parent.add(m);
+  }
+
+  // --- Helper: icicle ---
+  function addIcicle(parent, x, y, z, len) {
+    const m = new THREE.Mesh(geoCone, matIce);
+    const r = RR(0.02, 0.05);
+    m.scale.set(r, len, r);
+    m.rotation.x = Math.PI;
+    m.position.set(x, y - len * 0.5, z);
+    parent.add(m);
+  }
+
+  // --- Helper: fir tree with ornaments ---
+  function buildFirTree(parent, x, y, z, height, ornaments) {
+    const g = new THREE.Group();
+    g.name = 'FirTree';
+    g.position.set(x, y, z);
+    // Trunk
+    const trunk = new THREE.Mesh(geoCyl, matWoodDk);
+    trunk.scale.set(0.06, height * 0.3, 0.06);
+    trunk.position.set(0, height * 0.15, 0);
+    g.add(trunk);
+    // Layers of branches
+    const layers = 5;
+    for (let i = 0; i < layers; i++) {
+      const t = i / layers;
+      const ly = height * 0.25 + t * height * 0.7;
+      const lr = (1 - t * 0.7) * height * 0.35;
+      const cone = new THREE.Mesh(geoCone, i % 2 === 0 ? matFir : matFirDk);
+      cone.scale.set(lr, height * 0.25, lr);
+      cone.position.set(0, ly, 0);
+      g.add(cone);
+    }
+    // Star top
+    const star = new THREE.Mesh(geoSphere, matOrnGold);
+    star.scale.set(0.05, 0.05, 0.05);
+    star.position.set(0, height * 0.98, 0);
+    g.add(star);
+    // Ornaments
+    if (ornaments) {
+      const ornMats = [matOrnRed, matOrnGold, matOrnJewel];
+      for (let i = 0; i < ornaments; i++) {
+        const a = (i / ornaments) * Math.PI * 2 + R();
+        const t = R() * 0.6 + 0.2;
+        const ly = height * 0.3 + t * height * 0.55;
+        const lr = (1 - t * 0.5) * height * 0.25;
+        const orn = new THREE.Mesh(geoSphere, ornMats[i % 3]);
+        const os = RR(0.03, 0.06);
+        orn.scale.set(os, os, os);
+        orn.position.set(Math.cos(a) * lr, ly, Math.sin(a) * lr);
+        g.add(orn);
+      }
+    }
+    parent.add(g);
+    return g;
+  }
+
+  // --- Helper: lamp post ---
+  function buildLampPost(parent, x, y, z, glowMat) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    // Pole
+    const pole = new THREE.Mesh(geoCylLow, matMetal);
+    pole.scale.set(0.03, 0.8, 0.03);
+    pole.position.set(0, 0.4, 0);
+    g.add(pole);
+    // Housing
+    const housing = new THREE.Mesh(geoCylLow, matMetalBrass);
+    housing.scale.set(0.06, 0.08, 0.06);
+    housing.position.set(0, 0.82, 0);
+    g.add(housing);
+    // Glass pane
+    const glass = new THREE.Mesh(geoCylLow, matGlass);
+    glass.scale.set(0.055, 0.12, 0.055);
+    glass.position.set(0, 0.9, 0);
+    g.add(glass);
+    // Flame
+    const flame = new THREE.Mesh(geoSphere, glowMat || matGlowWarm);
+    flame.scale.set(0.025, 0.04, 0.025);
+    flame.position.set(0, 0.88, 0);
+    g.add(flame);
+    // Cap
+    const cap = new THREE.Mesh(geoCone, matMetal);
+    cap.scale.set(0.07, 0.05, 0.07);
+    cap.position.set(0, 0.98, 0);
+    g.add(cap);
+    parent.add(g);
+  }
+
+  // --- Hillside terrain ---
+  const hillside = new THREE.Group();
+  hillside.name = 'Hillside';
+  // Multi-faceted rock base
+  const hillBase = new THREE.Mesh(geoIco, matRock);
+  hillBase.scale.set(8, 3.5, 8);
+  hillBase.position.set(0, 1.5, 0);
+  // Deform vertices slightly for ruggedness
+  const posArr = hillBase.geometry.attributes.position;
+  const tempGeo = hillBase.geometry.clone();
+  const tPos = tempGeo.attributes.position;
+  _s = 4422;
+  for (let i = 0; i < tPos.count; i++) {
+    const vx = tPos.getX(i), vy = tPos.getY(i), vz = tPos.getZ(i);
+    const n = RR(0.85, 1.15);
+    tPos.setXYZ(i, vx * n, vy * n, vz * n);
+  }
+  hillBase.geometry = tempGeo;
+  hillside.add(hillBase);
+
+  // Extra rock outcrops
+  for (let i = 0; i < 12; i++) {
+    const rk = new THREE.Mesh(geoIco, R() > 0.5 ? matRock : matStoneDk);
+    const s = RR(0.4, 1.2);
+    rk.scale.set(s, s * RR(0.5, 0.9), s * RR(0.6, 1.0));
+    rk.position.set(RR(-7, 7), RR(0.2, 3.5), RR(-7, 7));
+    rk.rotation.set(R(), R(), R());
+    hillside.add(rk);
+  }
+  // Snow drifts on hill
+  for (let i = 0; i < 8; i++) {
+    const sf = new THREE.Mesh(geoSphere, matSnow);
+    const s = RR(0.5, 1.5);
+    sf.scale.set(s, s * 0.2, s * RR(0.6, 1.0));
+    sf.position.set(RR(-6, 6), RR(2.5, 4.5), RR(-6, 6));
+    hillside.add(sf);
+  }
+  root.add(hillside);
+
+  // --- Stone path up the hill ---
+  const pathGroup = new THREE.Group();
+  pathGroup.name = 'StonePath';
+  _s = 7733;
+  for (let i = 0; i < 30; i++) {
+    const t = i / 30;
+    const px = Math.sin(t * Math.PI * 0.8) * 2 + RR(-0.3, 0.3);
+    const py = 2.5 + t * 4.5;
+    const pz = -5 + t * 8 + RR(-0.2, 0.2);
+    const step = new THREE.Mesh(geoBox, matPath);
+    step.scale.set(RR(0.3, 0.6), 0.06, RR(0.2, 0.4));
+    step.position.set(px, py, pz);
+    step.rotation.y = R() * 0.5;
+    pathGroup.add(step);
+  }
+  root.add(pathGroup);
+
+  // --- Castle walls (curtain wall) ---
+  const walls = new THREE.Group();
+  walls.name = 'CurtainWalls';
+
+  // Main wall segments with stone courses
+  // Front wall (south)
+  buildStoneCourse(walls, 0, 3.5, 6, 8, 3.5, 0.6, 0, 8, 1001);
+  // Back wall (north)
+  buildStoneCourse(walls, 0, 3.5, -6, 7, 3.5, 0.6, 0, 8, 2002);
+  // Left wall (west)
+  const lwGroup = new THREE.Group();
+  lwGroup.position.set(-5, 0, 0);
+  lwGroup.rotation.y = Math.PI * 0.5;
+  buildStoneCourse(lwGroup, 0, 3.5, 0, 10, 3.5, 0.55, 0, 8, 3003);
+  walls.add(lwGroup);
+  // Right wall (east) - partially collapsed
+  const rwGroup = new THREE.Group();
+  rwGroup.position.set(5, 0, 0);
+  rwGroup.rotation.y = Math.PI * 0.5;
+  buildStoneCourse(rwGroup, 0, 2.5, 0, 5, 2.5, 0.55, 0, 5, 4004);
+  // Collapse rubble
+  for (let i = 0; i < 6; i++) {
+    const rub = new THREE.Mesh(geoBox, R() > 0.5 ? matStone : matStoneDk);
+    rub.scale.set(RR(0.3, 0.7), RR(0.2, 0.4), RR(0.2, 0.5));
+    rub.position.set(RR(-1, 1), RR(0.1, 0.8), RR(3, 6));
+    rub.rotation.set(R(), R(), R());
+    rwGroup.add(rub);
+  }
+  walls.add(rwGroup);
+
+  // Lichen on walls
+  addLichen(walls, 0, 5, 6, 8, 3);
+  addLichen(walls, -5, 4.5, 0, 6, 2);
+  addLichen(walls, 3, 4, -6, 5, 2);
+
+  // Snow caps on wall tops
+  addSnowCap(walls, 0, 7.05, 6, 8, 0.6);
+  addSnowCap(walls, 0, 7.05, -6, 7, 0.6);
+  addSnowCap(walls, -5, 7.05, 0, 0.55, 10);
+
+  // Icicles on walls
+  _s = 5500;
+  for (let i = 0; i < 10; i++) {
+    addIcicle(walls, RR(-4, 4), 7.0, 6.3, RR(0.15, 0.4));
+    addIcicle(walls, RR(-4, 4), 7.0, -6.3, RR(0.1, 0.3));
+  }
+  root.add(walls);
+
+  // --- Collapsed ramparts (asymmetric) ---
+  const ramparts = new THREE.Group();
+  ramparts.name = 'CollapsedRamparts';
+  // Large collapse on east side
+  for (let i = 0; i < 15; i++) {
+    const blk = new THREE.Mesh(geoBox, [matStone, matStoneDk, matStoneLt][i % 3]);
+    blk.scale.set(RR(0.3, 0.9), RR(0.2, 0.5), RR(0.3, 0.7));
+    blk.position.set(5 + RR(-0.5, 1.5), RR(0.5, 3.5), RR(-2, 3));
+    blk.rotation.set(RR(-0.3, 0.3), R() * Math.PI, RR(-0.2, 0.2));
+    ramparts.add(blk);
+  }
+  // Smaller collapse on northwest
+  for (let i = 0; i < 8; i++) {
+    const blk = new THREE.Mesh(geoBox, [matStone, matStoneDk][i % 2]);
+    blk.scale.set(RR(0.2, 0.5), RR(0.15, 0.3), RR(0.2, 0.4));
+    blk.position.set(-4 + RR(-1, 1), RR(0.3, 2.5), -5 + RR(-1, 1));
+    blk.rotation.set(RR(-0.4, 0.4), R(), RR(-0.3, 0.3));
+    ramparts.add(blk);
+  }
+  // Snow on rubble
+  for (let i = 0; i < 4; i++) {
+    const sn = new THREE.Mesh(geoSphere, matSnow);
+    sn.scale.set(RR(0.3, 0.6), 0.08, RR(0.3, 0.5));
+    sn.position.set(RR(4, 6.5), RR(2.5, 4), RR(-1, 2));
+    ramparts.add(sn);
+  }
+  root.add(ramparts);
+
+  // --- Horseshoe tower remnant ---
+  const tower = new THREE.Group();
+  tower.name = 'HorseshoeTower';
+  tower.position.set(-3, 4.0, -3);
+  // Build horseshoe arch shape from segments
+  const towerH = 3.5;
+  const towerR = 1.2;
+  // Walls of tower (partial cylinder approximation with boxes)
+  const segs = 12;
+  for (let i = 0; i < segs; i++) {
+    const angle = (i / segs) * Math.PI * 1.6 - Math.PI * 0.3; // horseshoe = more than 180°
+    for (let h = 0; h < 6; h++) {
+      const bx = Math.cos(angle) * towerR;
+      const bz = Math.sin(angle) * towerR;
+      const by = h * (towerH / 6) + towerH / 12;
+      const stone = new THREE.Mesh(geoBox, h < 3 ? matStone : matStoneLt);
+      stone.scale.set(0.35, towerH / 6 * 0.9, 0.25);
+      stone.position.set(bx, by, bz);
+      stone.lookAt(0, by, 0);
+      tower.add(stone);
+    }
+  }
+  // Horseshoe arch at top
+  const archSegs = 8;
+  for (let i = 0; i <= archSegs; i++) {
+    const a = (i / archSegs) * Math.PI * 1.2 + Math.PI * 0.9;
+    const ax = Math.cos(a) * towerR * 0.8;
+    const az = Math.sin(a) * towerR * 0.8;
+    const ay = towerH + Math.sin((i / archSegs) * Math.PI) * 0.4;
+    const ks = new THREE.Mesh(geoBox, matStoneDk);
+    ks.scale.set(0.2, 0.2, 0.15);
+    ks.position.set(ax, ay, az);
+    tower.add(ks);
+  }
+  // Snow on tower top
+  addSnowCap(tower, 0, towerH + 0.3, 0, 2.0, 2.0);
+  // Lichen
+  addLichen(tower, 0, 2, 0, 5, 1.0);
+  root.add(tower);
+
+  // --- Chapel window ---
+  const chapel = new THREE.Group();
+  chapel.name = 'ChapelWindow';
+  chapel.position.set(2, 5.0, 5.8);
+  // Window frame (arched)
+  const frameW = 0.5, frameH = 0.8;
+  // Side jambs
+  const lj = new THREE.Mesh(geoBox, matStoneDk);
+  lj.scale.set(0.08, frameH, 0.15);
+  lj.position.set(-frameW * 0.5, frameH * 0.5, 0);
+  chapel.add(lj);
+  const rj = new THREE.Mesh(geoBox, matStoneDk);
+  rj.scale.set(0.08, frameH, 0.15);
+  rj.position.set(frameW * 0.5, frameH * 0.5, 0);
+  chapel.add(rj);
+  // Arch top (voussoirs)
+  for (let i = 0; i <= 6; i++) {
+    const a = (i / 6) * Math.PI;
+    const vx = Math.cos(a) * frameW * 0.5;
+    const vy = frameH + Math.sin(a) * 0.2;
+    const vs = new THREE.Mesh(geoBox, matStoneDk);
+    vs.scale.set(0.1, 0.08, 0.12);
+    vs.position.set(vx, vy, 0);
+    vs.rotation.z = a - Math.PI * 0.5;
+    chapel.add(vs);
+  }
+  // Glowing interior (chapel light)
+  const cGlow = new THREE.Mesh(geoBox, matChapelGlow);
+  cGlow.scale.set(frameW * 0.7, frameH * 0.8, 0.03);
+  cGlow.position.set(0, frameH * 0.45, -0.05);
+  chapel.add(cGlow);
+  // Sill detail
+  const sill = new THREE.Mesh(geoBox, matStoneLt);
+  sill.scale.set(frameW + 0.15, 0.06, 0.18);
+  sill.position.set(0, 0, 0);
+  chapel.add(sill);
+  // Snow on sill
+  const sillSnow = new THREE.Mesh(geoBox, matSnow);
+  sillSnow.scale.set(frameW + 0.1, 0.03, 0.12);
+  sillSnow.position.set(0, 0.04, 0.02);
+  chapel.add(sillSnow);
+  root.add(chapel);
+
+  // --- Arched medieval gateway ---
+  const gateway = new THREE.Group();
+  gateway.name = 'MedievalGateway';
+  gateway.position.set(0, 3.5, 6.2);
+  // Gateway opening ~1.2 wide, 2.0 tall
+  const gwW = 1.2, gwH = 2.0;
+  // Left pier
+  const lp = new THREE.Mesh(geoBox, matStone);
+  lp.scale.set(0.4, gwH + 0.5, 0.7);
+  lp.position.set(-gwW * 0.5 - 0.2, (gwH + 0.5) * 0.5, 0);
+  gateway.add(lp);
+  // Right pier
+  const rp = new THREE.Mesh(geoBox, matStone);
+  rp.scale.set(0.4, gwH + 0.5, 0.7);
+  rp.position.set(gwW * 0.5 + 0.2, (gwH + 0.5) * 0.5, 0);
+  gateway.add(rp);
+  // Arch voussoirs
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * Math.PI;
+    const ar = gwW * 0.55;
+    const ax = Math.cos(a) * ar;
+    const ay = gwH + Math.sin(a) * 0.5;
+    const av = new THREE.Mesh(geoBox, i % 2 === 0 ? matStoneDk : matStone);
+    av.scale.set(0.15, 0.12, 0.5);
+    av.position.set(ax, ay, 0);
+    av.rotation.z = a - Math.PI * 0.5;
+    gateway.add(av);
+  }
+  // Wooden gateway doors (partial/open)
+  const doorL = new THREE.Mesh(geoBox, matWood);
+  doorL.scale.set(gwW * 0.4, gwH * 0.85, 0.06);
+  doorL.position.set(-gwW * 0.35, gwH * 0.42, 0.1);
+  doorL.rotation.y = 0.4; // partially open
+  gateway.add(doorL);
+  // Door planks detail
+  for (let i = 0; i < 3; i++) {
+    const plank = new THREE.Mesh(geoBox, matWoodDk);
+    plank.scale.set(gwW * 0.35, 0.04, 0.07);
+    plank.position.set(-gwW * 0.35, 0.3 + i * 0.6, 0.13);
+    plank.rotation.y = 0.4;
+    gateway.add(plank);
+  }
+  // Iron hinges
+  for (let i = 0; i < 2; i++) {
+    const hinge = new THREE.Mesh(geoBox, matMetal);
+    hinge.scale.set(0.25, 0.04, 0.04);
+    hinge.position.set(-gwW * 0.15, 0.5 + i * 1.0, 0.15);
+    hinge.rotation.y = 0.4;
+    gateway.add(hinge);
+  }
+  // Keystone
+  const keystone = new THREE.Mesh(geoBox, matStoneLt);
+  keystone.scale.set(0.18, 0.2, 0.55);
+  keystone.position.set(0, gwH + 0.5, 0);
+  gateway.add(keystone);
+  // Snow on arch top
+  const gwSnow = new THREE.Mesh(geoBox, matSnow);
+  gwSnow.scale.set(gwW + 0.6, 0.06, 0.5);
+  gwSnow.position.set(0, gwH + 0.65, 0);
+  gateway.add(gwSnow);
+  // Icicles under arch
+  for (let i = 0; i < 4; i++) {
+    addIcicle(gateway, RR(-0.5, 0.5), gwH + 0.3, 0.2, RR(0.1, 0.25));
+  }
+  root.add(gateway);
+
+  // --- Corner towers with brick courses ---
+  const corners = new THREE.Group();
+  corners.name = 'CornerTowers';
+  const cornerPositions = [[-5, 0, -6], [5, 0, -6], [-5, 0, 6], [5, 0, 6]];
+  _s = 9000;
+  cornerPositions.forEach((cp, ci) => {
+    const ct = new THREE.Group();
+    ct.position.set(cp[0], 3.0, cp[2]);
+    // Square tower base
+    const tH = ci === 1 ? 3.0 : 4.0; // one partially collapsed
+    const courses = Math.floor(tH / 0.4);
+    for (let c = 0; c < courses; c++) {
+      const cy = c * 0.4 + 0.2;
+      const cw = 1.0 - c * 0.02;
+      // Four sides
+      for (let side = 0; side < 4; side++) {
+        const sa = (side / 4) * Math.PI * 2;
+        const sx = Math.cos(sa) * cw * 0.5;
+        const sz = Math.sin(sa) * cw * 0.5;
+        const blk = new THREE.Mesh(geoBox, R() > 0.5 ? matStone : matStoneLt);
+        blk.scale.set(RR(0.25, 0.45), 0.35, 0.2);
+        blk.position.set(sx, cy, sz);
+        blk.lookAt(0, cy, 0);
+        ct.add(blk);
+      }
+    }
+    // Snow cap
+    if (ci !== 1) {
+      addSnowCap(ct, 0, tH + 0.1, 0, 1.2, 1.2);
+    }
+    corners.add(ct);
+  });
+  root.add(corners);
+
+  // --- Christmas fir trees ---
+  const trees = new THREE.Group();
+  trees.name = 'ChristmasTrees';
+  buildFirTree(trees, -2, 3.8, 4, 1.8, 6);
+  buildFirTree(trees, 3, 4.2, -3, 2.2, 8);
+  buildFirTree(trees, -4, 5.0, 1, 1.5, 5);
+  buildFirTree(trees, 1, 6.0, -1, 1.3, 4);
+  buildFirTree(trees, 4, 3.5, 3, 1.6, 5);
+  root.add(trees);
+
+  // --- Lamp posts ---
+  const lamps = new THREE.Group();
+  lamps.name = 'LampPosts';
+  buildLampPost(lamps, -1, 4.0, 5.5, matGlowWarm);
+  buildLampPost(lamps, 2, 4.5, 5.0, matGlow);
+  buildLampPost(lamps, -3, 5.5, 2, matGlowWarm);
+  buildLampPost(lamps, 4, 4.0, -2, matGlow);
+  buildLampPost(lamps, 0, 6.5, 0, matGlowWarm);
+  root.add(lamps);
+
+  // --- Additional snow drifts on ground level ---
+  const groundSnow = new THREE.Group();
+  groundSnow.name = 'GroundSnowDrifts';
+  for (let i = 0; i < 10; i++) {
+    const ds = new THREE.Mesh(geoSphere, matSnow);
+    const s = RR(0.6, 1.8);
+    ds.scale.set(s, s * 0.15, s * RR(0.5, 0.9));
+    ds.position.set(RR(-7, 7), RR(0.1, 0.4), RR(-7, 7));
+    groundSnow.add(ds);
+  }
+  root.add(groundSnow);
+
+  // --- Fine detail: small stones along path edges ---
+  const pathEdge = new THREE.Group();
+  pathEdge.name = 'PathEdgeStones';
+  _s = 6600;
+  for (let i = 0; i < 20; i++) {
+    const t = i / 20;
+    const px = Math.sin(t * Math.PI * 0.8) * 2 + RR(-0.8, 0.8);
+    const py = 2.5 + t * 4.5;
+    const pz = -5 + t * 8 + RR(-0.5, 0.5);
+    const peb = new THREE.Mesh(geoIco, R() > 0.5 ? matPath : matStoneDk);
+    const ps = RR(0.05, 0.15);
+    peb.scale.set(ps, ps * 0.5, ps);
+    peb.position.set(px, py, pz);
+    pathEdge.add(peb);
+  }
+  root.add(pathEdge);
+
+  return root;
+}
+function buildInvertedPyramid(THREE) {
+  const group = new THREE.Group();
+  group.name = 'Inverted Pyramid';
+
+  // --- Material palette ---
+  const limestone = new THREE.MeshStandardMaterial({
+    color: 0xE8DCC8, roughness: 0.82, metalness: 0.02,
+    flatShading: false
+  });
+  const limestoneWarm = new THREE.MeshStandardMaterial({
+    color: 0xF2E4C4, roughness: 0.75, metalness: 0.01
+  });
+  const limestoneCool = new THREE.MeshStandardMaterial({
+    color: 0xD9CDB8, roughness: 0.88, metalness: 0.03
+  });
+  const gilded = new THREE.MeshStandardMaterial({
+    color: 0xD4A843, roughness: 0.35, metalness: 0.85,
+    emissive: 0x3A2800, emissiveIntensity: 0.15
+  });
+  const darkWire = new THREE.MeshStandardMaterial({
+    color: 0x1A1A1A, roughness: 0.6, metalness: 0.4
+  });
+  const lanternRed = new THREE.MeshStandardMaterial({
+    color: 0xCC2200, roughness: 0.55, metalness: 0.05,
+    emissive: 0xFF4400, emissiveIntensity: 0.4
+  });
+  const lanternOrange = new THREE.MeshStandardMaterial({
+    color: 0xDD6600, roughness: 0.5, metalness: 0.05,
+    emissive: 0xFF6600, emissiveIntensity: 0.35
+  });
+  const frostMat = new THREE.MeshStandardMaterial({
+    color: 0xD8E8F0, roughness: 0.3, metalness: 0.1,
+    transparent: true, opacity: 0.7
+  });
+  const crystalMat = new THREE.MeshStandardMaterial({
+    color: 0xE0F0FF, roughness: 0.15, metalness: 0.2,
+    transparent: true, opacity: 0.55
+  });
+  const causewayMat = new THREE.MeshStandardMaterial({
+    color: 0xC8B898, roughness: 0.9, metalness: 0.01
+  });
+  const carvedBand = new THREE.MeshStandardMaterial({
+    color: 0xCDB88A, roughness: 0.7, metalness: 0.05
+  });
+
+  // --- Shared geometries ---
+  const blockGeo = new THREE.BoxGeometry(1, 0.35, 0.6, 2, 1, 2);
+  const blockGeoSmall = new THREE.BoxGeometry(0.5, 0.28, 0.45, 1, 1, 1);
+  const wireGeo = new THREE.CylinderGeometry(0.018, 0.018, 1, 4);
+  const lanternGeo = new THREE.SphereGeometry(0.09, 6, 5);
+  const frostGeo = new THREE.OctahedronGeometry(0.06, 0);
+  const crystalGeo = new THREE.ConeGeometry(0.03, 0.12, 5);
+  const bandGeo = new THREE.BoxGeometry(1, 0.08, 0.04);
+  const gildedPipeGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6);
+  const chipGeo = new THREE.TetrahedronGeometry(0.04, 0);
+
+  // Pseudo-random with seed for reproducibility
+  let seed = 42;
+  function rng() {
+    seed = (seed * 16807 + 0) % 2147483647;
+    return (seed & 0x7fffffff) / 0x7fffffff;
+  }
+  function rngRange(a, b) { return a + rng() * (b - a); }
+
+  // --- Pyramid parameters ---
+  const apexY = 6.4;
+  const topY = 16.0;
+  const topHalf = 6.9; // 13.8 / 2
+  const height = topY - apexY; // 9.6
+  const courses = 48;
+  const courseH = height / courses;
+
+  // For a square inverted pyramid, at height t (0=apex, 1=top),
+  // the half-width = t * topHalf
+  // Each face is a triangle in plan. We lay horizontal courses of blocks.
+
+  // Helper: create a row of blocks along one face edge
+  function createCourseBlocks(faceIndex, t, courseY) {
+    const halfW = t * topHalf;
+    const faces = [
+      { dir: [0, 0, 1], right: [1, 0, 0], normal: [0, 0.868, 0.497] },
+      { dir: [0, 0, -1], right: [1, 0, 0], normal: [0, 0.868, -0.497] },
+      { dir: [1, 0, 0], right: [0, 0, -1], normal: [0.868, 0, -0.497] },
+      { dir: [-1, 0, 0], right: [0, 0, 1], normal: [-0.868, 0, -0.497] }
+    ];
+    const f = faces[faceIndex];
+    const edgeLen = halfW * 2;
+    if (edgeLen < 0.15) return;
+
+    const blockWidth = 0.55 + rng() * 0.15;
+    const numBlocks = Math.max(1, Math.floor(edgeLen / (blockWidth + 0.06)));
+    const actualSpacing = edgeLen / numBlocks;
+
+    for (let i = 0; i < numBlocks; i++) {
+      const frac = (i + 0.5) / numBlocks - 0.5;
+      const offset = frac * edgeLen;
+
+      const bw = actualSpacing * 0.88 + rng() * 0.04;
+      const bh = courseH * 0.75 + rng() * 0.03;
+      const bd = 0.25 + rng() * 0.1;
+
+      const geo = new THREE.BoxGeometry(bw, bh, bd, 1, 1, 1);
+      const mat = rng() > 0.5 ? limestone : (rng() > 0.5 ? limestoneWarm : limestoneCool);
+      const mesh = new THREE.Mesh(geo, mat);
+
+      // Position on face
+      const px = f.dir[0] * halfW + f.right[0] * offset;
+      const py = courseY + courseH * 0.5;
+      const pz = f.dir[2] * halfW + f.right[2] * offset;
+
+      mesh.position.set(px, py, pz);
+
+      // Rotate to face outward - tilt matching the slope
+      const slopeAngle = Math.atan2(halfW, height);
+      mesh.lookAt(
+        px + f.normal[0],
+        py + f.normal[1],
+        pz + f.normal[2]
+      );
+
+      // Small random offset for realism
+      mesh.position.x += rngRange(-0.01, 0.01);
+      mesh.position.y += rngRange(-0.005, 0.005);
+      mesh.position.z += rngRange(-0.01, 0.01);
+
+      group.add(mesh);
+
+      // Occasional chipped block
+      if (rng() > 0.88) {
+        const chip = new THREE.Mesh(chipGeo, limestoneCool);
+        chip.position.set(
+          px + rngRange(-0.1, 0.1),
+          py + rngRange(-0.05, 0.05),
+          pz + rngRange(-0.1, 0.1)
+        );
+        chip.rotation.set(rng() * 6, rng() * 6, rng() * 6);
+        chip.scale.setScalar(0.5 + rng() * 0.5);
+        group.add(chip);
+      }
+    }
+  }
+
+  // --- Build pyramid courses ---
+  for (let c = 0; c < courses; c++) {
+    const t = (c + 1) / courses;
+    const courseY = apexY + c * courseH;
+
+    for (let face = 0; face < 4; face++) {
+      createCourseBlocks(face, t, courseY);
+    }
+  }
+
+  // --- Carved relief bands on faces ---
+  const bandHeights = [0.3, 0.55, 0.78];
+  for (let bh = 0; bh < bandHeights.length; bh++) {
+    const t = bandHeights[bh];
+    const halfW = t * topHalf;
+    const courseY = apexY + t * height;
+    const edgeLen = halfW * 2;
+
+    const facePositions = [
+      { pos: [0, courseY, halfW], rot: [0, 0, 0], scale: [edgeLen, 1, 1] },
+      { pos: [0, courseY, -halfW], rot: [0, Math.PI, 0], scale: [edgeLen, 1, 1] },
+      { pos: [halfW, courseY, 0], rot: [0, Math.PI / 2, 0], scale: [edgeLen, 1, 1] },
+      { pos: [-halfW, courseY, 0], rot: [0, -Math.PI / 2, 0], scale: [edgeLen, 1, 1] }
+    ];
+
+    for (const fp of facePositions) {
+      const band = new THREE.Mesh(bandGeo, carvedBand);
+      band.position.set(fp.pos[0], fp.pos[1], fp.pos[2]);
+      band.rotation.set(fp.rot[0], fp.rot[1], fp.rot[2]);
+      band.scale.set(fp.scale[0], 1, 1);
+      group.add(band);
+
+      // Add small repeated motif blocks on band
+      const motifCount = Math.floor(edgeLen / 0.8);
+      for (let m = 0; m < motifCount; m++) {
+        const mfrac = (m + 0.5) / motifCount - 0.5;
+        const moff = mfrac * edgeLen;
+        const motif = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.03), gilded);
+        // Offset along face
+        const faces2 = [
+          { dir: [0, 0, 1], right: [1, 0, 0] },
+          { dir: [0, 0, -1], right: [-1, 0, 0] },
+          { dir: [1, 0, 0], right: [0, 0, 1] },
+          { dir: [-1, 0, 0], right: [0, 0, -1] }
+        ];
+        const f2 = faces2[bh < facePositions.length ? bh % 4 : 0];
+        // Use face index from loop
+        const fi = facePositions.indexOf(fp);
+        const fd = faces2[fi];
+        motif.position.set(
+          fd.dir[0] * halfW + fd.right[0] * moff,
+          courseY,
+          fd.dir[2] * halfW + fd.right[2] * moff
+        );
+        group.add(motif);
+      }
+    }
+  }
+
+  // --- Gilded edge piping (4 edges from apex to top corners) ---
+  const corners = [
+    [topHalf, topY, topHalf],
+    [topHalf, topY, -topHalf],
+    [-topHalf, topY, topHalf],
+    [-topHalf, topY, -topHalf]
+  ];
+
+  for (let ci = 0; ci < 4; ci++) {
+    const cx = corners[ci][0];
+    const cz = corners[ci][2];
+    const edgeLen = Math.sqrt(cx * cx + height * height + cz * cz);
+    const pipe = new THREE.Mesh(gildedPipeGeo, gilded);
+    pipe.scale.set(1, edgeLen, 1);
+    pipe.position.set(cx * 0.5, apexY + height * 0.5, cz * 0.5);
+    pipe.lookAt(cx, topY, cz);
+    pipe.rotateX(Math.PI / 2);
+    group.add(pipe);
+  }
+
+  // --- Top plateau (stone square at y=16.0) ---
+  const plateauGeo = new THREE.BoxGeometry(13.8, 0.4, 13.8, 4, 1, 4);
+  const plateau = new THREE.Mesh(plateauGeo, limestone);
+  plateau.position.set(0, topY + 0.2, 0);
+  group.add(plateau);
+
+  // Plateau edge detail - stone lip
+  const lipGeos = [
+    { pos: [0, topY + 0.45, 6.9], scale: [13.8, 0.12, 0.2] },
+    { pos: [0, topY + 0.45, -6.9], scale: [13.8, 0.12, 0.2] },
+    { pos: [6.9, topY + 0.45, 0], scale: [0.2, 0.12, 13.8] },
+    { pos: [-6.9, topY + 0.45, 0], scale: [0.2, 0.12, 13.8] }
+  ];
+  for (const lp of lipGeos) {
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), limestoneWarm);
+    lip.position.set(lp.pos[0], lp.pos[1], lp.pos[2]);
+    lip.scale.set(lp.scale[0], lp.scale[1], lp.scale[2]);
+    group.add(lip);
+  }
+
+  // --- Stone causeway on plateau ---
+  const causewayGeo = new THREE.BoxGeometry(2.0, 0.15, 8.0, 2, 1, 6);
+  const causeway = new THREE.Mesh(causewayGeo, causewayMat);
+  causeway.position.set(0, topY + 0.48, 0);
+  group.add(causeway);
+
+  // Causeway paving stones
+  for (let cz = 0; cz < 12; cz++) {
+    for (let cx = 0; cx < 3; cx++) {
+      const stone = new THREE.Mesh(blockGeoSmall, causewayMat);
+      stone.position.set(
+        -0.55 + cx * 0.55 + rngRange(-0.03, 0.03),
+        topY + 0.58,
+        -3.5 + cz * 0.65 + rngRange(-0.03, 0.03)
+      );
+      stone.rotation.y = rngRange(-0.05, 0.05);
+      stone.scale.set(0.8 + rng() * 0.3, 0.6, 0.7 + rng() * 0.3);
+      group.add(stone);
+    }
+  }
+
+  // --- Lantern strings draped along edges ---
+  function addLanternString(startPoint, endPoint, sagAmount, numLanterns) {
+    const segments = numLanterns * 2;
+    const points = [];
+
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const x = startPoint[0] + (endPoint[0] - startPoint[0]) * t;
+      const y = startPoint[1] + (endPoint[1] - startPoint[1]) * t - Math.sin(t * Math.PI) * sagAmount;
+      const z = startPoint[2] + (endPoint[2] - startPoint[2]) * t;
+      points.push(new THREE.Vector3(x, y, z));
+    }
+
+    // Create wire as connected cylinders
+    for (let i = 0; i < points.length - 1; i++) {
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+      const len = p1.distanceTo(p2);
+
+      const wireSeg = new THREE.Mesh(wireGeo, darkWire);
+      wireSeg.position.copy(mid);
+      wireSeg.scale.set(1, len, 1);
+      wireSeg.lookAt(p2);
+      wireSeg.rotateX(Math.PI / 2);
+      group.add(wireSeg);
+    }
+
+    // Attach lanterns at intervals
+    for (let i = 1; i < numLanterns; i++) {
+      const t = i / numLanterns;
+      const idx = Math.floor(t * segments);
+      if (idx >= points.length) continue;
+      const p = points[idx];
+
+      const lanternMat = i % 2 === 0 ? lanternRed : lanternOrange;
+      const lantern = new THREE.Mesh(lanternGeo, lanternMat);
+      lantern.position.set(p.x, p.y - 0.1, p.z);
+      lantern.scale.set(1, 1.3, 1);
+      group.add(lantern);
+
+      // Small point light for each lantern
+      const light = new THREE.PointLight(
+        i % 2 === 0 ? 0xFF4400 : 0xFF6600,
+        0.3, 2.0, 2
+      );
+      light.position.copy(lantern.position);
+      group.add(light);
+    }
+  }
+
+  // Drape lanterns along top plateau edges
+  const edgeY = topY + 0.5;
+  const eH = topHalf - 0.3;
+  addLanternString([-eH, edgeY, eH], [eH, edgeY, eH], 0.3, 8);
+  addLanternString([-eH, edgeY, -eH], [eH, edgeY, -eH], 0.3, 8);
+  addLanternString([-eH, edgeY, -eH], [-eH, edgeY, eH], 0.25, 6);
+  addLanternString([eH, edgeY, -eH], [eH, edgeY, eH], 0.25, 6);
+
+  // Drape along some pyramid edges
+  addLanternString([0, apexY + 0.5, 0], [topHalf - 0.5, topY - 0.3, topHalf - 0.5], 0.2, 5);
+  addLanternString([0, apexY + 0.5, 0], [-topHalf + 0.5, topY - 0.3, topHalf - 0.5], 0.2, 5);
+
+  // --- Frost and crystals around the ledge ---
+  for (let i = 0; i < 60; i++) {
+    const angle = rng() * Math.PI * 2;
+    const radius = topHalf - 0.1 + rng() * 0.4;
+    const fx = Math.cos(angle) * radius;
+    const fz = Math.sin(angle) * radius;
+    const fy = topY + 0.1 + rng() * 0.3;
+
+    if (rng() > 0.5) {
+      const frost = new THREE.Mesh(frostGeo, frostMat);
+      frost.position.set(fx, fy, fz);
+      frost.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+      frost.scale.setScalar(0.5 + rng() * 1.0);
+      group.add(frost);
+    } else {
+      const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+      crystal.position.set(fx, fy + 0.05, fz);
+      crystal.rotation.set(rngRange(-0.3, 0.3), rng() * 6, rngRange(-0.3, 0.3));
+      crystal.scale.setScalar(0.6 + rng() * 0.8);
+      group.add(crystal);
+    }
+  }
+
+  // --- Apex connection point (joins Čachtice ruin below) ---
+  const apexCap = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.25, 1),
+    gilded
+  );
+  apexCap.position.set(0, apexY, 0);
+  group.add(apexCap);
+
+  // Small connector ring at apex
+  const ringGeo = new THREE.TorusGeometry(0.3, 0.04, 8, 12);
+  const ring = new THREE.Mesh(ringGeo, gilded);
+  ring.position.set(0, apexY + 0.1, 0);
+  ring.rotation.x = Math.PI / 2;
+  group.add(ring);
+
+  return group;
+}
+function buildHimeji(THREE){
+var G=new THREE.Group();G.name='Himeji';
+var B=16.0;
+var matW=new THREE.MeshStandardMaterial({color:0xf0e8da,roughness:0.82,metalness:0.0});
+var matS=new THREE.MeshStandardMaterial({color:0x3a3f4a,roughness:0.78,metalness:0.08});
+var matSD=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:0.85,metalness:0.05});
+var matG=new THREE.MeshStandardMaterial({color:0xb8a860,roughness:0.3,metalness:0.7});
+var matWood=new THREE.MeshStandardMaterial({color:0x2a1f15,roughness:0.9,metalness:0.0});
+var matSnow=new THREE.MeshStandardMaterial({color:0xf5f5ff,roughness:0.6,metalness:0.0});
+var matWin=new THREE.MeshStandardMaterial({color:0xffd080,roughness:0.4,metalness:0.1,emissive:0xffa030,emissiveIntensity:0.8});
+var matPlinth=new THREE.MeshStandardMaterial({color:0x4a4a42,roughness:0.85,metalness:0.05});
+var matRed=new THREE.MeshStandardMaterial({color:0x8b1a1a,roughness:0.6,metalness:0.1});
+var matGold=new THREE.MeshStandardMaterial({color:0xd4a840,roughness:0.25,metalness:0.8});
+
+var plinthG=new THREE.Group();plinthG.name='Plinth';
+var baseGeo=new THREE.BoxGeometry(9.2,1.8,9.2);
+var baseM=new THREE.Mesh(baseGeo,matPlinth);baseM.position.set(0,B+0.9,0);plinthG.add(baseM);
+for(var py=0;py<6;py++){for(var side=0;side<4;side++){for(var px=0;px<8;px++){
+var sw=0.9+Math.random()*0.3,sh=0.25+Math.random()*0.05;
+var sg=new THREE.BoxGeometry(sw,sh,0.2);
+var sm=new THREE.Mesh(sg,matPlinth);
+var ang=side*Math.PI/2;var ox=0,oz=0;
+var t=(px-3.5)*1.05;var yy=B+0.15+py*0.28;
+if(side===0){sm.position.set(t,yy,4.6);sm.rotation.y=0;}
+else if(side===1){sm.position.set(4.6,yy,t);sm.rotation.y=Math.PI/2;}
+else if(side===2){sm.position.set(t,yy,-4.6);sm.rotation.y=0;}
+else{sm.position.set(-4.6,yy,t);sm.rotation.y=Math.PI/2;}
+sm.rotation.z=(py%2===0?0.15:-0.15);
+plinthG.add(sm);}}}
+var slopeGeo=new THREE.BufferGeometry();
+var sv=[];var sn=[];
+for(var i=0;i<4;i++){var a=i*Math.PI/2;var ca=Math.cos(a),sa=Math.sin(a);
+var r=4.6;var h=1.8;var r2=3.6;
+var v0=[ca*r,B,sa*r],v1=[-sa*0.5+r*0.9,B,ca*0.5+r*0.9];
+var v2=[ca*r2,B+h,sa*r2],v3=[-sa*0.5+r2*0.9,B+h,ca*0.5+r2*0.9];
+sv.push(v0[0],v0[1],v0[2],v1[0],v1[1],v1[2],v2[0],v2[1],v2[2]);
+sv.push(v1[0],v1[1],v1[2],v3[0],v3[1],v3[2],v2[0],v2[1],v2[2]);
+var nx=ca*0.7,ny=0.7,nz=sa*0.7;
+for(var j=0;j<6;j++)sn.push(nx,ny,nz);}
+slopeGeo.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));
+slopeGeo.setAttribute('normal',new THREE.Float32BufferAttribute(sn,3));
+var slopeM=new THREE.Mesh(slopeGeo,matPlinth);plinthG.add(slopeM);
+G.add(plinthG);
+
+function makeRoof(w,d,yBase,rise,overhang,name){
+var rg=new THREE.Group();rg.name=name||'Roof';
+var rw=w+overhang*2,rd=d+overhang*2;
+var roofGeo=new THREE.ConeGeometry(0,0,4,1);
+roofGeo.dispose();
+var verts=[];var norms=[];var uvs=[];
+var hw=rw/2,hd=rd/2;
+var peak=[0,yBase+rise,0];
+var c0=[hw,yBase,hd],c1=[-hw,yBase,hd],c2=[-hw,yBase,-hd],c3=[hw,yBase,-hd];
+var faces=[[c0,c1,peak],[c1,c2,peak],[c2,c3,peak],[c3,c0,peak]];
+for(var fi=0;fi<4;fi++){var f=faces[fi];
+verts.push(f[0][0],f[0][1],f[0][2],f[1][0],f[1][1],f[1][2],f[2][0],f[2][1],f[2][2]);
+var ex=f[1][0]-f[0][0],ey=f[1][1]-f[0][1],ez=f[1][2]-f[0][2];
+var fx=f[2][0]-f[0][0],fy=f[2][1]-f[0][1],fz=f[2][2]-f[0][2];
+var nx2=ey*fz-ez*fy,ny2=ez*fx-ex*fz,nz2=ex*fy-ey*fx;
+var len=Math.sqrt(nx2*nx2+ny2*ny2+nz2*nz2)||1;
+nx2/=len;ny2/=len;nz2/=len;
+norms.push(nx2,ny2,nz2,nx2,ny2,nz2,nx2,ny2,nz2);
+uvs.push(0,0,1,0,0.5,1);}
+var rGeo=new THREE.BufferGeometry();
+rGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+rGeo.setAttribute('normal',new THREE.Float32BufferAttribute(norms,3));
+rGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+var roofMesh=new THREE.Mesh(rGeo,matS);rg.add(roofMesh);
+var ridgeGeo=new THREE.BoxGeometry(rw*0.7,0.08,0.08);
+var ridge1=new THREE.Mesh(ridgeGeo,matG);ridge1.position.set(0,yBase+rise*0.15,0);ridge1.rotation.y=Math.PI/4;rg.add(ridge1);
+var ridge2=new THREE.Mesh(ridgeGeo,matG);ridge2.position.set(0,yBase+rise*0.15,0);rg.add(ridge2);
+var ornGeo=new THREE.CylinderGeometry(0.06,0.04,0.3,6);
+var orn1=new THREE.Mesh(ornGeo,matGold);orn1.position.set(hw*0.5,yBase+rise*0.5+0.15,hd*0.5);rg.add(orn1);
+var orn2=new THREE.Mesh(ornGeo,matGold);orn2.position.set(-hw*0.5,yBase+rise*0.5+0.15,hd*0.5);rg.add(orn2);
+var orn3=new THREE.Mesh(ornGeo,matGold);orn3.position.set(-hw*0.5,yBase+rise*0.5+0.15,-hd*0.5);rg.add(orn3);
+var orn4=new THREE.Mesh(ornGeo,matGold);orn4.position.set(hw*0.5,yBase+rise*0.5+0.15,-hd*0.5);rg.add(orn4);
+for(var ci=0;ci<4;ci++){
+var ca2=Math.PI/4+ci*Math.PI/2;
+var cx2=Math.cos(ca2)*hw*0.85,cz2=Math.sin(ca2)*hd*0.85;
+var curlGeo=new THREE.CylinderGeometry(0.03,0.01,0.25,5);
+var curlM=new THREE.Mesh(curlGeo,matG);
+curlM.position.set(cx2,yBase+0.12,cz2);
+curlM.rotation.x=0.4*(ci<2?1:-1);curlM.rotation.z=0.3;
+rg.add(curlM);}
+return rg;}
+
+function makeWallSection(w,h,d,name){
+var wg=new THREE.Group();wg.name=name||'Wall';
+var wallGeo=new THREE.BoxGeometry(w,h,d);
+var wallM=new THREE.Mesh(wallGeo,matW);wallM.position.set(0,h/2,0);wg.add(wallM);
+var edgeGeo=new THREE.BoxGeometry(w+0.05,0.06,d+0.05);
+var edgeM=new THREE.Mesh(edgeGeo,matS);edgeM.position.set(0,h,0);wg.add(edgeM);
+return wg;}
+
+function makeWindows(wallW,wallH,count,name){
+var wg=new THREE.Group();wg.name=name||'Windows';
+for(var i=0;i<count;i++){
+var wx=(i-(count-1)/2)*(wallW/(count+1));
+var wGeo=new THREE.BoxGeometry(0.3,0.4,0.05);
+var wM=new THREE.Mesh(wGeo,matWood);wM.position.set(wx,wallH*0.55,wallH>2?0.03:0.03);wg.add(wM);
+var rGeo=new THREE.BoxGeometry(0.25,0.35,0.02);
+var rM=new THREE.Mesh(rGeo,matWin);rM.position.set(wx,wallH*0.55,0.05);wg.add(rM);
+for(var ly=0;ly<3;ly++){
+var lGeo=new THREE.BoxGeometry(0.28,0.02,0.03);
+var lM=new THREE.Mesh(lGeo,matWood);lM.position.set(wx,wallH*0.4+ly*0.12,0.04);wg.add(lM);}
+for(var lx=0;lx<2;lx++){
+var llGeo=new THREE.BoxGeometry(0.02,0.38,0.03);
+var llM=new THREE.Mesh(llGeo,matWood);llM.position.set(wx-0.08+lx*0.16,wallH*0.55,0.04);wg.add(llM);}}
+return wg;}
+
+function makeTier(tierW,tierD,tierH,roofRise,overhang,yOff,name){
+var tg=new THREE.Group();tg.name=name;
+var wall=makeWallSection(tierW,tierH,tierD,name+'Wall');
+wall.position.set(0,yOff,0);tg.add(wall);
+var wins=makeWindows(tierW,tierH,Math.max(2,Math.floor(tierW/1.2)),name+'Wins');
+wins.position.set(0,yOff,tierD/2+0.01);tg.add(wins);
+var wins2=makeWindows(tierW,tierH,Math.max(2,Math.floor(tierW/1.2)),name+'Wins2');
+wins2.position.set(0,yOff,-tierD/2-0.01);wins2.rotation.y=Math.PI;tg.add(wins2);
+var wins3=makeWindows(tierD,tierH,Math.max(1,Math.floor(tierD/1.5)),name+'WinsS');
+wins3.position.set(tierW/2+0.01,yOff,0);wins3.rotation.y=Math.PI/2;tg.add(wins3);
+var wins4=makeWindows(tierD,tierH,Math.max(1,Math.floor(tierD/1.5)),name+'WinsN');
+wins4.position.set(-tierW/2-0.01,yOff,0);wins4.rotation.y=-Math.PI/2;tg.add(wins4);
+var roof=makeRoof(tierW,tierD,yOff+tierH,roofRise,overhang,name+'Roof');
+tg.add(roof);
+var snowGeo=new THREE.BoxGeometry(tierW+overhang*1.5,0.04,tierD+overhang*1.5);
+var snowM=new THREE.Mesh(snowGeo,matSnow);snowM.position.set(0,yOff+tierH+0.02,0);tg.add(snowM);
+return tg;}
+
+var keep1=makeTier(5.5,5.0,2.8,1.8,0.9,0,'Tier1');
+keep1.position.set(0,B+1.8,0);G.add(keep1);
+var keep2=makeTier(4.6,4.2,2.2,1.4,0.8,0,'Tier2');
+keep2.position.set(0,B+5.2,0);G.add(keep2);
+var keep3=makeTier(3.8,3.5,1.8,1.2,0.7,0,'Tier3');
+keep3.position.set(0,B+7.8,0);G.add(keep3);
+var keep4=makeTier(3.0,2.8,1.5,1.0,0.6,0,'Tier4');
+keep4.position.set(0,B+10.0,0);G.add(keep4);
+var keep5=makeTier(2.2,2.0,1.2,0.9,0.5,0,'Tier5');
+keep5.position.set(0,B+11.8,0);G.add(keep5);
+
+var spireGeo=new THREE.CylinderGeometry(0.03,0.06,1.2,6);
+var spire=new THREE.Mesh(spireGeo,matGold);spire.position.set(0,B+13.5,0);G.add(spire);
+var orbGeo=new THREE.SphereGeometry(0.12,8,6);
+var orb=new THREE.Mesh(orbGeo,matGold);orb.position.set(0,B+14.1,0);G.add(orb);
+
+var gableShape=new THREE.Shape();
+gableShape.moveTo(-0.6,0);gableShape.lineTo(0,0.8);gableShape.lineTo(0.6,0);gableShape.lineTo(-0.6,0);
+var gableGeo2=new THREE.ShapeGeometry(gableShape);
+for(var gi=0;gi<3;gi++){
+var ga=new THREE.Mesh(gableGeo2,matW);
+ga.position.set(0,B+5.5+gi*2.5,2.6-gi*0.2);
+ga.scale.set(0.7-gi*0.1,0.7-gi*0.1,1);G.add(ga);
+var ga2=new THREE.Mesh(gableGeo2,matW);
+ga2.position.set(0,B+5.5+gi*2.5,-2.6+gi*0.2);
+ga2.rotation.y=Math.PI;
+ga2.scale.set(0.7-gi*0.1,0.7-gi*0.1,1);G.add(ga2);}
+
+var curvedGableShape=new THREE.Shape();
+curvedGableShape.moveTo(-0.5,0);
+curvedGableShape.quadraticCurveTo(-0.25,0.7,0,0.85);
+curvedGableShape.quadraticCurveTo(0.25,0.7,0.5,0);
+curvedGableShape.lineTo(-0.5,0);
+var cgGeo=new THREE.ShapeGeometry(curvedGableShape);
+for(var ci2=0;ci2<2;ci2++){
+var cg=new THREE.Mesh(cgGeo,matW);
+cg.position.set(2.2-ci2*0.3,B+7+ci2*3,0);
+cg.rotation.y=Math.PI/2;
+cg.scale.set(0.8,0.8,1);G.add(cg);
+var cg2=new THREE.Mesh(cgGeo,matW);
+cg2.position.set(-2.2+ci2*0.3,B+7+ci2*3,0);
+cg2.rotation.y=-Math.PI/2;
+cg2.scale.set(0.8,0.8,1);G.add(cg2);}
+
+var smallKeep1=new THREE.Group();smallKeep1.name='SmallKeep1';
+var sk1w=makeWallSection(2.0,2.5,1.8,'SK1Wall');sk1w.position.set(0,0,0);smallKeep1.add(sk1w);
+var sk1r=makeRoof(2.0,1.8,2.5,1.0,0.5,'SK1Roof');smallKeep1.add(sk1r);
+var sk1w2=makeWindows(2.0,2.5,2,'SK1W');sk1w2.position.set(0,0,0.91);smallKeep1.add(sk1w2);
+smallKeep1.position.set(3.8,B+1.8,3.0);G.add(smallKeep1);
+
+var smallKeep2=new THREE.Group();smallKeep2.name='SmallKeep2';
+var sk2w=makeWallSection(1.8,2.2,1.6,'SK2Wall');sk2w.position.set(0,0,0);smallKeep2.add(sk2w);
+var sk2r=makeRoof(1.8,1.6,2.2,0.9,0.45,'SK2Roof');smallKeep2.add(sk2r);
+var sk2w2=makeWindows(1.8,2.2,2,'SK2W');sk2w2.position.set(0,0,0.81);smallKeep2.add(sk2w2);
+smallKeep2.position.set(-3.5,B+1.8,-3.2);G.add(smallKeep2);
+
+var corr1=new THREE.Group();corr1.name='Corridor1';
+var cGeo=new THREE.BoxGeometry(2.5,1.2,0.8);
+var cM=new THREE.Mesh(cGeo,matW);cM.position.set(0,0.6,0);corr1.add(cM);
+var crGeo=new THREE.BoxGeometry(2.7,0.15,1.0);
+var crM=new THREE.Mesh(crGeo,matS);crM.position.set(0,1.25,0);corr1.add(crM);
+corr1.position.set(2.0,B+1.8,2.5);corr1.rotation.y=Math.PI/6;G.add(corr1);
+
+var corr2=new THREE.Group();corr2.name='Corridor2';
+var c2Geo=new THREE.BoxGeometry(2.0,1.2,0.8);
+var c2M=new THREE.Mesh(c2Geo,matW);c2M.position.set(0,0.6,0);corr2.add(c2M);
+var cr2Geo=new THREE.BoxGeometry(2.2,0.15,1.0);
+var cr2M=new THREE.Mesh(cr2Geo,matS);cr2M.position.set(0,1.25,0);corr2.add(cr2M);
+corr2.position.set(-2.5,B+1.8,-2.2);corr2.rotation.y=-Math.PI/5;G.add(corr2);
+
+var gate=new THREE.Group();gate.name='Gate';
+var gp1=new THREE.Mesh(new THREE.BoxGeometry(0.3,2.5,0.3),matWood);gp1.position.set(-0.7,1.25,0);gate.add(gp1);
+var gp2=new THREE.Mesh(new THREE.BoxGeometry(0.3,2.5,0.3),matWood);gp2.position.set(0.7,1.25,0);gate.add(gp2);
+var gb=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.2,0.3),matWood);gb.position.set(0,2.4,0);gate.add(gb);
+var grf=makeRoof(2.0,0.6,2.5,0.6,0.3,'GateRoof');gate.add(grf);
+gate.position.set(0,B+1.8,4.8);G.add(gate);
+
+var xmasG=new THREE.Group();xmasG.name='ChristmasDecor';
+var treeGeo=new THREE.ConeGeometry(0.3,1.0,6);
+var treeM=new THREE.Mesh(treeGeo,matRed);treeM.position.set(1.5,B+2.3,3.5);xmasG.add(treeM);
+var treeG2=new THREE.ConeGeometry(0.2,0.6,6);
+var tree2=new THREE.Mesh(treeG2,matRed);tree2.position.set(-1.2,B+2.1,3.8);xmasG.add(tree2);
+var starGeo=new THREE.OctahedronGeometry(0.08,0);
+var starM=new THREE.Mesh(starGeo,matGold);starM.position.set(1.5,B+2.9,3.5);xmasG.add(starM);
+var star2=new THREE.Mesh(starGeo,matGold);star2.position.set(-1.2,B+2.5,3.8);xmasG.add(star2);
+for(var li=0;li<12;li++){
+var lGeo2=new THREE.SphereGeometry(0.04,4,4);
+var lMat=li%3===0?new THREE.MeshStandardMaterial({color:0xff2020,emissive:0xff1010,emissiveIntensity:0.6,roughness:0.3}):
+li%3===1?new THREE.MeshStandardMaterial({color:0x20ff40,emissive:0x10cc30,emissiveIntensity:0.5,roughness:0.3}):
+new THREE.MeshStandardMaterial({color:0xffcc00,emissive:0xffaa00,emissiveIntensity:0.5,roughness:0.3});
+var lM2=new THREE.Mesh(lGeo2,lMat);
+var la=li*Math.PI*2/12;
+lM2.position.set(Math.cos(la)*2.8,B+4.5+Math.sin(li*0.8)*0.3,Math.sin(la)*2.8);
+xmasG.add(lM2);}
+for(var wi=0;wi<8;wi++){
+var wChainGeo=new THREE.BoxGeometry(0.02,0.02,0.6);
+var wChainM=new THREE.Mesh(wChainGeo,matGold);
+var wa=wi*Math.PI/4;
+wChainM.position.set(Math.cos(wa)*3.2,B+6.0,Math.sin(wa)*3.2);
+wChainM.rotation.y=wa;xmasG.add(wChainM);
+var bulbGeo=new THREE.SphereGeometry(0.035,4,4);
+for(var bi=0;bi<3;bi++){
+var bMat=bi%2===0?matWin:matRed;
+var bulb=new THREE.Mesh(bulbGeo,bMat);
+bulb.position.set(Math.cos(wa)*3.2,B+5.9+bi*0.15,Math.sin(wa)*3.2+bi*0.2-0.2);
+bulb.rotation.y=wa;xmasG.add(bulb);}}
+G.add(xmasG);
+
+var snowAccG=new THREE.Group();snowAccG.name='SnowAccents';
+for(var si=0;si<15;si++){
+var sa=Math.random()*Math.PI*2;var sr=2+Math.random()*3;
+var sGeo2=new THREE.SphereGeometry(0.05+Math.random()*0.08,4,3);
+var sM=new THREE.Mesh(sGeo2,matSnow);
+sM.position.set(Math.cos(sa)*sr,B+1.85+Math.random()*0.1,Math.sin(sa)*sr);
+sM.scale.y=0.3;snowAccG.add(sM);}
+for(var ri=0;ri<8;ri++){
+var ra=ri*Math.PI/4;var rr=3.5;
+var rsGeo=new THREE.BoxGeometry(0.6,0.03,0.15);
+var rsM=new THREE.Mesh(rsGeo,matSnow);
+rsM.position.set(Math.cos(ra)*rr,B+3.8+ri*0.8,Math.sin(ra)*rr);
+rsM.rotation.y=ra;snowAccG.add(rsM);}
+G.add(snowAccG);
+
+var roofDetailG=new THREE.Group();roofDetailG.name='RoofTileDetail';
+for(var t=0;t<5;t++){
+var tw=[5.5,4.6,3.8,3.0,2.2][t];
+var ty=[B+1.8+2.8,B+5.2+2.2,B+7.8+1.8,B+10.0+1.5,B+11.8+1.2][t];
+var oh=[0.9,0.8,0.7,0.6,0.5][t];
+var tileRows=Math.floor(tw/0.4);
+for(var tr=0;tr<tileRows;tr++){
+var tx=(tr-(tileRows-1)/2)*0.4;
+var tGeo3=new THREE.BoxGeometry(0.06,0.04,tw+oh);
+var tM3=new THREE.Mesh(tGeo3,matSD);
+tM3.position.set(tx,ty-0.5,0);
+tM3.rotation.x=0.3;tM3.rotation.y=Math.PI/2;
+roofDetailG.add(tM3);}}
+G.add(roofDetailG);
+
+return G;}
+
+// --- Build architecture ---
+const exportRoot=new THREE.Group();
+exportRoot.name='exportRoot';
+scene.add(exportRoot);
+
+const cachticeGroup=buildCachtice(THREE);
+const pyramidGroup=buildInvertedPyramid(THREE);
+const himejiGroup=buildHimeji(THREE);
+
+cachticeGroup.name='cachtice';
+pyramidGroup.name='pyramid';
+himejiGroup.name='himeji';
+
+exportRoot.add(cachticeGroup);
+exportRoot.add(pyramidGroup);
+exportRoot.add(himejiGroup);
+
+// Enable shadows on all meshes
+exportRoot.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+
+// --- Snow system ---
+const snowCount=3000;
+const snowGeo=new THREE.BufferGeometry();
+const snowPos=new Float32Array(snowCount*3);
+const snowVel=new Float32Array(snowCount);
+const snowDrift=new Float32Array(snowCount);
+for(let i=0;i<snowCount;i++){
+  snowPos[i*3]=(Math.random()-0.5)*50;
+  snowPos[i*3+1]=Math.random()*30;
+  snowPos[i*3+2]=(Math.random()-0.5)*50;
+  snowVel[i]=0.01+Math.random()*0.025;
+  snowDrift[i]=(Math.random()-0.5)*0.005;
+}
+snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+const snowMat=new THREE.PointsMaterial({color:0xffffff,size:0.08,transparent:true,opacity:0.7,sizeAttenuation:true});
+const snowSystem=new THREE.Points(snowGeo,snowMat);
+scene.add(snowSystem);
+
+// --- OrbitControls ---
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.dampingFactor=0.08;
+controls.minDistance=3;
+controls.maxDistance=80;
+controls.maxPolarAngle=Math.PI*0.85;
+controls.target.set(0,5,0);
+
+// --- Camera fitting ---
+function fitCameraToArchitecture(){
+  const box=new THREE.Box3().setFromObject(exportRoot);
+  const center=box.getCenter(new THREE.Vector3());
+  const size=box.getSize(new THREE.Vector3());
+  const maxDim=Math.max(size.x,size.y,size.z);
+  const fovV=camera.fov*Math.PI/180;
+  const fovH=2*Math.atan(Math.tan(fovV/2)*camera.aspect);
+  // Three-quarter angle
+  const angle=Math.PI*0.25;
+  const elev=Math.PI*0.18;
+  const dir=new THREE.Vector3(Math.sin(angle)*Math.cos(elev),Math.sin(elev),Math.cos(angle)*Math.cos(elev)).normalize();
+  // Project bounding corners to find required distance
+  const corners=[
+    new THREE.Vector3(box.min.x,box.min.y,box.min.z),
+    new THREE.Vector3(box.max.x,box.min.y,box.min.z),
+    new THREE.Vector3(box.min.x,box.max.y,box.min.z),
+    new THREE.Vector3(box.max.x,box.max.y,box.min.z),
+    new THREE.Vector3(box.min.x,box.min.y,box.max.z),
+    new THREE.Vector3(box.max.x,box.min.y,box.max.z),
+    new THREE.Vector3(box.min.x,box.max.y,box.max.z),
+    new THREE.Vector3(box.max.x,box.max.y,box.max.z)
+  ];
+  let maxDist=0;
+  const margin=1.35;
+  for(const c of corners){
+    const rel=c.clone().sub(center);
+    const depth=rel.dot(dir);
+    const perpX=Math.abs(rel.clone().add(dir.clone().multiplyScalar(-depth)).x);
+    const perpY=Math.abs(rel.clone().add(dir.clone().multiplyScalar(-depth)).y);
+    const needX=perpX/Math.tan(fovH/2);
+    const needY=perpY/Math.tan(fovV/2);
+    const d=Math.max(needX,needY)+depth;
+    if(d>maxDist)maxDist=d;
+  }
+  const dist=maxDist*margin;
+  camera.position.copy(center).add(dir.multiplyScalar(dist));
+  camera.lookAt(center);
+  controls.target.copy(center);
+  controls.update();
+}
+
+// Store default camera state
+let defaultCamPos=new THREE.Vector3();
+let defaultTarget=new THREE.Vector3();
+
+function saveDefaultView(){
+  fitCameraToArchitecture();
+  defaultCamPos.copy(camera.position);
+  defaultTarget.copy(controls.target);
+}
+
+// --- Focus system ---
+const focusTargets={
+  all:()=>({target:controls.target.clone(),dist:defaultCamPos.distanceTo(defaultTarget)}),
+  cachtice:()=>{
+    const b=new THREE.Box3().setFromObject(cachticeGroup);
+    return{target:b.getCenter(new THREE.Vector3()),dist:b.getSize(new THREE.Vector3()).length()*2.2};
+  },
+  pyramid:()=>{
+    const b=new THREE.Box3().setFromObject(pyramidGroup);
+    return{target:b.getCenter(new THREE.Vector3()),dist:b.getSize(new THREE.Vector3()).length()*2.2};
+  },
+  himeji:()=>{
+    const b=new THREE.Box3().setFromObject(himejiGroup);
+    return{target:b.getCenter(new THREE.Vector3()),dist:b.getSize(new THREE.Vector3()).length()*2.2};
+  }
+};
+
+let animating=false;
+function animateCamera(newTarget,newDist){
+  if(animating)return;
+  animating=true;
+  const startPos=camera.position.clone();
+  const startTarget=controls.target.clone();
+  const dir=startPos.clone().sub(startTarget).normalize();
+  const endTarget=newTarget.clone();
+  const endPos=endTarget.clone().add(dir.multiplyScalar(newDist));
+  let t=0;
+  function step(){
+    t+=0.03;
+    if(t>=1){t=1;animating=false;}
+    const e=1-Math.pow(1-t,3);
+    camera.position.lerpVectors(startPos,endPos,e);
+    controls.target.lerpVectors(startTarget,endTarget,e);
+    controls.update();
+    if(t<1)requestAnimationFrame(step);
+  }
+  step();
+}
+
+function focusOn(name){
+  const fn=focusTargets[name]||focusTargets.all;
+  const{target,dist}=fn();
+  animateCamera(target,dist);
+  document.querySelectorAll('#btn-row button').forEach(b=>b.classList.remove('active'));
+  const btnMap={all:'btn-all',cachtice:'btn-cachtice',pyramid:'btn-pyramid',himeji:'btn-himeji'};
+  const el=document.getElementById(btnMap[name]);
+  if(el)el.classList.add('active');
+}
+
+window.__showcaseFocus=focusOn;
+
+document.getElementById('btn-all').addEventListener('click',()=>focusOn('all'));
+document.getElementById('btn-cachtice').addEventListener('click',()=>focusOn('cachtice'));
+document.getElementById('btn-pyramid').addEventListener('click',()=>focusOn('pyramid'));
+document.getElementById('btn-himeji').addEventListener('click',()=>focusOn('himeji'));
+
+// --- Explode slider ---
+const explodeSlider=document.getElementById('explode-slider');
+const groupBaseY=[];
+// We'll set base Y after fitting
+let explodeInitialized=false;
+let currentExplode=0;
+
+function applyExplode(val){
+  if(!explodeInitialized)return;
+  currentExplode=val;
+  cachticeGroup.position.y=groupBaseY[0]+val*4;
+  pyramidGroup.position.y=groupBaseY[1];
+  himejiGroup.position.y=groupBaseY[2]-val*4;
+}
+
+explodeSlider.addEventListener('input',e=>applyExplode(parseFloat(e.target.value)));
+
+// --- GLB Export ---
+window.__showcaseGLB=async function(){
+  const savedExplode=currentExplode;
+  applyExplode(0);
+  const exporter=new GLTFExporter();
+  const buf=await exporter.parseAsync(exportRoot,{binary:true});
+  applyExplode(savedExplode);
+  return buf;
+};
+
+// --- Resize ---
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// --- Animation loop ---
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=clock.getDelta();
+  // Snow
+  const pos=snowGeo.attributes.position;
+  for(let i=0;i<snowCount;i++){
+    pos.array[i*3+1]-=snowVel[i]*dt*60;
+    pos.array[i*3]+=snowDrift[i]*dt*60;
+    if(pos.array[i*3+1]<-1){
+      pos.array[i*3+1]=25+Math.random()*5;
+      pos.array[i*3]=(Math.random()-0.5)*50;
+      pos.array[i*3+2]=(Math.random()-0.5)*50;
+    }
+  }
+  pos.needsUpdate=true;
+  controls.update();
+  renderer.render(scene,camera);
+}
+
+// --- Init ---
+saveDefaultView();
+// Set base Y for explode
+groupBaseY[0]=cachticeGroup.position.y;
+groupBaseY[1]=pyramidGroup.position.y;
+groupBaseY[2]=himejiGroup.position.y;
+explodeInitialized=true;
+
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+{
+  "prompt": [
+    0,
+    "f8a2501a-3e77-40b0-a0e1-5c2a574847ca",
+    {
+      "1": {
+        "class_type": "UNETLoader",
+        "inputs": {
+          "unet_name": "moss_image_sft_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        }
+      },
+      "2": {
+        "class_type": "CLIPLoader",
+        "inputs": {
+          "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+          "type": "moss_image",
+          "device": "default"
+        }
+      },
+      "3": {
+        "class_type": "VAELoader",
+        "inputs": {
+          "vae_name": "flux2-vae_small.safetensors"
+        }
+      },
+      "4": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "clip": [
+            "2",
+            0
+          ],
+          "text": "A 768×512 landscape illustration of a cluttered retro space office desk viewed from a first-person seated perspective. Foreground: a chunky beige mechanical keyboard with round keycaps sits at the bottom edge, slightly angled, a red rubber stamp resting on its right side, a single coffee ring stain on the desk surface. Midground: three towering stacks of cream-colored paper documents held by rusted metal clips, one stack leaning precariously, a brass desk lamp casting a warm cone of amber light onto the papers, a small potted dead cactus in a concrete pot, scattered sticky notes in faded yellow and pale green stuck to the monitor bezel. Background: a large rectangular porthole window reveals deep space — a muted teal void with tiny white star dots and a partial view of a rust-orange planet in the lower-left corner of the window; the window frame is thick riveted steel with a faint condensation ring. On the desk surface near the window, a rotary phone with a coiled cord and a bent antenna. The desk itself is scratched dark walnut laminate with rounded chrome edge trim. Palette: warm amber lamplight, muted teal from space, cream paper, rust-orange accents, dark brown desk, pale green sticky notes. Material textures: matte metal, aged paper grain, chipped laminate, frosted glass of the porthole. Lighting is warm and directional from the desk lamp on the left, with cool ambient blue-teal fill from the window behind. Framing is tight and intimate, the desk fills two-thirds of the canvas, the window occupies the upper-right quadrant. Style: clean-edged retro illustration with flat color fills and minimal shading, no text anywhere in the image, no logos, no watermarks, no ornamental borders."
+        }
+      },
+      "5": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "clip": [
+            "2",
+            0
+          ],
+          "text": ""
+        }
+      },
+      "6": {
+        "class_type": "EmptyFlux2LatentImage",
+        "inputs": {
+          "width": 1024,
+          "height": 768,
+          "batch_size": 1
+        }
+      },
+      "7": {
+        "class_type": "KSampler",
+        "inputs": {
+          "model": [
+            "1",
+            0
+          ],
+          "positive": [
+            "4",
+            0
+          ],
+          "negative": [
+            "5",
+            0
+          ],
+          "latent_image": [
+            "6",
+            0
+          ],
+          "seed": 940022,
+          "steps": 32,
+          "cfg": 3.0,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "8": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "7",
+            0
+          ],
+          "vae": [
+            "3",
+            0
+          ]
+        }
+      },
+      "9": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "8",
+            0
+          ],
+          "filename_prefix": "showcase/moss-desk-manual"
+        }
+      }
+    },
+    {
+      "client_id": "qwen4-showcase-moss-22",
+      "create_time": 1796386952606
+    },
+    [
+      "9"
+    ]
+  ],
+  "outputs": {
+    "9": {
+      "images": [
+        {
+          "filename": "moss-desk-manual_00001_.png",
+          "subfolder": "showcase",
+          "type": "output",
+          "metadata": {
+            "kind": "image",
+            "width": 1024,
+            "height": 768
+          }
+        }
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "f8a2501a-3e77-40b0-a0e1-5c2a574847ca",
+          "timestamp": 1796386952608
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [],
+          "prompt_id": "f8a2501a-3e77-40b0-a0e1-5c2a574847ca",
+          "timestamp": 1796386952611
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "f8a2501a-3e77-40b0-a0e1-5c2a574847ca",
+          "timestamp": 1796387111427
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "9": {
+      "node_id": "9",
+      "display_node": "9",
+      "parent_node": null,
+      "real_node_id": "9"
+    }
+  }
+}

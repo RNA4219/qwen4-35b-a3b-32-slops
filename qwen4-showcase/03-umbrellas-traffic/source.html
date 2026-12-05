@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>傘の信号所</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#080810;overflow:hidden;font-family:sans-serif;color:#eee;display:flex;flex-direction:column;align-items:center;height:100vh}
+canvas{display:block;width:100%;height:100%;position:absolute;top:0;left:0}
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
+#hud{position:absolute;top:12px;left:16px;font-size:15px;text-shadow:0 1px 4px #000;pointer-events:none}
+#hud span{display:block;margin:2px 0}
+#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:auto}
+#msg h1{font-size:28px;margin-bottom:8px;text-shadow:0 2px 8px #000}
+#msg p{font-size:14px;margin:4px 0;opacity:.85}
+#startBtn{pointer-events:auto;margin-top:16px;padding:14px 36px;font-size:18px;background:#e8c840;color:#111;border:none;border-radius:6px;cursor:pointer;min-width:48px;min-height:48px;font-weight:bold}
+#startBtn:hover{background:#f0d860}
+#startBtn:focus{outline:3px solid #fff;outline-offset:2px}
+#startBtn:active{background:#d0b030}
+#statusBar{position:absolute;top:12px;right:16px;font-size:14px;text-align:right;text-shadow:0 1px 4px #000}
+#touchHint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:13px;opacity:.6;text-shadow:0 1px 3px #000}
+#flashOverlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5;opacity:0;transition:opacity .15s}
+</style>
+</head>
+<body>
+<div id="ui">
+<div id="hud"><span id="scoreDisplay">スコア: 0</span><span id="levelDisplay">ラウンド: 1</span><span id="timerDisplay"></span></div>
+<div id="statusBar"><span id="signalDisplay"></span></div>
+<div id="msg">
+<h1>☂ 傘の信号所 ☂</h1>
+<p>雨の交差点を渡れ。信号が逆転する！</p>
+<p>矢印キー / タップで移動。傘の衝突を避け、安全に渡り切ろう。</p>
+<button id="startBtn" aria-label="ゲームを開始する">はじめる</button>
+</div>
+<div id="touchHint">矢印キー or 画面タップで操作</div>
+</div>
+<div id="flashOverlay"></div>
+<output id="gameStatus" role="status" aria-live="polite" style="position:absolute;left:-9999px"></output>
+
+<script type="module">
+import*as THREE from'three';
+
+const W=window.innerWidth, H=window.innerHeight;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a0a18);
+scene.fog=new THREE.FogExp2(0x0a0a18,0.018);
+
+const camera=new THREE.PerspectiveCamera(50,W/H,0.1,200);
+camera.position.set(0,28,22);
+camera.lookAt(0,0,0);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(W,H);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=0.9;
+document.body.prepend(renderer.domElement);
+
+const ambLight=new THREE.AmbientLight(0x334466,0.6);
+scene.add(ambLight);
+const dirLight=new THREE.DirectionalLight(0xffeedd,0.8);
+dirLight.position.set(8,20,10);
+dirLight.castShadow=true;
+dirLight.shadow.mapSize.set(1024,1024);
+dirLight.shadow.camera.far=60;
+dirLight.shadow.camera.left=-20;
+dirLight.shadow.camera.right=20;
+dirLight.shadow.camera.top=20;
+dirLight.shadow.camera.bottom=-20;
+scene.add(dirLight);
+
+const pointL1=new THREE.PointLight(0xff4444,0,15);
+pointL1.position.set(-6,5,-6);
+scene.add(pointL1);
+const pointL2=new THREE.PointLight(0x44ff44,0,15);
+pointL2.position.set(6,5,6);
+scene.add(pointL2);
+
+// Ground
+const groundGeo=new THREE.PlaneGeometry(60,60);
+const groundMat=new THREE.MeshStandardMaterial({color:0x222233,roughness:0.3,metalness:0.1});
+const ground=new THREE.Mesh(groundGeo,groundMat);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Road markings
+function addRoad(w,h,px,pz,rot){
+const g=new THREE.PlaneGeometry(w,h);
+const m=new THREE.MeshStandardMaterial({color:0x333344,roughness:0.4});
+const r=new THREE.Mesh(g,m);
+r.rotation.x=-Math.PI/2;
+r.rotation.z=rot||0;
+r.position.set(px,0.02,pz);
+scene.add(r);
+}
+addRoad(8,40,0,0);
+addRoad(40,8,0,0);
+
+// Crosswalk stripes
+function addStripes(cx,cz,rot){
+for(let i=-3;i<=3;i++){
+const g=new THREE.PlaneGeometry(0.6,3);
+const m=new THREE.MeshStandardMaterial({color:0xcccccc,roughness:0.5});
+const s=new THREE.Mesh(g,m);
+s.rotation.x=-Math.PI/2;
+s.rotation.z=rot;
+if(rot===0){s.position.set(cx+i*1.2,0.03,cz);}
+else{s.position.set(cx,0.03,cz+i*1.2);}
+scene.add(s);
+}}
+addStripes(0,-14,0);
+addStripes(0,14,0);
+addStripes(-14,0,Math.PI/2);
+addStripes(14,0,Math.PI/2);
+
+// Center line dashes
+for(let i=-18;i<18;i+=3){
+if(Math.abs(i)<5)continue;
+const g=new THREE.PlaneGeometry(0.3,1.5);
+const m=new THREE.MeshStandardMaterial({color:0xdddd44,roughness:0.5});
+const d=new THREE.Mesh(g,m);
+d.rotation.x=-Math.PI/2;
+d.position.set(0,0.02,i);
+scene.add(d);
+const d2=d.clone();
+d2.rotation.z=Math.PI/2;
+d2.position.set(i,0.02,0);
+scene.add(d2);
+}
+
+// Puddles
+for(let i=0;i<20;i++){
+const r=0.5+Math.random()*1.5;
+const g=new THREE.CircleGeometry(r,16);
+const m=new THREE.MeshStandardMaterial({color:0x1a1a30,roughness:0.05,metalness:0.8});
+const p=new THREE.Mesh(g,m);
+p.rotation.x=-Math.PI/2;
+p.position.set((Math.random()-0.5)*30,0.01,(Math.random()-0.5)*30);
+scene.add(p);
+}
+
+// Traffic lights (4 corners)
+const signalMeshes=[];
+const signalPositions=[[-5,0,-5],[5,0,-5],[-5,0,5],[5,0,5]];
+signalPositions.forEach(([x,,z])=>{
+const poleG=new THREE.CylinderGeometry(0.1,0.12,4,8);
+const poleM=new THREE.MeshStandardMaterial({color:0x444444,metalness:0.8});
+const pole=new THREE.Mesh(poleG,poleM);
+pole.position.set(x,2,z);
+pole.castShadow=true;
+scene.add(pole);
+
+const boxG=new THREE.BoxGeometry(0.8,1.8,0.5);
+const boxM=new THREE.MeshStandardMaterial({color:0x222222});
+const box=new THREE.Mesh(boxG,boxM);
+box.position.set(x,4.2,z);
+scene.add(box);
+
+const redG=new THREE.SphereGeometry(0.2,12,12);
+const redM=new THREE.MeshStandardMaterial({color:0x330000,emissive:0x000000});
+const red=new THREE.Mesh(redG,redM);
+red.position.set(x,4.7,z+0.26);
+scene.add(red);
+
+const grnM=new THREE.MeshStandardMaterial({color:0x003300,emissive:0x000000});
+const grn=new THREE.Mesh(redG.clone(),grnM);
+grn.position.set(x,3.7,z+0.26);
+scene.add(grn);
+
+signalMeshes.push({red,grn,x,z});
+});
+
+// Rain particles
+const rainCount=6000;
+const rainGeo=new THREE.BufferGeometry();
+const rainPos=new Float32Array(rainCount*3);
+const rainVel=new Float32Array(rainCount);
+for(let i=0;i<rainCount;i++){
+rainPos[i*3]=(Math.random()-0.5)*50;
+rainPos[i*3+1]=Math.random()*25;
+rainPos[i*3+2]=(Math.random()-0.5)*50;
+rainVel[i]=8+Math.random()*12;
+}
+rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+const rainMat=new THREE.PointsMaterial({color:0x8899bb,size:0.08,transparent:true,opacity:0.6});
+const rainMesh=new THREE.Points(rainGeo,rainMat);
+scene.add(rainMesh);
+
+// Umbrella collision flash sprites
+const flashGeo=new THREE.RingGeometry(0.1,1.2,16);
+const flashMat=new THREE.MeshBasicMaterial({color:0xffff44,transparent:true,opacity:0,side:THREE.DoubleSide});
+const flashes=[];
+for(let i=0;i<8;i++){
+const f=new THREE.Mesh(flashGeo.clone(),flashMat.clone());
+f.rotation.x=-Math.PI/2;
+f.position.y=0.5;
+f.visible=false;
+scene.add(f);
+flashes.push({mesh:f,life:0});
+}
+
+function triggerFlash(x,z){
+const fl=flashes.find(f=>f.life<=0);
+if(!fl)return;
+fl.life=1;
+fl.mesh.visible=true;
+fl.mesh.position.set(x,0.5,z);
+fl.mesh.material.opacity=1;
+fl.mesh.scale.set(0.3,0.3,0.3);
+// Screen flash
+const ov=document.getElementById('flashOverlay');
+ov.style.background=`rgba(255,255,100,0.25)`;
+ov.style.opacity='1';
+setTimeout(()=>{ov.style.opacity='0';},150);
+}
+
+// Umbrella colors
+const umbrellaColors=[0xe03030,0x3060e0,0xe0c020,0x30c050,0xe06090,0x9040e0,0xe08030,0x30c0c0,0xffffff,0x222222];
+
+// Player
+const playerGroup=new THREE.Group();
+const bodyG=new THREE.CylinderGeometry(0.25,0.3,1.2,8);
+const bodyM=new THREE.MeshStandardMaterial({color:0x333355});
+const body=new THREE.Mesh(bodyG,bodyM);
+body.position.y=0.6;
+body.castShadow=true;
+playerGroup.add(body);
+
+const headG=new THREE.SphereGeometry(0.25,8,8);
+const headM=new THREE.MeshStandardMaterial({color:0xffcc99});
+const head=new THREE.Mesh(headG,headM);
+head.position.y=1.4;
+head.castShadow=true;
+playerGroup.add(head);
+
+// Umbrella on player
+const umbPivot=new THREE.Group();
+const stickG=new THREE.CylinderGeometry(0.03,0.03,1.2,4);
+const stickM=new THREE.MeshStandardMaterial({color:0x666666});
+const stick=new THREE.Mesh(stickG,stickM);
+stick.position.y=0.6;
+umbPivot.add(stick);
+
+const canopyG=new THREE.ConeGeometry(0.9,0.4,8,1,true);
+const canopyM=new THREE.MeshStandardMaterial({color:0xe03030,side:THREE.DoubleSide,roughness:0.6});
+const canopy=new THREE.Mesh(canopyG,canopyM);
+canopy.position.y=1.3;
+canopy.castShadow=true;
+umbPivot.add(canopy);
+umbPivot.position.set(0.15,1.2,0);
+playerGroup.add(umbPivot);
+
+playerGroup.position.set(0,0,-18);
+scene.add(playerGroup);
+
+// NPC umbrella walkers
+const npcPool=[];
+function createNPC(){
+const g=new THREE.Group();
+const bG=new THREE.CylinderGeometry(0.25,0.3,1.2,8);
+const bM=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(Math.random(),0.3,0.3)});
+const b=new THREE.Mesh(bG,bM);
+b.position.y=0.6;
+b.castShadow=true;
+g.add(b);
+const hG=new THREE.SphereGeometry(0.25,8,8);
+const hM=new THREE.MeshStandardMaterial({color:new THREE.Color(0xffcc99).offsetHSL(Math.random()*0.1-0.05,0,0)});
+const h=new THREE.Mesh(hG,hM);
+h.position.y=1.4;
+g.add(h);
+const p=new THREE.Group();
+const sG=new THREE.CylinderGeometry(0.03,0.03,1.2,4);
+const sM=new THREE.MeshStandardMaterial({color:0x555555});
+const s=new THREE.Mesh(sG,sM);
+s.position.y=0.6;
+p.add(s);
+const cG=new THREE.ConeGeometry(0.85,0.35,8,1,true);
+const cM=new THREE.MeshStandardMaterial({color:umbrellaColors[Math.floor(Math.random()*umbrellaColors.length)],side:THREE.DoubleSide});
+const c=new THREE.Mesh(cG,cM);
+c.position.y=1.25;
+c.castShadow=true;
+p.add(c);
+p.position.set(0.15,1.2,0);
+g.add(p);
+scene.add(g);
+return{group:g,umbrella:p,canopy:c,active:false,axis:'x',dir:1,speed:2};
+}
+for(let i=0;i<20;i++)npcPool.push(createNPC());
+
+// Game state
+let phase='ready';
+let score=0;
+let round=1;
+let signalState='green';// green = vertical passable, red = horizontal
+let signalTimer=0;
+let signalInterval=4;
+let playerSpeed=6;
+let npcSpeedBase=2;
+let spawnTimer=0;
+let collisionCooldown=0;
+let moveDir={x:0,z:0};
+let playerAlive=true;
+let crossingsNeeded=3;
+let crossings=0;
+let roundTime=0;
+let maxRoundTime=20;
+let shakeAmount=0;
+let reverseWarning=0;
+
+window.__showcaseState=()=>({phase,score});
+
+// Input
+const keys={};
+document.addEventListener('keydown',e=>{
+keys[e.key]=true;
+if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight')e.preventDefault();
+if(e.key===' '&&phase==='ready'){startGame();e.preventDefault();}
+if(e.key===' '&&phase==='ended'){restartGame();e.preventDefault();}
+});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+
+// Touch
+let touchStart=null;
+renderer.domElement.addEventListener('touchstart',e=>{
+const t=e.touches[0];
+touchStart={x:t.clientX,y:t.clientY};
+e.preventDefault();
+},{passive:false});
+renderer.domElement.addEventListener('touchend',e=>{
+if(!touchStart)return;
+const t=e.changedTouches[0];
+const dx=t.clientX-touchStart.x;
+const dy=t.clientY-touchStart.y;
+const dist=Math.sqrt(dx*dx+dy*dy);
+if(dist>20){
+if(Math.abs(dx)>Math.abs(dy)){
+keys._touchX=dx>0?1:-1;keys._touchZ=0;
+}else{
+keys._touchZ=dy>0?-1:1;keys._touchX=0;
+}
+setTimeout(()=>{keys._touchX=0;keys._touchZ=0;},300);
+}
+touchStart=null;
+e.preventDefault();
+},{passive:false});
+
+document.getElementById('startBtn').addEventListener('click',()=>{
+if(phase==='ready')startGame();
+else if(phase==='ended')restartGame();
+});
+
+function startGame(){
+phase='playing';
+score=0;round=1;crossings=0;
+signalState='green';signalTimer=0;
+signalInterval=4;npcSpeedBase=2;maxRoundTime=20;
+roundTime=0;
+playerGroup.position.set(0,0,-18);
+playerAlive=true;collisionCooldown=0;
+npcPool.forEach(n=>{n.active=false;n.group.visible=false;});
+document.getElementById('msg').style.display='none';
+document.getElementById('gameStatus').textContent='ゲーム開始。ラウンド1。信号に注意して渡ってください。';
+}
+
+function restartGame(){
+phase='ready';
+document.getElementById('msg').style.display='block';
+document.getElementById('msg').querySelector('h1').textContent='☂ 傘の信号所 ☂';
+document.getElementById('msg').querySelector('p').textContent='矢印キー / タップで移動。';
+document.getElementById('msg').querySelectorAll('p')[1].textContent='';
+document.getElementById('startBtn').textContent='はじめる';
+}
+
+function endGame(won){
+phase='ended';
+npcPool.forEach(n=>{n.active=false;n.group.visible=false;});
+const msg=document.getElementById('msg');
+msg.style.display='block';
+msg.querySelector('h1').textContent=won?'🌂 全ラウンド突破！':'☔ 傘が飛んだ…';
+msg.querySelectorAll('p')[0].textContent=`最終スコア: ${score}`;
+msg.querySelectorAll('p')[1].textContent=won?'見事な渡り方だった！':'信号の逆転に気をつけて！';
+document.getElementById('startBtn').textContent='もう一度';
+document.getElementById('gameStatus').textContent=won?`ゲームクリア。スコア${score}`:`ゲームオーバー。スコア${score}`;
+}
+
+function nextRound(){
+round++;
+crossings=0;
+roundTime=0;
+signalInterval=Math.max(1.8,4-round*0.3);
+npcSpeedBase=2+round*0.5;
+maxRoundTime=Math.max(12,20-round);
+if(round>8){endGame(true);return;}
+playerGroup.position.set(0,0,-18);
+signalState=Math.random()>0.5?'green':'red';
+signalTimer=0;
+document.getElementById('gameStatus').textContent=`ラウンド${round}開始。`;
+npcPool.forEach(n=>{n.active=false;n.group.visible=false;});
+}
+
+function spawnNPC(){
+const npc=npcPool.find(n=>!n.active);
+if(!npc)return;
+npc.active=true;
+npc.group.visible=true;
+
+// Decide axis: if signal is green (vertical safe), most NPCs go horizontal
+const goHorizontal=Math.random()<(signalState==='green'?0.7:0.3);
+
+if(goHorizontal){
+npc.axis='x';
+npc.dir=Math.random()>0.5?1:-1;
+npc.group.position.set(npc.dir*-20,0,(Math.random()-0.5)*6);
+npc.group.rotation.y=npc.dir>0?Math.PI/2:-Math.PI/2;
+}else{
+npc.axis='z';
+npc.dir=Math.random()>0.5?1:-1;
+npc.group.position.set((Math.random()-0.5)*6,0,npc.dir*-20);
+npc.group.rotation.y=npc.dir>0?0:Math.PI;
+}
+npc.speed=npcSpeedBase*(0.8+Math.random()*0.4);
+npc.canopy.material.color.setHex(umbrellaColors[Math.floor(Math.random()*umbrellaColors.length)]);
+}
+
+function updateRain(dt){
+const pos=rainMesh.geometry.attributes.position.array;
+for(let i=0;i<rainCount;i++){
+pos[i*3+1]-=rainVel[i]*dt;
+if(pos[i*3+1]<0){
+pos[i*3]=(Math.random()-0.5)*50;
+pos[i*3+1]=20+Math.random()*5;
+pos[i*3+2]=(Math.random()-0.5)*50;
+}
+}
+rainMesh.geometry.attributes.position.needsUpdate=true;
+}
+
+function updateSignals(dt){
+signalTimer+=dt;
+if(signalTimer>=signalInterval){
+signalTimer=0;
+signalState=signalState==='green'?'red':'green';
+reverseWarning=0.6;
+// On reverse, NPCs going in the now-dangerous direction may reverse
+npcPool.forEach(n=>{
+if(!n.active)return;
+if(signalState==='green'&&n.axis==='z'){
+// reverse NPCs going vertical when it turns green for vertical
+if(Math.random()<0.4){
+n.dir*=-1;
+n.group.position[n.axis]*=-1;
+}
+}
+if(signalState==='red'&&n.axis==='x'){
+if(Math.random()<0.3){
+n.dir*=-1;
+n.group.position[n.axis]*=-1;
+}
+}
+});
+}
+
+// Update signal light visuals
+const isGreenV=signalState==='green';
+signalMeshes.forEach(s=>{
+s.red.material.emissive.setHex(isGreenV?0x000000:0xff2200);
+s.red.material.color.setHex(isGreenV?0x330000:0xff2200);
+s.grn.material.emissive.setHex(isGreenV?0x00ff22:0x000000);
+s.grn.material.color.setHex(isGreenV?0x00ff22:0x003300);
+});
+pointL1.intensity=isGreenV?0:2;
+pointL2.intensity=isGreenV?2:0;
+
+document.getElementById('signalDisplay').textContent=isGreenV?'🟢 縦断可':'🔴 横断可';
+}
+
+function updateNPCs(dt){
+npcPool.forEach(n=>{
+if(!n.active)return;
+const move=n.speed*dt*n.dir;
+n.group.position[n.axis]+=move;
+
+// Umbrella bob
+n.umbrella.rotation.z=Math.sin(Date.now()*0.003+n.group.position.x)*0.1;
+
+// Remove if far out
+if(Math.abs(n.group.position.x)>22||Math.abs(n.group.position.z)>22){
+n.active=false;n.group.visible=false;
+}
+});
+}
+
+function checkCollisions(){
+if(collisionCooldown>0)return;
+const px=playerGroup.position.x, pz=playerGroup.position.z;
+npcPool.forEach(n=>{
+if(!n.active)return;
+const dx=px-n.group.position.x, dz=pz-n.group.position.z;
+const dist=Math.sqrt(dx*dx+dz*dz);
+if(dist<1.3){
+// Umbrella collision!
+triggerFlash((px+n.group.position.x)/2,(pz+n.group.position.z)/2);
+shakeAmount=0.5;
+collisionCooldown=0.8;
+score=Math.max(0,score-5);
+// Push player back
+const pushX=dx/dist*2, pushZ=dz/dist*2;
+playerGroup.position.x+=pushX;
+playerGroup.position.z+=pushZ;
+document.getElementById('gameStatus').textContent='傘が衝突した！スコア减少。';
+}
+});
+}
+
+function updatePlayer(dt){
+let mx=0,mz=0;
+if(keys['ArrowLeft']||keys['a'])mx=-1;
+if(keys['ArrowRight']||keys['d'])mx=1;
+if(keys['ArrowUp']||keys['w'])mz=-1;
+if(keys['ArrowDown']||keys['s'])mz=1;
+if(keys._touchX)mx=keys._touchX;
+if(keys._touchZ)mz=keys._touchZ;
+
+// Normalize
+const len=Math.sqrt(mx*mx+mz*mz);
+if(len>0){mx/=len;mz/=len;}
+
+playerGroup.position.x+=mx*playerSpeed*dt;
+playerGroup.position.z+=mz*playerSpeed*dt;
+
+// Clamp
+playerGroup.position.x=Math.max(-22,Math.min(22,playerGroup.position.x));
+playerGroup.position.z=Math.max(-22,Math.min(22,playerGroup.position.z));
+
+// Face direction
+if(mx!==0||mz!==0){
+playerGroup.rotation.y=Math.atan2(mx,mz);
+}
+
+// Umbrella wobble in rain
+umbPivot.rotation.z=Math.sin(Date.now()*0.004)*0.15+mx*0.2;
+umbPivot.rotation.x=Math.sin(Date.now()*0.003)*0.1+mz*0.15;
+
+}
+
+function checkCrossing(){
+const pz=playerGroup.position.z;
+// If player is in the far zone (z > 12)
+if(pz>10){
+crossings++;
+score+=10+round*2;
+playerGroup.position.set((Math.random()-0.5)*4,0,-18);
+document.getElementById('gameStatus').textContent=`横断成功！${crossings}/${crossingsNeeded}`;
+if(crossings>=crossingsNeeded){
+score+=50;
+nextRound();
+}
+}
+}
+
+function updateFlashes(dt){
+flashes.forEach(f=>{
+if(f.life<=0)return;
+f.life-=dt*2;
+f.mesh.scale.x=1+(1-f.life)*2;
+f.mesh.scale.y=1+(1-f.life)*2;
+f.mesh.material.opacity=Math.max(0,f.life);
+if(f.life<=0){f.mesh.visible=false;}
+});
+}
+
+// Ripple rings on ground for rain
+const rippleGeo=new THREE.RingGeometry(0.01,0.15,12);
+const rippleMat=new THREE.MeshBasicMaterial({color:0x6688aa,transparent:true,opacity:0.3,side:THREE.DoubleSide});
+const ripples=[];
+for(let i=0;i<15;i++){
+const r=new THREE.Mesh(rippleGeo.clone(),rippleMat.clone());
+r.rotation.x=-Math.PI/2;
+r.position.y=0.03;
+r.position.set((Math.random()-0.5)*30,0.03,(Math.random()-0.5)*30);
+r.visible=false;
+scene.add(r);
+ripples.push({mesh:r,life:0,maxLife:0.6+Math.random()*0.4});
+}
+let rippleTimer=0;
+
+function updateRipples(dt){
+rippleTimer+=dt;
+if(rippleTimer>0.15){
+rippleTimer=0;
+const rp=ripples.find(r=>r.life<=0);
+if(rp){
+rp.life=rp.maxLife;
+rp.mesh.visible=true;
+rp.mesh.scale.set(0.1,0.1,0.1);
+rp.mesh.position.set((Math.random()-0.5)*30,0.03,(Math.random()-0.5)*30);
+rp.mesh.material.opacity=0.3;
+}
+}
+ripples.forEach(r=>{
+if(r.life<=0)return;
+r.life-=dt;
+const t=1-r.life/r.maxLife;
+r.mesh.scale.set(0.1+t*2,0.1+t*2,0.1+t*2);
+r.mesh.material.opacity=0.3*(1-t);
+if(r.life<=0)r.mesh.visible=false;
+});
+}
+
+// Camera shake
+function updateCamera(dt){
+if(shakeAmount>0){
+shakeAmount-=dt*2;
+camera.position.x=(Math.random()-0.5)*shakeAmount*2;
+camera.position.y=28+(Math.random()-0.5)*shakeAmount;
+camera.position.z=22+(Math.random()-0.5)*shakeAmount*0.5;
+camera.lookAt(0,0,0);
+}else{
+camera.position.set(0,28,22);
+camera.lookAt(0,0,0);
+}
+}
+
+// Reverse warning visual
+function updateReverseWarning(dt){
+if(reverseWarning>0){
+reverseWarning-=dt;
+const flash=Math.sin(reverseWarning*20)*0.5+0.5;
+ambLight.intensity=0.6+flash*0.3;
+ambLight.color.setHex(0xffaa44);
+}else{
+ambLight.intensity=0.6;
+ambLight.color.setHex(0x334466);
+}
+}
+
+let lastTime=performance.now();
+let spawnAccum=0;
+
+function animate(){
+requestAnimationFrame(animate);
+const now=performance.now();
+const dt=Math.min(0.05,(now-lastTime)/1000);
+lastTime=now;
+
+updateRain(dt);
+updateRipples(dt);
+updateFlashes(dt);
+updateCamera(dt);
+updateReverseWarning(dt);
+
+if(phase==='playing'){
+updateSignals(dt);
+updatePlayer(dt);
+checkCollisions();
+checkCrossing();
+updateNPCs(dt);
+
+if(collisionCooldown>0)collisionCooldown-=dt;
+
+// Spawn NPCs
+const spawnRate=0.3-round*0.02;
+spawnAccum+=dt;
+if(spawnAccum>Math.max(0.15,spawnRate)){
+spawnAccum=0;
+spawnNPC();
+}
+
+// Round timer
+roundTime+=dt;
+if(roundTime>maxRoundTime){
+endGame(false);
+}
+
+// Check if player is in danger zone during wrong signal
+const px=playerGroup.position.x, pz=playerGroup.position.z;
+const inCrossArea=Math.abs(px)<5&&Math.abs(pz)<5;
+if(inCrossArea){
+if(signalState==='green'&&Math.abs(moveDir.x)>0){
+// Going horizontal during green (dangerous for them)
+if(Math.random()<0.02){
+triggerFlash(px,pz);
+score=Math.max(0,score-2);
+}
+}
+}
+
+// HUD
+document.getElementById('scoreDisplay').textContent=`スコア: ${score}`;
+document.getElementById('levelDisplay').textContent=`ラウンド: ${round} | 横断: ${crossings}/${crossingsNeeded}`;
+const timeLeft=Math.max(0,maxRoundTime-roundTime);
+document.getElementById('timerDisplay').textContent=`時間: ${timeLeft.toFixed(1)}秒`;
+}
+
+// Idle animation in ready state
+if(phase==='ready'){
+playerGroup.rotation.y+=dt*0.5;
+umbPivot.rotation.z=Math.sin(now*0.003)*0.2;
+}
+
+renderer.render(scene,camera);
+}
+
+// Handle resize
+window.addEventListener('resize',()=>{
+const w=window.innerWidth,h=window.innerHeight;
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+renderer.setSize(w,h);
+});
+
+animate();
+</script>
+</body>
+</html>

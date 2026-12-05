@@ -1,0 +1,1 @@
+{"id": "30", "model": "qwen4-showcase", "seconds": 73.0, "finish": "stop", "usage": {"completion_tokens": 7646, "prompt_tokens": 1178, "total_tokens": 8824, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "demo", "file": "30-demo-orbit-invoice\\source.html"}

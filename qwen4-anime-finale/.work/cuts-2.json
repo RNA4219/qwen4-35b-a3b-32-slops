@@ -1,0 +1,348 @@
+[
+  {
+    "id": "C006",
+    "duration_frames": 170,
+    "scene": "洗い場・棚前の床。佐藤はしゃがんだまま、湯気の横流れを見つめている。",
+    "camera": {
+      "framing": "medium",
+      "angle": "low",
+      "movement": "FIX"
+    },
+    "action": "佐藤はしゃがんだ姿勢のまま、画面左の棚方向に視線を固定する。湯気が画面右の戸の隙間へ横に流れるのが目に入る。肩がわずかに動き、息を止める。やがて膝に力を込め、ゆっくりと立ち上がり始める。",
+    "dialogue": [],
+    "sound": "湯気の微かな音、遠くの蛇口から一滴落ちる水音、戸の隙間からの微風、足元のタイルに接する濡れた衣の擦れ",
+    "on_screen_text": "",
+    "notes": "画面方向：佐藤は画面左を向く（棚方向）。立ち上がりの初動から次のカットへの連続性を保つ。湯気の横流れが視覚的な主情報。ローアングルで人物と棚の関係を同時に見せる。",
+    "board": {
+      "location": "wash",
+      "framing": "medium",
+      "vantage": "low",
+      "focus": "steam",
+      "pose": "kneel",
+      "facing": "left",
+      "person_x": 0.35,
+      "person_y": 0.75,
+      "person_scale": 0.55,
+      "flame": "guttering",
+      "door": "ajar",
+      "warmth": 0.35,
+      "light_x": 0.12,
+      "light_y": 0.82
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> A low-angle medium shot inside a dim Japanese public bath washing area rendered in thin ink-line drawing with pale indigo watercolor wash. An elderly thin man (Sato, 78) kneels on wet white tile, wearing a closed navy bath robe tied at the chest with a cream cord, round glasses pushed up on his forehead, bare feet visible. He faces screen-left, gazing toward a low shelf where a tiny flame gutteres in a shallow ceramic dish. Steam rises from the floor and bends visibly sideways toward screen-right where a wooden sliding door stands ajar, revealing a thin gap of darker light. The man's shoulders tense slightly as he watches the steam's lateral drift. Then he places both hands on his knees and begins to push himself upright in a slow, deliberate motion. The only light sources are the small flame and ambient warm glow from steam. His expression shows minimal change—eyes fixed, mouth slightly parted.\n\noverall_soundscape: Quiet wet-tile room tone with low bath ambience. A faint draft whispers through the door gap. Steam produces a soft hiss. A single water droplet falls from an unseen tap around frame 60. The rustle of navy fabric as the man shifts his weight. No music.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 40,
+        "description": "佐藤、しゃがんだまま湯気の横流れを見つめる。目は動かず、胸の呼吸だけがゆっくり。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -28
+        }
+      },
+      {
+        "start_frame": 40,
+        "end_frame": 80,
+        "description": "遠くの蛇口から水滴がひとつ落ちる。佐藤の視線がわずかに戸の方向へ動くが、体は動かず。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -32
+        }
+      },
+      {
+        "start_frame": 100,
+        "end_frame": 170,
+        "description": "膝に手を置き、ゆっくりと立ち上がり始める。膝が伸び、体幹が上昇する。画面下端から頭上へ向けて重心が動く。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -24
+        }
+      }
+    ]
+  },
+  {
+    "id": "C007",
+    "duration_frames": 170,
+    "scene": "洗い場。佐藤が立ち、画面右の障子戸へ向かって歩く。",
+    "camera": {
+      "framing": "wide",
+      "angle": "frontal",
+      "movement": "FIX"
+    },
+    "action": "佐藤は立ち上がり、画面右へ向かってゆっくりと歩む。裸足が濡れたタイルに触れる。右手を伸ばし、戸の縁に手をかける。戸は開いたまま、その隙間から薄い外光が差し込んでいる。彼は戸の縁を握り、少し力を込める。",
+    "dialogue": [],
+    "sound": "裸足の足音が濡れたタイルに響く（3歩）、戸の縁に手が触れる木の音、戸の隙間からの微風の音",
+    "on_screen_text": "",
+    "notes": "ワイドショットで洗い場全体と人物の移動を見せる。画面方向：佐藤は画面左から右へ移動（戸の方向）。足音はタイルの濡れた表面との接触音として明確に。戸を閉じる動作はこのカットでは触れるだけ、閉じるのは次カット。",
+    "board": {
+      "location": "wash",
+      "framing": "wide",
+      "vantage": "frontal",
+      "focus": "door",
+      "pose": "walk",
+      "facing": "right",
+      "person_x": 0.45,
+      "person_y": 0.72,
+      "person_scale": 0.4,
+      "flame": "guttering",
+      "door": "ajar",
+      "warmth": 0.3,
+      "light_x": 0.85,
+      "light_y": 0.5
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> A frontal wide shot of a narrow Japanese bathhouse washing area in thin ink-line style with pale indigo watercolor. The room has white wet tile walls and floor, a row of low stools along the left wall, and a wooden sliding door at the far right end, currently ajar with a thin sliver of cool exterior light. Steam rises softly throughout. The elderly man Sato—thin, slightly stooped, navy bath robe closed with cream cord, glasses on forehead, bare feet—is mid-stride walking screen-right from the left portion of the frame toward the door. His right arm extends forward as his hand reaches the door's wooden edge. On the right wall at ankle height, a small shelf holds a ceramic dish with a barely visible guttering flame. His bare feet touch wet tile with each step. The composition shows the full length of the narrow room, emphasizing distance between him and the door.\n\noverall_soundscape: Low bath ambience. Three distinct wet-footstep sounds on tile as the man walks screen-right—each step has a soft slap of bare skin on wet surface. A faint draft from the door gap. When his hand contacts the wooden door frame, a dull wood-touch sound. A distant drip. No music.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 20,
+        "description": "佐藤、立った姿勢で戸方向（画面右）へ第一歩を踏み出す。裸足が濡れたタイルに接する。",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -18
+        }
+      },
+      {
+        "start_frame": 40,
+        "end_frame": 55,
+        "description": "第二歩。足音が明確にタイル上の濡れた面で鳴る。",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -18
+        }
+      },
+      {
+        "start_frame": 80,
+        "end_frame": 95,
+        "description": "第三歩。戸が近づき、戸の縁が画面右端に大きく見える。",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -16
+        }
+      },
+      {
+        "start_frame": 120,
+        "end_frame": 170,
+        "description": "右手が戸の縁に届き、木に触れる。戸はまだ開いたまま。佐藤の指が縁を握る。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -22
+        }
+      }
+    ]
+  },
+  {
+    "id": "C008",
+    "duration_frames": 170,
+    "scene": "洗い場・戸元。佐藤が戸を静かに閉める。",
+    "camera": {
+      "framing": "medium",
+      "angle": "profile",
+      "movement": "FIX"
+    },
+    "action": "佐藤は右横顔で戸に面している。右手で戸の縁を引く。戸が滑らかに閉じ、隙間が消える。閉じた瞬間、外光の帯が途切れる。湯気が即座に垂直へ戻る。佐藤は戸から手を離し、少し間を置いて振り向く。",
+    "dialogue": [],
+    "sound": "戸が滑らかに閉まる木の音（滑走音）、閉じた後の即座な静けさ、微風が途切れる音、遠くの水滴",
+    "on_screen_text": "",
+    "notes": "プロファイルで戸の閉じる動作と湯気の変化を同時に見せる。画面右が戸、左が棚方向。戸が閉じた瞬間の静けさが音の主イベント。湯気の垂直復帰が視覚的な主イベント。このカットで風の原因を除去したことが明確に伝わるべき。",
+    "board": {
+      "location": "wash",
+      "framing": "medium",
+      "vantage": "profile",
+      "focus": "door",
+      "pose": "stand",
+      "facing": "right",
+      "person_x": 0.6,
+      "person_y": 0.65,
+      "person_scale": 0.5,
+      "flame": "guttering",
+      "door": "closed",
+      "warmth": 0.3,
+      "light_x": 0.15,
+      "light_y": 0.78
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> A profile medium shot in thin ink-line style with indigo wash. The elderly man Sato stands in right-facing profile, his navy bath robe and cream cord visible, glasses on forehead. His right hand grips the edge of a wooden sliding door on the screen-right side. He pulls the door smoothly closed—the gap of cool light vanishes as the door slides shut. Immediately after the door closes, the previously sideways-bending steam in the room straightens and rises vertically. The man releases the door, pauses briefly, then begins to turn his head and upper body back toward screen-left where the small flame on the shelf still gutteres faintly. The room is now sealed—no exterior light enters. The only illumination is the weak flame and warm ambient steam glow. His expression remains minimal, eyes steady.\n\noverall_soundscape: Low bath ambience. The smooth sliding sound of a wooden door closing—a single sustained glide, then a soft final click of wood meeting wood. Immediately after closure, the faint draft sound ceases completely, leaving sudden stillness. A single water droplet falls in the silence. The man's robe rustles as he releases the door. No music.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 60,
+        "description": "佐藤、戸の縁を引く。戸が滑らかに閉じる動作の全程。戸の隙間が縮まり、外光の帯が消える。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -14
+        }
+      },
+      {
+        "start_frame": 60,
+        "end_frame": 80,
+        "description": "戸が完全に閉まる。静けさが降りる。湯気が垂直に戻る。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -20
+        }
+      },
+      {
+        "start_frame": 100,
+        "end_frame": 170,
+        "description": "佐藤、戸から手を離し、ゆっくりと振り向く。画面左（棚方向）へ视线が動く。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -26
+        }
+      }
+    ]
+  },
+  {
+    "id": "C009",
+    "duration_frames": 170,
+    "scene": "洗い場・棚の火。閉めた戸から戻った佐藤の視線の先。火は依然としてかすかな青い線だけ。",
+    "camera": {
+      "framing": "detail",
+      "angle": "frontal",
+      "movement": "FIX"
+    },
+    "action": "棚の陶器の皿に座する灯篭火のクローズアップ。炎は非常に小さく、青い線のようにかすか。風はない（戸は閉じた）が、燃料が尽きかけた炎は依然として弱い。炎がわずかに揺れ、やがて静止する。揺れは風ではなく燃料枯渇によるものであることが視覚的に伝わる。",
+    "dialogue": [],
+    "sound": "火の很小的な音（パチと消えかかり）、静けさ、水滴が遠くでひとつ",
+    "on_screen_text": "",
+    "notes": "ディテールショットで火の状態を明確に見せる。風はもうないが火は弱い——これがカット10の佐藤の気づきへの布石。炎の揺れが風によるものから燃料不足によるものへと変質していることを、動きの違いで示す。青みがかった小さな炎が陶器の皿の上に静かにある。",
+    "board": {
+      "location": "wash",
+      "framing": "detail",
+      "vantage": "frontal",
+      "focus": "flame",
+      "pose": "none",
+      "facing": "left",
+      "person_x": 0.5,
+      "person_y": 0.9,
+      "person_scale": 0.15,
+      "flame": "guttering",
+      "door": "closed",
+      "warmth": 0.2,
+      "light_x": 0.5,
+      "light_y": 0.6
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> An extreme close-up detail shot in thin ink-line style. A small shallow ceramic dish with blue-grey glaze sits on a low wooden shelf against white tile. Inside the dish, a tiny flame—the last remnant of a chōchin-style oil lamp—burns as a thin blue trace, barely visible. The flame is no longer than a thumb-tip. It flickers weakly but without directional bias—no wind pushes it sideways. The flickering is irregular, sputtering, born of depleted fuel rather than air current. The surrounding tile and shelf edge are rendered in pale ink lines with faint indigo wash. A thin wisp of steam drifts vertically past the flame, perfectly still in its upward path, confirming the absence of draft. The overall illumination is very dim—the flame's own faint glow barely tints the immediate ceramic surface in warm amber.\n\noverall_soundscape: Very quiet. The flame produces an intermittent tiny crackle—barely audible, sputtering. Low bath ambience underneath. A single distant water droplet around frame 100. The silence of the sealed room is palpable. No music.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 50,
+        "description": "炎、不規則に小さく揺れる。方向性はない。風ではなく燃料の枯渇による揺らぎ。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -36
+        }
+      },
+      {
+        "start_frame": 50,
+        "end_frame": 100,
+        "description": "炎、わずかに大きになろうとして、また小さくなる。青い線が明滅。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -38
+        }
+      },
+      {
+        "start_frame": 100,
+        "end_frame": 170,
+        "description": "炎、静止する。揺れが収まり、青い線として定まる。かすかながら存在している。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -40
+        }
+      }
+    ]
+  },
+  {
+    "id": "C010",
+    "duration_frames": 170,
+    "scene": "洗い場。佐藤が自分の手を見る。静かで、温かい。火に何もできないことを理解する。",
+    "camera": {
+      "framing": "close",
+      "angle": "frontal",
+      "movement": "FIX"
+    },
+    "action": "佐藤は正面を向いて立つ。両手を体の前でゆっくりと開く。手のひらを見る。大きな血管の目だった手が、静かに、温かい。彼は手をわずか見つめ、やがて落とす。その視線が画面左（棚の火の方向）へ動く。理解がある。風を止めた。あとは火自身まかせだ。彼は動かない。",
+    "dialogue": [],
+    "sound": "静けさ、遠くの換気口の微かな音、水滴がひとつ、衣の微擦れ",
+    "on_screen_text": "",
+    "notes": "クローズで佐藤の手と顔の関係を捉える。手は大きな血管を持つ、 steady な手。次のカット（シーケンス3）への橋渡し——佐藤が湯船場へ向かう準備となる静かな受容の瞬間。画面左に棚の火の方向を示す視線で連続性を保つ。",
+    "board": {
+      "location": "wash",
+      "framing": "close",
+      "vantage": "frontal",
+      "focus": "person",
+      "pose": "hands",
+      "facing": "left",
+      "person_x": 0.5,
+      "person_y": 0.6,
+      "person_scale": 0.65,
+      "flame": "guttering",
+      "door": "closed",
+      "warmth": 0.25,
+      "light_x": 0.1,
+      "light_y": 0.75
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> A frontal close shot in thin ink-line style with restrained indigo wash. The elderly man Sato stands facing slightly screen-left, his navy bath robe closed with cream cord, glasses pushed up on his forehead. He holds both hands out in front of his torso, palms up, fingers slightly spread. His large-veined hands are steady and warm-looking in the dim light. He gazes down at his own open palms with a minimal, still expression—eyes focused on his hands, mouth neutral. After a sustained pause, his hands slowly lower to his sides. His eyes then lift and shift gaze toward screen-left, toward the barely visible flame on the distant shelf. He stands motionless. The room is quiet and still—steam rises vertically throughout, the door behind him is closed, and the only light is the faint warm glow from the shelf area and ambient steam luminosity.\n\noverall_soundscape: Deep quiet. Low bath ambience as a constant floor. The faint sound of a ventilation duct somewhere distant. A single water droplet falls around frame 80. The slight rustle of navy fabric as his hands lower. The flame's tiny sputter is barely perceptible from the left. No music.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 60,
+        "description": "佐藤、両手を体の前で開く。手のひらを上に向けて見る。血管の目だった手が静かに震えている。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -30
+        }
+      },
+      {
+        "start_frame": 60,
+        "end_frame": 100,
+        "description": "手をわずか見つめる。指が微かに動くが、それは反射のよう。やがて手がゆっくりと体へ下がる。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -32
+        }
+      },
+      {
+        "start_frame": 120,
+        "end_frame": 170,
+        "description": "視線が画面左（棚の火）へ動く。佐藤、動かない。受容の静けさ。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -40
+        }
+      }
+    ]
+  }
+]

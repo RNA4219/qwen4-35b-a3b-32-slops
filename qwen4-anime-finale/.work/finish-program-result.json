@@ -1,0 +1,14 @@
+{
+  "id": "finish-program",
+  "model": "Qwen/Qwen4-35B-A3B-FP8",
+  "seconds": 149.4,
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 3829,
+    "total_tokens": 9023,
+    "completion_tokens": 5194,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  }
+}

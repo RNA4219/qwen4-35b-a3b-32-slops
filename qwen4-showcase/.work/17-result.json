@@ -1,0 +1,1 @@
+{"id": "17", "model": "qwen4-showcase", "seconds": 171.6, "finish": "stop", "usage": {"completion_tokens": 5479, "prompt_tokens": 604, "total_tokens": 6083, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "model", "file": "17-teapot-courier\\source.html"}

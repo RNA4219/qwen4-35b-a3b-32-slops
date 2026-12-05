@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>湯気検査機 980円</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#fff}
+canvas{display:block}
+</style>
+</head>
+<body>
+<script type="module">
+import*as THREE from'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+
+const W=window,D=12,FPS=24;
+let scene,camera,renderer,controls;
+let device,screenMat,needle,dialFace,steamParticles=[];
+let priceGroup,glowRing,clock=new THREE.Clock();
+let captureMode=new URLSearchParams(location.search).has('capture');
+
+// Audio score
+W.__showcaseScore=[
+  {at:0.0,dur:0.4,freq:880,amp:0.15,type:'sine'},
+  {at:0.5,dur:0.3,freq:1200,amp:0.12,type:'triangle'},
+  {at:1.0,dur:0.5,freq:660,amp:0.18,type:'sine'},
+  {at:1.8,dur:0.2,freq:1800,amp:0.1,type:'triangle'},
+  {at:2.2,dur:0.8,freq:440,amp:0.2,type:'sine'},
+  {at:3.0,dur:0.15,freq:2200,amp:0.08,type:'triangle'},
+  {at:3.5,dur:0.6,freq:550,amp:0.15,type:'sine'},
+  {at:4.2,dur:0.3,freq:1100,amp:0.12,type:'triangle'},
+  {at:4.8,dur:0.4,freq:770,amp:0.2,type:'sine'},
+  {at:5.5,dur:1.0,freq:330,amp:0.22,type:'sine'},
+  {at:6.0,dur:0.2,freq:1600,amp:0.1,type:'triangle'},
+  {at:6.5,dur:0.5,freq:990,amp:0.15,type:'sine'},
+  {at:7.2,dur:0.3,freq:1400,amp:0.12,type:'triangle'},
+  {at:7.8,dur:0.8,freq:520,amp:0.18,type:'sine'},
+  {at:8.5,dur:0.25,freq:1900,amp:0.1,type:'triangle'},
+  {at:9.0,dur:0.6,freq:680,amp:0.2,type:'sine'},
+  {at:9.8,dur:0.4,freq:440,amp:0.25,type:'sine'},
+  {at:10.3,dur:0.3,freq:1100,amp:0.15,type:'triangle'},
+  {at:10.8,dur:0.5,freq:880,amp:0.2,type:'sine'},
+  {at:11.5,dur:0.5,freq:330,amp:0.22,type:'sine'}
+];
+
+function init(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0xf8f9fc);
+
+  camera=new THREE.PerspectiveCamera(38,window.innerWidth/window.innerHeight,0.1,100);
+  camera.position.set(0,2.5,6);
+  camera.lookAt(0,0.8,0);
+
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.1;
+  document.body.appendChild(renderer.domElement);
+
+  controls=new OrbitControls(camera,renderer.domElement);
+  controls.target.set(0,0.8,0);
+  controls.enableDamping=true;
+  if(captureMode)controls.enabled=false;
+
+  // Lighting - premium product shot style
+  const keyLight=new THREE.DirectionalLight(0xffffff,1.8);
+  keyLight.position.set(3,5,4);
+  keyLight.castShadow=true;
+  scene.add(keyLight);
+
+  const fillLight=new THREE.DirectionalLight(0xc8d8f0,0.6);
+  fillLight.position.set(-3,2,-2);
+  scene.add(fillLight);
+
+  const rimLight=new THREE.DirectionalLight(0xffeedd,0.4);
+  rimLight.position.set(0,1,-5);
+  scene.add(rimLight);
+
+  const ambient=new THREE.AmbientLight(0xe8ecf4,0.5);
+  scene.add(ambient);
+
+  // Subtle gradient floor
+  const floorGeo=new THREE.PlaneGeometry(20,20);
+  const floorMat=new THREE.MeshStandardMaterial({color:0xf0f2f8,roughness:0.9,metalness:0.0});
+  const floor=new THREE.Mesh(floorGeo,floorMat);
+  floor.rotation.x=-Math.PI/2;
+  floor.position.y=-0.01;
+  floor.receiveShadow=true;
+  scene.add(floor);
+
+  buildDevice();
+  buildSteamParticles();
+  buildPriceTag();
+  buildOnScreenText();
+
+  window.addEventListener('resize',onResize);
+  onResize();
+}
+
+function buildDevice(){
+  device=new THREE.Group();
+
+  // Main body - cylindrical premium housing
+  const bodyGeo=new THREE.CylinderGeometry(0.6,0.65,1.8,32);
+  const bodyMat=new THREE.MeshStandardMaterial({
+    color:0x8899aa,roughness:0.25,metalness:0.85
+  });
+  const body=new THREE.Mesh(bodyGeo,bodyMat);
+  body.position.y=0.9;
+  body.castShadow=true;
+  device.add(body);
+
+  // Top dome - sensor head
+  const domeMat=new THREE.MeshStandardMaterial({
+    color:0xa0b8cc,roughness:0.15,metalness:0.9
+  });
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(0.55,32,16,0,Math.PI*2,0,Math.PI/2),domeMat);
+  dome.position.y=1.8;
+  dome.castShadow=true;
+  device.add(dome);
+
+  // Sensor aperture on top
+  const apertureMat=new THREE.MeshStandardMaterial({
+    color:0x334466,roughness:0.3,metalness:0.7,emissive:0x112244,emissiveIntensity:0.3
+  });
+  const aperture=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.1,16),apertureMat);
+  aperture.position.y=2.35;
+  device.add(aperture);
+
+  // Dial face - analog gauge
+  const dialBgGeo=new THREE.CircleGeometry(0.45,32);
+  const dialBgMat=new THREE.MeshStandardMaterial({
+    color:0xffffff,roughness:0.8,metalness:0.0
+  });
+  dialFace=new THREE.Mesh(dialBgGeo,dialBgMat);
+  dialFace.position.set(0,1.2,0.66);
+  device.add(dialFace);
+
+  // Dial markings
+  for(let i=0;i<12;i++){
+    const angle=(i/12)*Math.PI*1.5-Math.PI*0.75;
+    const len=i%3===0?0.08:0.04;
+    const markGeo=new THREE.BoxGeometry(0.01,len,0.01);
+    const markMat=new THREE.MeshBasicMaterial({color:0x333333});
+    const mark=new THREE.Mesh(markGeo,markMat);
+    mark.position.set(Math.sin(angle)*0.35,1.2+Math.cos(angle)*0.35,0.67);
+    mark.rotation.z=-angle;
+    device.add(mark);
+  }
+
+  // Needle
+  const needleGeo=new THREE.BoxGeometry(0.015,0.35,0.01);
+  needleGeo.translate(0,0.175,0);
+  const needleMat=new THREE.MeshBasicMaterial({color:0xcc2200});
+  needle=new THREE.Mesh(needleGeo,needleMat);
+  needle.position.set(0,1.2,0.68);
+  device.add(needle);
+
+  // Needle center pin
+  const pinMat=new THREE.MeshBasicMaterial({color:0x222222});
+  const pin=new THREE.Mesh(new THREE.CircleGeometry(0.03,12),pinMat);
+  pin.position.set(0,1.2,0.69);
+  device.add(pin);
+
+  // Chrome bezel ring around dial
+  const bezelMat=new THREE.MeshStandardMaterial({color:0xccccdd,roughness:0.1,metalness:0.95});
+  const bezel=new THREE.Mesh(new THREE.TorusGeometry(0.46,0.025,8,32),bezelMat);
+  bezel.position.set(0,1.2,0.66);
+  device.add(bezel);
+
+  // Status LED ring
+  const glowMat=new THREE.MeshStandardMaterial({
+    color:0x4488ff,emissive:0x2266dd,emissiveIntensity:0.5,
+    roughness:0.3,metalness:0.5,transparent:true,opacity:0.8
+  });
+  glowRing=new THREE.Mesh(new THREE.TorusGeometry(0.58,0.03,8,32),glowMat);
+  glowRing.position.y=1.8;
+  glowRing.rotation.x=Math.PI/2;
+  device.add(glowRing);
+
+  // Base plate - premium pedestal
+  const baseMat=new THREE.MeshStandardMaterial({
+    color:0x667788,roughness:0.2,metalness:0.9
+  });
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.8,0.12,32),baseMat);
+  base.position.y=0.06;
+  base.castShadow=true;
+  device.add(base);
+
+  // Rubber feet
+  for(let i=0;i<3;i++){
+    const a=(i/3)*Math.PI*2;
+    const foot=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08,0.1,0.04,8),
+      new THREE.MeshStandardMaterial({color:0x222222,roughness:0.9})
+    );
+    foot.position.set(Math.sin(a)*0.55,0.0,Math.cos(a)*0.55);
+    device.add(foot);
+  }
+
+  // Side ventilation grills
+  for(let side=0;side<2;side++){
+    const sx=side===0?0.62:-0.62;
+    for(let j=0;j<5;j++){
+      const grill=new THREE.Mesh(
+        new THREE.BoxGeometry(0.01,0.03,0.2),
+        new THREE.MeshStandardMaterial({color:0x556677,roughness:0.3,metalness:0.8})
+      );
+      grill.position.set(sx,0.5+j*0.12,0);
+      device.add(grill);
+    }
+  }
+
+  // Brand label area
+  const labelMat=new THREE.MeshStandardMaterial({
+    color:0xddeeff,roughness:0.7,metalness:0.1
+  });
+  const label=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.12,0.01),labelMat);
+  label.position.set(0,0.6,0.66);
+  device.add(label);
+
+  scene.add(device);
+}
+
+function buildSteamParticles(){
+  const steamMat=new THREE.MeshStandardMaterial({
+    color:0x88bbee,roughness:0.6,metalness:0.0,
+    transparent:true,opacity:0.4
+  });
+  for(let i=0;i<20;i++){
+    const size=0.05+Math.random()*0.12;
+    const geo=new THREE.SphereGeometry(size,8,6);
+    const mat=steamMat.clone();
+    const p=new THREE.Mesh(geo,mat);
+    p.userData={
+      seed:Math.random()*100,
+      baseX:(Math.random()-0.5)*0.3,
+      baseZ:(Math.random()-0.5)*0.3,
+      speed:0.3+Math.random()*0.5,
+      phase:Math.random()*Math.PI*2
+    };
+    p.position.set(0,2.5,0);
+    steamParticles.push(p);
+    scene.add(p);
+  }
+}
+
+function buildPriceTag(){
+  priceGroup=new THREE.Group();
+
+  // Price circle background
+  const circleMat=new THREE.MeshStandardMaterial({
+    color:0xff4422,roughness:0.5,metalness:0.1,
+    emissive:0x441100,emissiveIntensity:0.1
+  });
+  const circle=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.05,32),circleMat);
+  circle.rotation.x=Math.PI/2;
+  priceGroup.add(circle);
+
+  // Price text using simple geometry - "980円"
+  // We'll use a canvas texture for the price
+  const canvas=document.createElement('canvas');
+  canvas.width=256;canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ff4422';
+  ctx.beginPath();
+  ctx.arc(128,128,120,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle='#ffffff';
+  ctx.font='bold 60px sans-serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText('980円',128,120);
+  ctx.font='24px sans-serif';
+  ctx.fillText('税込',128,170);
+
+  const tex=new THREE.CanvasTexture(canvas);
+  const priceSprite=new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9,0.9),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true})
+  );
+  priceSprite.position.z=0.03;
+  priceGroup.add(priceSprite);
+
+  priceGroup.position.set(1.8,2.2,0.5);
+  priceGroup.rotation.y=-0.3;
+  scene.add(priceGroup);
+}
+
+function buildOnScreenText(){
+  // Product name on screen
+  const c1=document.createElement('canvas');
+  c1.width=512;c1.height=128;
+  const ctx1=c1.getContext('2d');
+  ctx1.fillStyle='#334455';
+  ctx1.font='bold 48px sans-serif';
+  ctx1.textAlign='center';
+  ctx1.textBaseline='middle';
+  ctx1.fillText('湯気検査機 980円',256,50);
+  ctx1.font='20px sans-serif';
+  ctx1.fillStyle='#667788';
+  ctx1.fillText('〜精密湯気計測装置〜',256,100);
+
+  const tex1=new THREE.CanvasTexture(c1);
+  const titlePlane=new THREE.Mesh(
+    new THREE.PlaneGeometry(3.5,0.9),
+    new THREE.MeshBasicMaterial({map:tex1,transparent:true})
+  );
+  titlePlane.position.set(0,3.5,0);
+  titlePlane.name='title';
+  scene.add(titlePlane);
+
+  // Subtitle / feature callouts
+  const c2=document.createElement('canvas');
+  c2.width=512;c2.height=64;
+  const ctx2=c2.getContext('2d');
+  ctx2.fillStyle='#556677';
+  ctx2.font='22px sans-serif';
+  ctx2.textAlign='center';
+  ctx2.textBaseline='middle';
+  ctx2.fillText('湯気の存在を検知します',256,32);
+
+  const tex2=new THREE.CanvasTexture(c2);
+  const subPlane=new THREE.Mesh(
+    new THREE.PlaneGeometry(3.0,0.4),
+    new THREE.MeshBasicMaterial({map:tex2,transparent:true})
+  );
+  subPlane.position.set(0,3.0,0);
+  subPlane.name='subtitle';
+  scene.add(subPlane);
+}
+
+function onResize(){
+  const w=window.innerWidth,h=window.innerHeight;
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+}
+
+function updateScene(t){
+  const sec=t%D;
+
+  // Camera animation - subtle orbit
+  const camAngle=sec*0.15+0.5;
+  const camDist=5.5+Math.sin(sec*0.3)*0.3;
+  const camY=2.2+Math.sin(sec*0.2)*0.4;
+  camera.position.set(
+    Math.sin(camAngle)*camDist,
+    camY,
+    Math.cos(camAngle)*camDist
+  );
+  camera.lookAt(0,1.0,0);
+
+  // Needle oscillation - measuring "nothing" dramatically
+  const needleAngle=Math.sin(sec*3)*0.4+Math.sin(sec*7)*0.15+Math.cos(sec*11)*0.08;
+  needle.rotation.z=needleAngle;
+
+  // Glow ring pulsing
+  if(glowRing){
+    const pulse=0.3+Math.sin(sec*4)*0.3+Math.sin(sec*8)*0.1;
+    glowRing.material.emissiveIntensity=pulse;
+    const hue=0.55+Math.sin(sec*2)*0.05;
+    glowRing.material.emissive.setHSL(hue,0.7,0.3+pulse*0.2);
+  }
+
+  // Steam particles animation
+  for(const p of steamParticles){
+    const d=p.userData;
+    const st=(sec*d.speed+d.phase)%3;
+    const y=2.4+st*0.8;
+    const spread=st*0.15;
+    p.position.set(
+      d.baseX+Math.sin(sec*2+d.seed)*spread,
+      y,
+      d.baseZ+Math.cos(sec*1.5+d.seed)*spread
+    );
+    const fade=Math.max(0,1-st/2.5);
+    p.material.opacity=fade*0.35;
+    p.scale.setScalar(0.8+st*0.5);
+  }
+
+  // Price tag animation - appears with bounce
+  if(priceGroup){
+    let priceScale=0;
+    if(sec>2.0){
+      const bt=Math.min(1,(sec-2.0)*3);
+      // Bounce easing
+      priceScale=bt<1?1-Math.pow(1-bt,3)*(1+Math.sin(bt*8)*0.3):1;
+      if(sec>2.5)priceScale=1;
+    }
+    priceGroup.scale.setScalar(priceScale);
+    priceGroup.rotation.z=Math.sin(sec*1.5)*0.05;
+    // Gentle float
+    priceGroup.position.y=2.2+Math.sin(sec*2)*0.05;
+  }
+
+  // Title visibility
+  const title=scene.getObjectByName('title');
+  const subtitle=scene.getObjectByName('subtitle');
+  if(title){
+    title.material.opacity=sec<1.5?Math.min(1,sec*2):Math.max(0,1-(sec-1.5)*2);
+    title.position.y=3.5-Math.min(sec*0.1,0.3);
+  }
+  if(subtitle){
+    subtitle.material.opacity=sec<2.0?Math.max(0,(sec-0.5)*2):Math.max(0,1-(sec-2.0)*2);
+  }
+
+  // Device subtle breathing/rotation
+  if(device){
+    device.rotation.y=Math.sin(sec*0.5)*0.05;
+  }
+
+  // Scene background subtle shift
+  const bgLum=0.96+Math.sin(sec*0.4)*0.02;
+  scene.background.setHSL(0.6,0.05,bgLum);
+}
+
+// Showcase draw function
+W.__showcaseDraw=function(seconds){
+  updateScene(seconds);
+  renderer.render(scene,camera);
+};
+
+// Boot
+init();
+
+if(captureMode){
+  W.__showcaseDraw(0);
+}else{
+  function animate(){
+    const t=clock.getElapsedTime();
+    W.__showcaseDraw(t);
+    requestAnimationFrame(animate);
+  }
+  animate();
+}
+</script>
+</body>
+</html>

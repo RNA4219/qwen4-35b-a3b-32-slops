@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data: file:; font-src 'self' data:; media-src 'self' blob: data: file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>プリン郵便、落下厳禁</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a0a1e;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:'Helvetica Neue','Arial',sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block;max-width:100vw;max-height:80vh;border-radius:4px}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.btn{pointer-events:all;background:#2a1a2e;color:#f0d0a0;border:2px solid #40e0d0;padding:10px 28px;font-size:18px;font-weight:700;cursor:pointer;border-radius:6px;margin-top:12px;font-family:inherit;letter-spacing:1px;transition:background .15s}
+.btn:hover{background:#3a2a3e}
+.btn:active{background:#40e0d0;color:#1a0a1e}
+#startBtn,#restartBtn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:22px;padding:14px 36px;z-index:10}
+#restartBtn{display:none}
+#touchControls{position:absolute;bottom:10px;left:0;width:100%;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none}
+.touchBtn{pointer-events:all;width:64px;height:64px;border-radius:50%;background:rgba(42,26,46,0.7);border:2px solid #40e0d0;color:#f0d0a0;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.touchBtn:active{background:rgba(64,224,208,0.3)}
+#hud{position:absolute;top:8px;left:0;width:100%;display:flex;justify-content:space-between;padding:0 16px;color:#f0d0a0;font-size:16px;font-weight:700;pointer-events:none;z-index:5}
+#hud span{text-shadow:0 1px 4px rgba(0,0,0,0.7)}
+@media(min-width:768px){#touchControls{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" style="display:none"><span id="timer">35.0</span><span id="score">0 / 5</span></div>
+<button class="btn" id="startBtn">はじめる</button>
+<button class="btn" id="restartBtn">もう一度</button>
+<div id="touchControls" style="display:none">
+<div class="touchBtn" id="tLeft">◀</div>
+<div class="touchBtn" id="tRight">▶</div>
+</div>
+<script>
+(function(){
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const W=800,H=500;
+canvas.width=W;canvas.height=H;
+
+const startBtn=document.getElementById('startBtn');
+const restartBtn=document.getElementById('restartBtn');
+const hudEl=document.getElementById('hud');
+const timerEl=document.getElementById('timer');
+const scoreEl=document.getElementById('score');
+const touchEl=document.getElementById('touchControls');
+
+const CARAMEL='#d4851f';
+const PLUM='#2a0a2e';
+const TURQUOISE='#40e0d0';
+const ROOF_Y=340;
+const RAIL_Y=380;
+const SCREEN_ANCHOR=200;
+
+let phase='ready';
+let gameTime=0,score=0,maxTime=35;
+let scooterX=0,scooterSpeed=0;
+let scooterTargetSpeed=220;
+let lean=0;
+let camX=0;
+
+let puddingX,puddingY,puddingVX,puddingVY;
+let springRest=40,springStiff=180,springDamp=8;
+let puddingRadius=22;
+let puddingOnScooter=true;
+let puddingWobble=0;
+
+let gates=[];
+let gateWidth=50,gateHeight=80;
+let buildings=[];
+let stars=[];
+let particles=[];
+let gateFlash=[];
+let winBonusTimer=0;
+
+let keys={};
+let touchL=false,touchR=false;
+
+function init(){
+phase='playing';
+gameTime=0;score=0;
+scooterX=0;scooterSpeed=0;lean=0;camX=0;
+puddingOnScooter=true;
+puddingX=scooterX;puddingY=ROOF_Y-62;
+puddingVX=0;puddingVY=0;
+puddingWobble=0;
+gates=[];buildings=[];particles=[];stars=[];
+winBonusTimer=0;
+generateWorld();
+hudEl.style.display='flex';
+startBtn.style.display='none';
+restartBtn.style.display='none';
+touchEl.style.display='flex';
+}
+
+function generateWorld(){
+let bx=0;
+const shapes=['box','tower','dome','antenna','chimney','slant','dish'];
+for(let i=0;i<80;i++){
+let w=60+Math.random()*80;
+let h=40+Math.random()*120;
+let type=shapes[Math.floor(Math.random()*shapes.length)];
+let winSeed=Math.random()*1000;
+buildings.push({x:bx,w,h,type,shade:Math.random()*0.3,winSeed});
+bx+=w+10+Math.random()*30;
+}
+for(let i=0;i<5;i++){
+let gx=400+i*500+Math.random()*80;
+gates.push({x:gx,passed:false,missed:false,flashT:0,anticipT:0});
+}
+for(let i=0;i<40;i++) stars.push({x:Math.random()*W*4,y:Math.random()*180,r:Math.random()*2+0.5,b:Math.random()});
+}
+
+function drawSky(){
+let grd=ctx.createLinearGradient(0,0,0,H);
+grd.addColorStop(0,'#1a0a2e');
+grd.addColorStop(0.3,'#6b2050');
+grd.addColorStop(0.55,'#e8607a');
+grd.addColorStop(0.75,'#f0c8a0');
+grd.addColorStop(1,'#d4851f');
+ctx.fillStyle=grd;
+ctx.fillRect(0,0,W,H);
+for(let s of stars){
+let sx=((s.x-camX*0.05)%W+W)%W;
+let alpha=0.4+0.4*Math.sin(gameTime*2+s.b*10);
+ctx.fillStyle=`rgba(255,255,240,${alpha})`;
+ctx.beginPath();ctx.arc(sx,s.y,s.r,0,Math.PI*2);ctx.fill();
+}
+}
+
+function drawBuildings(){
+for(let b of buildings){
+let sx=b.x-camX;
+if(sx>W+100||sx+b.w<-100) continue;
+let by=ROOF_Y-b.h;
+let baseColor=`rgba(30,10,35,${0.7+b.shade})`;
+ctx.fillStyle=baseColor;
+if(b.type==='dome'){
+ctx.fillRect(sx,by+20,b.w,b.h-20);
+ctx.beginPath();ctx.ellipse(sx+b.w/2,by+20,b.w/2,25,0,Math.PI,0);ctx.fill();
+} else if(b.type==='tower'){
+ctx.fillRect(sx+b.w*0.3,by,b.w*0.4,b.h);
+ctx.fillRect(sx,by+b.h*0.4,b.w,b.h*0.6);
+} else if(b.type==='antenna'){
+ctx.fillRect(sx,by+15,b.w,b.h-15);
+ctx.fillRect(sx+b.w/2-2,by,4,15);
+ctx.fillRect(sx+b.w/2-8,by,16,3);
+} else if(b.type==='chimney'){
+ctx.fillRect(sx,by+10,b.w,b.h-10);
+ctx.fillRect(sx+b.w*0.15,by,b.w*0.15,15);
+ctx.fillRect(sx+b.w*0.6,by+5,b.w*0.12,10);
+} else if(b.type==='slant'){
+ctx.beginPath();ctx.moveTo(sx,by+20);ctx.lineTo(sx+b.w,by);ctx.lineTo(sx+b.w,ROOF_Y);ctx.lineTo(sx,ROOF_Y);ctx.fill();
+} else if(b.type==='dish'){
+ctx.fillRect(sx,by+25,b.w,b.h-25);
+ctx.beginPath();ctx.arc(sx+b.w*0.7,by+15,12,0,Math.PI*2);ctx.fill();
+ctx.fillRect(sx+b.w*0.65,by+15,4,12);
+} else {
+ctx.fillRect(sx,by,b.w,b.h);
+}
+let winColor='rgba(255,220,100,0.6)';
+let seed=b.winSeed;
+for(let wy=by+15;wy<ROOF_Y-10;wy+=20){
+for(let wx=sx+8;wx<sx+b.w-8;wx+=16){
+if(((Math.sin(seed+wx*3.7+wy*2.1)*43758.5453)%1+1)%1>0.4){ctx.fillStyle=winColor;ctx.fillRect(wx,wy,8,10);}
+}
+}
+}
+}
+
+function drawMonorail(){
+let ry=RAIL_Y;
+ctx.fillStyle='#3a2a3e';
+ctx.fillRect(0,ry,W,12);
+ctx.fillStyle='#2a1a2e';
+ctx.fillRect(0,ry+12,W,4);
+for(let px=((-camX*0.8)%80+80)%80-80;px<W;px+=80){
+ctx.fillStyle='#4a3a4e';
+ctx.fillRect(px,ry+16,8,60);
+}
+ctx.fillStyle='#555';
+ctx.fillRect(0,ry-2,W,3);
+}
+
+function drawScooter(){
+let sx=scooterX-camX;
+let sy=ROOF_Y;
+ctx.save();
+ctx.translate(sx,sy);
+ctx.rotate(lean*0.02);
+ctx.fillStyle='#3a2a3e';
+ctx.fillRect(-25,-18,50,16);
+ctx.fillStyle='#222';
+ctx.beginPath();ctx.arc(-18,0,7,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(18,0,7,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=TURQUOISE;
+ctx.beginPath();ctx.arc(-18,0,3,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(18,0,3,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='rgba(64,224,208,0.3)';
+ctx.fillRect(18,-22,4,10);
+ctx.fillStyle='#555';
+ctx.fillRect(-28,-20,6,3);
+ctx.fillStyle=TURQUOISE;
+ctx.beginPath();ctx.arc(26,-12,3,0,Math.PI*2);ctx.fill();
+ctx.restore();
+}
+
+function drawSpring(ax,ay,px,py){
+let sa=ax-camX,sp=px-camX;
+let dx=sp-sa,dy=py-ay;
+let dist=Math.sqrt(dx*dx+dy*dy);
+if(dist<1) return;
+let nx=dx/dist,ny=dy/dist;
+let px2=-ny,py2=nx;
+let coils=8;
+let amp=5;
+ctx.beginPath();
+ctx.moveTo(sa,ay);
+for(let i=0;i<=coils;i++){
+let t=i/coils;
+let cx=sa+dx*t;
+let cy=ay+dy*t;
+let side=(i%2===0)?1:-1;
+if(i>0&&i<coils){cx+=px2*side*amp;cy+=py2*side*amp;}
+ctx.lineTo(cx,cy);
+}
+ctx.lineTo(sp,py);
+ctx.strokeStyle=CARAMEL;
+ctx.lineWidth=2;
+ctx.stroke();
+}
+
+function drawPudding(){
+let px=puddingX-camX;
+let py=puddingY;
+let wob=puddingWobble;
+ctx.save();
+ctx.translate(px,py);
+ctx.rotate(wob*0.05);
+let squishX=1+Math.abs(wob)*0.02;
+let squishY=1-Math.abs(wob)*0.015;
+ctx.scale(squishX,squishY);
+ctx.fillStyle='#f5f0e0';
+ctx.beginPath();ctx.ellipse(0,puddingRadius-2,puddingRadius+6,6,0,0,Math.PI*2);ctx.fill();
+let grd=ctx.createLinearGradient(0,-puddingRadius,0,puddingRadius);
+grd.addColorStop(0,'#f5d060');
+grd.addColorStop(0.6,CARAMEL);
+grd.addColorStop(1,'#a05a10');
+ctx.fillStyle=grd;
+ctx.beginPath();
+ctx.moveTo(-puddingRadius+4,puddingRadius-4);
+ctx.quadraticCurveTo(-puddingRadius-2,0,-puddingRadius+8,-puddingRadius+6);
+ctx.quadraticCurveTo(0,-puddingRadius-2,puddingRadius-8,-puddingRadius+6);
+ctx.quadraticCurveTo(puddingRadius+2,0,puddingRadius-4,puddingRadius-4);
+ctx.closePath();ctx.fill();
+ctx.fillStyle='#c06010';
+ctx.beginPath();
+ctx.moveTo(-puddingRadius+8,-puddingRadius+8);
+ctx.quadraticCurveTo(-5,-puddingRadius-4,0,-puddingRadius+2);
+ctx.quadraticCurveTo(5,-puddingRadius-4,puddingRadius-8,-puddingRadius+8);
+ctx.quadraticCurveTo(0,-puddingRadius+12,-puddingRadius+8,-puddingRadius+8);
+ctx.fill();
+ctx.fillStyle='#cc2040';
+ctx.beginPath();ctx.arc(0,-puddingRadius+2,5,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#40a040';
+ctx.fillRect(-1,-puddingRadius-5,2,5);
+ctx.fillStyle='rgba(255,255,255,0.25)';
+ctx.beginPath();ctx.ellipse(-6,-puddingRadius+14,4,8,-.3,0,Math.PI*2);ctx.fill();
+ctx.restore();
+}
+
+function drawGates(){
+for(let g of gates){
+let gx=g.x-camX;
+if(gx<-100||gx>W+100) continue;
+let gy=ROOF_Y-gateHeight;
+if(g.flashT>0){
+ctx.save();
+ctx.globalAlpha=g.flashT;
+ctx.fillStyle=TURQUOISE;
+ctx.fillRect(gx-5,gy-5,gateWidth+10,gateHeight+10);
+ctx.restore();
+g.flashT-=0.04;
+}
+ctx.fillStyle=g.passed?TURQUOISE:(g.missed?'#661020':'#f0d0a0');
+ctx.fillRect(gx,gy,5,gateHeight);
+ctx.fillRect(gx+gateWidth,gy,5,gateHeight);
+ctx.fillStyle=g.passed?'rgba(64,224,208,0.3)':(g.missed?'rgba(100,20,40,0.3)':'rgba(240,208,160,0.3)');
+ctx.fillRect(gx,gy,gateWidth,12);
+ctx.strokeStyle=g.passed?TURQUOISE:(g.missed?'#661020':'#f0d0a0');
+ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+gateWidth,gy);ctx.stroke();
+ctx.fillStyle=g.passed?TURQUOISE:'#f0d0a0';
+ctx.font='bold 10px sans-serif';
+ctx.textAlign='center';
+let gi=gates.indexOf(g);
+ctx.fillText(`G${gi+1}`,gx+gateWidth/2,gy+10);
+if(g.anticipT>0){
+ctx.save();
+ctx.globalAlpha=g.anticipT*0.5;
+ctx.strokeStyle=TURQUOISE;
+ctx.lineWidth=3;
+ctx.strokeRect(gx-2,gy-2,gateWidth+4,gateHeight+4);
+ctx.restore();
+g.anticipT-=0.03;
+}
+}
+}
+
+function drawParticles(){
+for(let i=particles.length-1;i>=0;i--){
+let p=particles[i];
+p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.life-=0.02;
+if(p.life<=0){particles.splice(i,1);continue;}
+ctx.globalAlpha=p.life;
+ctx.fillStyle=p.color;
+ctx.beginPath();ctx.arc(p.x-camX,p.y,p.r,0,Math.PI*2);ctx.fill();
+}
+ctx.globalAlpha=1;
+}
+
+function spawnParticles(x,y,color,count){
+for(let i=0;i<count;i++){
+particles.push({x,y,vx:(Math.random()-0.5)*4,vy:-Math.random()*3-1,r:2+Math.random()*3,life:1,color});
+}
+}
+
+function drawHUD(){
+let remaining=Math.max(0,maxTime-gameTime);
+timerEl.textContent=remaining.toFixed(1);
+scoreEl.textContent=`${score} / 5`;
+}
+
+function drawEnding(){
+ctx.fillStyle='rgba(26,10,30,0.75)';
+ctx.fillRect(0,0,W,H);
+ctx.textAlign='center';
+ctx.fillStyle=CARAMEL;
+ctx.font='bold 32px sans-serif';
+let msg,title;
+if(score>=5){msg='完美配達！プリン無事到着！';title='★ 全ゲート突破 ★';}
+else if(score>=3){msg='まずまずの配達…プリン無事。';title='配達完了';}
+else if(score>=1){msg='プリンに傷が…少し落とした。';title='部分配達';}
+else{msg='プリン全損…再配達です。';title='配達失敗';}
+ctx.fillText(title,W/2,H/2-40);
+ctx.font='20px sans-serif';
+ctx.fillStyle='#f0d0a0';
+ctx.fillText(msg,W/2,H/2+10);
+ctx.font='16px sans-serif';
+ctx.fillText(`スコア: ${score} / 5`,W/2,H/2+45);
+}
+
+function update(dt){
+if(phase!=='playing') return;
+gameTime+=dt;
+if(gameTime>=maxTime){endGame();return;}
+
+let targetSpeed=scooterTargetSpeed;
+if(keys['ArrowRight']||touchR) targetSpeed=320;
+if(keys['ArrowLeft']||touchL) targetSpeed=120;
+
+let prevSpeed=scooterSpeed;
+scooterSpeed+=(targetSpeed-scooterSpeed)*3*dt;
+let accel=(scooterSpeed-prevSpeed)/dt;
+
+scooterX+=scooterSpeed*dt;
+
+camX=scooterX-SCREEN_ANCHOR;
+
+let targetLean=(keys['ArrowRight']||touchR)?2:((keys['ArrowLeft']||touchL)?-2:0);
+lean+=(targetLean-lean)*5*dt;
+
+let anchorX=scooterX;
+let anchorY=ROOF_Y-22;
+if(puddingOnScooter){
+let restX=anchorX;
+let restY=anchorY-springRest;
+let fx=(restX-puddingX)*springStiff;
+let fy=(restY-puddingY)*springStiff;
+fx-=puddingVX*springDamp;
+fy-=puddingVY*springDamp;
+fy+=400;
+fx-=accel*0.6;
+puddingVX+=fx*dt;
+puddingVY+=fy*dt;
+puddingX+=puddingVX*dt;
+puddingY+=puddingVY*dt;
+puddingWobble=puddingWobble*0.9+(puddingVX*0.01+lean*0.3)*dt*10;
+puddingWobble=Math.max(-5,Math.min(5,puddingWobble));
+let relX=puddingX-scooterX;
+let relY=puddingY-(ROOF_Y-22);
+if(Math.abs(relX)>50||relY<-80||relY>30){
+puddingOnScooter=false;
+spawnParticles(puddingX,puddingY,CARAMEL,12);
+}
+if(puddingY>ROOF_Y-5){puddingY=ROOF_Y-5;puddingVY=0;}
+} else {
+puddingVY+=500*dt;
+puddingX+=puddingVX*dt;
+puddingY+=puddingVY*dt;
+if(puddingY>H+50){
+puddingOnScooter=true;
+puddingX=scooterX;
+puddingY=ROOF_Y-62;
+puddingVX=0;puddingVY=0;
+puddingWobble=0;
+}
+}
+
+for(let g of gates){
+if(g.passed||g.missed) continue;
+let gx=g.x;
+if(scooterX>gx-120&&scooterX<gx) g.anticipT=1;
+if(scooterX>gx&&scooterX<gx+gateWidth+10){
+g.passed=true;
+score++;
+g.flashT=1;
+spawnParticles(gx+gateWidth/2,ROOF_Y-gateHeight/2,TURQUOISE,15);
+} else if(scooterX>gx+gateWidth+10){
+g.missed=true;
+}
+}
+
+if(score>=5&&winBonusTimer===0){
+winBonusTimer=gameTime;
+setTimeout(()=>endGame(),1500);
+}
+}
+
+function endGame(){
+phase='ended';
+hudEl.style.display='none';
+touchEl.style.display='none';
+restartBtn.style.display='block';
+}
+
+function draw(){
+ctx.clearRect(0,0,W,H);
+drawSky();
+drawBuildings();
+drawMonorail();
+drawGates();
+if(puddingOnScooter){
+drawSpring(scooterX,ROOF_Y-22,puddingX,puddingY);
+}
+drawScooter();
+drawPudding();
+drawParticles();
+if(phase==='playing') drawHUD();
+if(phase==='ended') drawEnding();
+if(phase==='ready'){
+ctx.textAlign='center';
+ctx.fillStyle=CARAMEL;
+ctx.font='bold 28px sans-serif';
+ctx.fillText('プリン郵便、落下厳禁',W/2,H/2-80);
+ctx.font='14px sans-serif';
+ctx.fillStyle='#f0d0a0';
+ctx.fillText('← → で加速・減速 | プリンを5つのゲートに通そう',W/2,H/2+60);
+}
+}
+
+function initIdle(){
+phase='ready';
+gameTime=0;score=0;
+scooterX=0;scooterSpeed=0;lean=0;camX=-SCREEN_ANCHOR;
+puddingOnScooter=true;
+puddingX=scooterX;puddingY=ROOF_Y-62;
+puddingVX=0;puddingVY=0;
+puddingWobble=0;
+gates=[];buildings=[];particles=[];stars=[];
+generateWorld();
+}
+
+let lastTime=0;
+function loop(t){
+let dt=Math.min((t-lastTime)/1000,0.05);
+lastTime=t;
+update(dt);
+draw();
+requestAnimationFrame(loop);
+}
+
+window.__showcaseState=function(){return{phase,score,time:gameTime,riderX:scooterX};};
+
+document.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '&&phase==='ready')init();});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+startBtn.addEventListener('click',init);
+restartBtn.addEventListener('click',init);
+
+function addTouch(id,varName){
+let el=document.getElementById(id);
+el.addEventListener('touchstart',e=>{e.preventDefault();if(varName==='touchL')touchL=true;if(varName==='touchR')touchR=true;});
+el.addEventListener('touchend',e=>{e.preventDefault();if(varName==='touchL')touchL=false;if(varName==='touchR')touchR=false;});
+el.addEventListener('mousedown',e=>{e.preventDefault();if(varName==='touchL')touchL=true;if(varName==='touchR')touchR=true;});
+el.addEventListener('mouseup',e=>{e.preventDefault();if(varName==='touchL')touchL=false;if(varName==='touchR')touchR=false;});
+}
+addTouch('tLeft','touchL');
+addTouch('tRight','touchR');
+
+initIdle();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

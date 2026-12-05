@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>石けん下り坂選手権</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0c10;overflow:hidden;font-family:'Helvetica Neue',Arial,sans-serif;touch-action:none;width:100vw;height:100vh}
+canvas{display:block;width:100vw;height:100vh}
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+#hud{position:fixed;top:16px;left:20px;color:#e0eaf4;font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.7);z-index:12;opacity:0;transition:opacity .3s}
+#hud.show{opacity:1}
+#hud span{display:block;margin-bottom:4px;font-variant-numeric:tabular-nums}
+#speedBar{width:140px;height:8px;background:rgba(255,255,255,.15);border-radius:4px;margin-top:2px}
+#speedFill{height:100%;background:linear-gradient(90deg,#4fc3f7,#ff7043);border-radius:4px;width:0%;transition:width .1s}
+#start{pointer-events:all;position:fixed;z-index:20;padding:18px 48px;font-size:22px;font-weight:700;color:#fff;background:linear-gradient(135deg,#1e88e5,#0d47a1);border:3px solid #90caf9;border-radius:12px;cursor:pointer;letter-spacing:2px;box-shadow:0 4px 20px rgba(30,136,229,.5);transition:transform .15s}
+#start:hover,#start:focus{transform:scale(1.07)}
+#start:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#result{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:25;text-align:center;color:#fff;display:none;pointer-events:all}
+#result h2{font-size:36px;margin-bottom:12px;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+#result p{font-size:18px;margin-bottom:20px}
+#restart{padding:14px 40px;font-size:18px;font-weight:700;color:#fff;background:linear-gradient(135deg,#43a047,#2e7d32);border:2px solid #a5d6a7;border-radius:10px;cursor:pointer;box-shadow:0 3px 14px rgba(67,160,71,.5)}
+#restart:hover,#restart:focus{transform:scale(1.05)}
+#restart:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#touchControls{position:fixed;bottom:20px;left:0;width:100%;display:none;justify-content:space-between;padding:0 20px;z-index:15;pointer-events:none}
+.touchBtn{pointer-events:all;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-user-select:none;user-select:none}
+.touchBtn:active{background:rgba(255,255,255,.35)}
+#leftBtn{margin-right:10px}
+@media(pointer:coarse){#touchControls{display:flex}}
+</style>
+</head>
+<body>
+<div id="hud"><span id="hudTime">TIME: 0.0</span><span id="hudDist">DIST: 0m</span><span id="hudSpeed">SPEED: 0</span><div id="speedBar"><div id="speedFill"></div></div></div>
+<button id="start" aria-label="ゲームを開始する">START</button>
+<div id="result" role="alert"><h2 id="resTitle"></h2><p id="resMsg"></p><button id="restart" aria-label="もう一度プレイする">RESTART</button></div>
+<div id="touchControls"><button class="touchBtn" id="leftBtn" aria-label="左に曲がる">◀</button><button class="touchBtn" id="rightBtn" aria-label="右に曲がる">▶</button></div>
+<script type="module">
+import*as THREE from'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+
+const W=960,H=540;
+let phase='ready',score=0,dist=0,speed=0,maxSpeed=60;
+let steerInput=0,accelInput=0;
+let playerZ=0,playerX=0,playerY=0,playerAngle=0,leanAngle=0;
+const GRAVITY=9.5,FRICTION=0.985,STEER_SPEED=4.5,ACCEL=12;
+const COURSE_LENGTH=300;
+const trackSegments=[];
+const obstacles=[];
+const particles=[];
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(68,W/H,0.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setSize(W,H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+// --- Textures ---
+function makeTileTexture(c1,c2,cols,rows){
+const cv=document.createElement('canvas');cv.width=512;cv.height=512;
+const cx=cv.getContext('2d');
+const tw=cv.width/cols,th=cv.height/rows;
+for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+cx.fillStyle=(r+c)%2===0?c1:c2;
+cx.fillRect(c*tw+1,r*th+1,tw-2,th-2);
+cx.fillStyle='rgba(255,255,255,0.08)';
+cx.fillRect(c*tw+2,r*th+2,tw-4,th/3);
+}
+cx.strokeStyle='#8a9aaa';cx.lineWidth=2;
+for(let r=0;r<=rows;r++){cx.beginPath();cx.moveTo(0,r*th);cx.lineTo(cv.width,r*th);cx.stroke();}
+for(let c=0;c<=cols;c++){cx.beginPath();cx.moveTo(c*tw,0);cx.lineTo(c*tw,cv.height);cx.stroke();}
+const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function makeWallTexture(){
+const cv=document.createElement('canvas');cv.width=256;cv.height=256;
+const cx=cv.getContext('2d');
+for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+cx.fillStyle=r%2===0?'#d4e4ef':'#c0d8e8';
+cx.fillRect(c*32+1,r*32+1,30,30);
+cx.fillStyle='rgba(255,255,255,0.12)';
+cx.fillRect(c*32+2,r*32+2,28,8);
+}
+cx.strokeStyle='#7a8a9a';cx.lineWidth=1.5;
+for(let r=0;r<=8;r++){cx.beginPath();cx.moveTo(0,r*32);cx.lineTo(256,r*32);cx.stroke();}
+for(let c=0;c<=8;c++){cx.beginPath();cx.moveTo(c*32,0);cx.lineTo(c*32,256);cx.stroke();}
+const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function makeNormalFromCanvas(src,strength=1.5){
+const cv=document.createElement('canvas');cv.width=256;cv.height=256;
+const cx=cv.getContext('2d');
+cx.drawImage(src.image,0,0,256,256);
+const id=cx.getImageData(0,0,256,256);
+const d=id.data;
+const out=cx.createImageData(256,256);
+const o=out.data;
+for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+const i=(y*256+x)*4;
+const l=x>0?d[i]-d[((y)*256+x-1)*4]:0;
+const t=y>0?d[i]-d[((y-1)*256+x)*4]:0;
+o[i]=128+l*strength;o[i+1]=128+t*strength;o[i+2]=255;o[i+3]=255;
+}
+cx.putImageData(out,0,0);
+const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+
+const floorTex=makeTileTexture('#b8d8e8','#a0c8d8',8,8);
+floorTex.repeat.set(2,40);
+const floorNorm=makeNormalFromCanvas(floorTex);
+floorNorm.repeat.set(2,40);
+const wallTex=makeWallTexture();
+wallTex.repeat.set(4,30);
+const wallNorm=makeNormalFromCanvas(wallTex);
+wallNorm.repeat.set(4,30);
+
+// --- Build Track ---
+function buildTrack(){
+const trackGroup=new THREE.Group();
+const segLen=2;
+const trackWidth=10;
+const numSegs=Math.ceil(COURSE_LENGTH/segLen)+20;
+let cx=0,cy=0,cz=0;
+let curveAccum=0;
+for(let i=0;i<numSegs;i++){
+const z=cz;
+const curvature=Math.sin(i*0.04)*0.6+Math.sin(i*0.015)*0.4;
+curveAccum+=curvature*0.08;
+cx+=Math.sin(curveAccum)*segLen*0.3;
+const dropY=-segLen*0.15;
+cy+=dropY;
+const bankAngle=curvature*0.25;
+const segGeo=new THREE.PlaneGeometry(trackWidth,segLen,4,1);
+const posAttr=segGeo.attributes.position;
+for(let v=0;v<posAttr.count;v++){
+const lx=posAttr.getX(v);
+const bankH=lx*Math.sin(bankAngle);
+posAttr.setZ(v,bankH);
+}
+segGeo.computeVertexNormals();
+const floorMat=new THREE.MeshStandardMaterial({
+map:floorTex,normalMap:floorNorm,normalScale:new THREE.Vector2(0.6,0.6),
+roughness:0.15,metalness:0.05,color:0xd0e8f0,side:THREE.DoubleSide
+});
+const floorMesh=new THREE.Mesh(segGeo,floorMat);
+floorMesh.rotation.x=-Math.PI/2;
+floorMesh.position.set(cx,cy,z-segLen/2);
+floorMesh.rotation.z=bankAngle;
+floorMesh.receiveShadow=true;
+trackGroup.add(floorMesh);
+
+// Walls
+for(const side of[-1,1]){
+const wallGeo=new THREE.PlaneGeometry(segLen,2.5,1,2);
+const wallMat=new THREE.MeshStandardMaterial({
+map:wallTex,normalMap:wallNorm,normalScale:new THREE.Vector2(0.4,0.4),
+roughness:0.2,metalness:0.02,color:0xe0eef8,side:THREE.DoubleSide
+});
+const wallMesh=new THREE.Mesh(wallGeo,wallMat);
+wallMesh.position.set(cx+side*trackWidth/2,cy+1.25,z-segLen/2);
+wallMesh.rotation.y=Math.PI/2*side;
+wallMesh.receiveShadow=true;
+trackGroup.add(wallMesh);
+}
+
+// Drain grates every 30 segments
+if(i%30===0&&i>0){
+const grateGeo=new THREE.BoxGeometry(1.2,0.05,0.3);
+const grateMat=new THREE.MeshStandardMaterial({color:0x555555,roughness:0.6,metalness:0.8});
+const grate=new THREE.Mesh(grateGeo,grateMat);
+grate.position.set(cx,cy+0.03,z-segLen/2);
+grate.rotation.x=-Math.PI/2;
+trackGroup.add(grate);
+}
+
+// Soap obstacles every ~15 segments
+if(i%15===0&&i>5&&i<numSegs-10){
+const soapGeo=new THREE.CapsuleGeometry(0.3,0.5,8,12);
+const soapMat=new THREE.MeshPhysicalMaterial({
+color:new THREE.Color().setHSL(Math.random()*0.15+0.05,0.6,0.7),
+roughness:0.05,metalness:0,transmission:0.3,thickness:0.5,clearcoat:1.0
+});
+const soap=new THREE.Mesh(soapGeo,soapMat);
+const ox=cx+(Math.random()-0.5)*trackWidth*0.6;
+soap.position.set(ox,cy+0.3,z-segLen/2);
+soap.rotation.x=Math.PI/2;
+soap.rotation.z=Math.random()*Math.PI;
+soap.castShadow=true;
+trackGroup.add(soap);
+obstacles.push({mesh:soap,z:z-segLen/2,x:ox,radius:0.5,hit:false});
+}
+
+// Foam piles at curves
+if(Math.abs(curvature)>0.7&&i%7===0){
+const foamGeo=new THREE.SphereGeometry(0.6,8,6);
+const foamMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9,transparent:true,opacity:0.7});
+for(let f=0;f<3;f++){
+const foam=new THREE.Mesh(foamGeo,foamMat);
+foam.position.set(cx+(Math.random()-0.5)*3,cy+0.2,z-segLen/2+(Math.random()-0.5)*1.5);
+foam.scale.set(1,0.4,1);
+trackGroup.add(foam);
+}
+}
+
+trackSegments.push({x:cx,y:cy,z:z-segLen/2,curvature,bankAngle,width:trackWidth});
+cz-=segLen;
+}
+
+// Finish gate
+const gateZ=trackSegments[trackSegments.length-10].z;
+const gateX=trackSegments[trackSegments.length-10].x;
+const gateY=trackSegments[trackSegments.length-10].y;
+const gateMat=new THREE.MeshStandardMaterial({color:0xff1744,roughness:0.3,metalness:0.5});
+const pole1=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,3,8),gateMat);
+pole1.position.set(gateX-3,gateY+1.5,gateZ);
+trackGroup.add(pole1);
+const pole2=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,3,8),gateMat);
+pole2.position.set(gateX+3,gateY+1.5,gateZ);
+trackGroup.add(pole2);
+const bar=new THREE.Mesh(new THREE.BoxGeometry(6,0.3,0.15),new THREE.MeshStandardMaterial({color:0xffc107,roughness:0.3}));
+bar.position.set(gateX,gateY+3,gateZ);
+trackGroup.add(bar);
+// Checkered banner
+const bannerCv=document.createElement('canvas');bannerCv.width=256;bannerCv.height=64;
+const bannerCx=bannerCv.getContext('2d');
+for(let r=0;r<2;r++)for(let c=0;c<8;c++){
+bannerCx.fillStyle=(r+c)%2===0?'#000':'#fff';
+bannerCx.fillRect(c*32,r*32,32,32);
+}
+const bannerTex=new THREE.CanvasTexture(bannerCv);bannerTex.colorSpace=THREE.SRGBColorSpace;
+const bannerMesh=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshStandardMaterial({map:bannerTex,side:THREE.DoubleSide}));
+bannerMesh.position.set(gateX,gateY+2.2,gateZ);
+trackGroup.add(bannerMesh);
+
+scene.add(trackGroup);
+return gateZ;
+}
+
+const finishZ=buildTrack();
+
+// --- Player (soap racer) ---
+const playerGroup=new THREE.Group();
+// Soap body
+const bodyGeo=new THREE.CapsuleGeometry(0.35,0.8,8,16);
+const bodyMat=new THREE.MeshPhysicalMaterial({
+color:0x4fc3f7,roughness:0.05,metalness:0.0,clearcoat:1.0,clearcoatRoughness:0.05,
+transmission:0.15,thickness:1.0,envMapIntensity:1.5
+});
+const body=new THREE.Mesh(bodyGeo,bodyMat);
+body.rotation.x=Math.PI/2;
+body.castShadow=true;
+playerGroup.add(body);
+// Rider
+const riderBody=new THREE.Mesh(new THREE.CapsuleGeometry(0.15,0.4,6,8),new THREE.MeshStandardMaterial({color:0xff7043,roughness:0.5}));
+riderBody.position.set(0,0.45,0);
+riderBody.castShadow=true;
+playerGroup.add(riderBody);
+const riderHead=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,8),new THREE.MeshStandardMaterial({color:0xffcc80,roughness:0.6}));
+riderHead.position.set(0,0.85,0);
+riderHead.castShadow=true;
+playerGroup.add(riderHead);
+// Helmet
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.17,8,8,0,Math.PI*2,0,Math.PI*0.6),new THREE.MeshStandardMaterial({color:0x1565c0,roughness:0.2,metalness:0.3}));
+helmet.position.set(0,0.9,0);
+playerGroup.add(helmet);
+scene.add(playerGroup);
+
+// --- Lighting ---
+const ambLight=new THREE.AmbientLight(0xc8dce8,0.6);
+scene.add(ambLight);
+const keyLight=new THREE.DirectionalLight(0xfff5e0,1.8);
+keyLight.position.set(5,12,-5);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(1024,1024);
+keyLight.shadow.camera.near=0.5;
+keyLight.shadow.camera.far=60;
+keyLight.shadow.camera.left=-20;
+keyLight.shadow.camera.right=20;
+keyLight.shadow.camera.top=20;
+keyLight.shadow.camera.bottom=-20;
+scene.add(keyLight);
+const fillLight=new THREE.DirectionalLight(0x90caf9,0.5);
+fillLight.position.set(-4,6,8);
+scene.add(fillLight);
+const hemiLight=new THREE.HemisphereLight(0xddeeff,0x445566,0.4);
+scene.add(hemiLight);
+
+scene.fog=new THREE.Fog(0x8ab4d0,30,120);
+scene.background=new THREE.Color(0x8ab4d0);
+
+// --- Particles (water spray) ---
+const particleGeo=new THREE.BufferGeometry();
+const particleCount=200;
+const pPositions=new Float32Array(particleCount*3);
+const pSizes=new Float32Array(particleCount);
+particleGeo.setAttribute('position',new THREE.BufferAttribute(pPositions,3));
+particleGeo.setAttribute('size',new THREE.BufferAttribute(pSizes,1));
+const particleMat=new THREE.PointsMaterial({color:0xcce8ff,size:0.12,transparent:true,opacity:0.6,sizeAttenuation:true,depthWrite:false});
+const particleSystem=new THREE.Points(particleGeo,particleMat);
+scene.add(particleSystem);
+const pData=[];
+for(let i=0;i<particleCount;i++){pData.push({alive:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0});}
+
+function emitSpray(px,py,pz,angle){
+let emitted=0;
+for(let i=0;i<particleCount&&emitted<5;i++){
+if(!pData[i].alive){
+pData[i].alive=true;
+pData[i].x=px+(Math.random()-0.5)*0.3;
+pData[i].y=py+0.05;
+pData[i].z=pz+0.5;
+pData[i].vx=(Math.random()-0.5)*2-Math.sin(angle)*2;
+pData[i].vy=Math.random()*2+1;
+pData[i].vz=Math.random()*1+0.5;
+pData[i].life=0.6+Math.random()*0.4;
+emitted++;
+}
+}
+}
+
+function updateParticles(dt){
+const pos=particleGeo.attributes.position;
+for(let i=0;i<particleCount;i++){
+const p=pData[i];
+if(p.alive){
+p.x+=p.vx*dt;p.y+=p.vy*dt;p.vz+=p.vz*dt;
+p.vy-=6*dt;
+p.life-=dt;
+if(p.life<=0||p.y<-50)p.alive=false;
+pos.setXYZ(i,p.x,p.y,p.z);
+pSizes[i]=p.alive?0.12:0;
+}else{
+pSizes[i]=0;
+}
+}
+pos.needsUpdate=true;
+particleGeo.attributes.size.needsUpdate=true;
+}
+
+// --- Collision flash ---
+let flashTimer=0;
+const flashLight=new THREE.PointLight(0xff4444,0,8);
+scene.add(flashLight);
+
+// --- Input ---
+const keys={};
+window.addEventListener('keydown',e=>{keys[e.code]=true;e.preventDefault();});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+let touchLeft=false,touchRight=false;
+const leftBtn=document.getElementById('leftBtn');
+const rightBtn=document.getElementById('rightBtn');
+if(leftBtn){
+leftBtn.addEventListener('touchstart',e=>{e.preventDefault();touchLeft=true;},{passive:false});
+leftBtn.addEventListener('touchend',e=>{e.preventDefault();touchLeft=false;},{passive:false});
+}
+if(rightBtn){
+rightBtn.addEventListener('touchstart',e=>{e.preventDefault();touchRight=true;},{passive:false});
+rightBtn.addEventListener('touchend',e=>{e.preventDefault();touchRight=false;},{passive:false});
+}
+
+// --- Find track position at Z ---
+function getTrackAt(z){
+let closest=trackSegments[0];
+for(const s of trackSegments){
+if(Math.abs(s.z-z)<Math.abs(closest.z-z))closest=s;
+}
+return closest;
+}
+
+// --- Game logic ---
+function resetGame(){
+phase='ready';score=0;dist=0;speed=0;
+playerZ=0;playerX=0;playerY=0;playerAngle=0;leanAngle=0;
+steerInput=0;accelInput=0;flashTimer=0;
+obstacles.forEach(o=>o.hit=false);
+for(const p of pData)p.alive=false;
+const start=getTrackAt(0);
+if(start){playerX=start.x;playerY=start.y;playerZ=start.z;}
+document.getElementById('hud').classList.remove('show');
+document.getElementById('result').style.display='none';
+document.getElementById('start').style.display='block';
+}
+
+function startGame(){
+phase='playing';
+document.getElementById('start').style.display='none';
+document.getElementById('hud').classList.add('show');
+}
+
+function endGame(won){
+phase='ended';
+document.getElementById('hud').classList.remove('show');
+const res=document.getElementById('result');
+res.style.display='block';
+document.getElementById('resTitle').textContent=won?'🏆 GOAL!':'💥 CRASH!';
+document.getElementById('resMsg').textContent=won?`距離: ${Math.floor(dist)}m  スコア: ${score}`:`距離: ${Math.floor(dist)}m`;
+document.getElementById('restart').focus();
+}
+
+document.getElementById('start').addEventListener('click',startGame);
+document.getElementById('start').addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();startGame();}});
+document.getElementById('restart').addEventListener('click',()=>{resetGame();});
+document.getElementById('restart').addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();resetGame();}});
+
+// --- Camera ---
+function updateCamera(){
+const seg=getTrackAt(playerZ);
+const camDist=5;
+const camHeight=2.5;
+const targetX=playerX-Math.sin(playerAngle)*camDist;
+const targetZ=playerZ+Math.cos(playerAngle)*camDist;
+const targetY=playerY+camHeight;
+camera.position.lerp(new THREE.Vector3(targetX,targetY,targetZ),0.08);
+const lookTarget=new THREE.Vector3(playerX,playerY+0.5,playerZ-3);
+camera.lookAt(lookTarget);
+// Speed-based FOV
+camera.fov=68+speed*0.3;
+camera.updateProjectionMatrix();
+}
+
+// --- Preview scene (before start) ---
+function renderPreview(){
+const startSeg=getTrackAt(0);
+if(startSeg){
+playerX=startSeg.x;playerY=startSeg.y+0.4;playerZ=startSeg.z;
+}
+playerGroup.position.set(playerX,playerY,playerZ);
+playerGroup.rotation.set(0,0,0);
+const camOff=new THREE.Vector3(playerX+4,playerY+3,playerZ+6);
+camera.position.lerp(camOff,0.05);
+camera.lookAt(playerX,playerY,playerZ);
+camera.fov=60;
+camera.updateProjectionMatrix();
+}
+
+// --- Main loop ---
+let lastTime=0;
+let gameTime=0;
+
+function animate(time){
+requestAnimationFrame(animate);
+const dt=Math.min((time-lastTime)/1000,0.05);
+lastTime=time;
+
+if(phase==='ready'){
+renderPreview();
+}else if(phase==='playing'){
+gameTime+=dt;
+
+// Input
+steerInput=0;
+accelInput=0;
+if(keys['ArrowLeft']||keys['KeyA']||touchLeft)steerInput=-1;
+if(keys['ArrowRight']||keys['KeyD']||touchRight)steerInput=1;
+if(keys['ArrowUp']||keys['KeyW'])accelInput=1;
+
+// Physics
+speed+=ACCEL*accelInput*dt;
+speed+=GRAVITY*dt*0.5; // gravity pull downhill
+speed*=0.992; // friction / soap slipperiness
+speed=Math.min(speed,maxSpeed);
+
+const seg=getTrackAt(playerZ);
+const curvature=seg?seg.curvature:0;
+
+// Steering with drift feel
+const steerAmount=steerInput*STEER_SPEED*dt;
+playerAngle+=steerAmount*(speed/maxSpeed);
+// Curve pull
+playerAngle-=curvature*0.03*dt*speed;
+// Lean
+leanAngle+=(steerInput*0.4-leanAngle)*dt*5;
+
+// Move
+playerX+=Math.sin(playerAngle)*speed*dt;
+playerZ-=Math.cos(playerAngle)*speed*dt;
+
+// Track bounds
+if(seg){
+const halfW=seg.width/2-0.5;
+const dx=playerX-seg.x;
+if(Math.abs(dx)>halfW){
+// Wall collision
+playerX=seg.x+Math.sign(dx)*halfW;
+speed*=0.5;
+flashTimer=0.3;
+score-=5;
+}
+playerY+=(seg.y-playerY)*dt*3;
+}
+
+// Obstacle collision
+for(const obs of obstacles){
+if(obs.hit)continue;
+const dz=playerZ-obs.z;
+const dx2=playerX-obs.x;
+if(Math.abs(dz)<0.8&&Math.abs(dx2)<obs.radius+0.4){
+obs.hit=true;
+speed*=0.3;
+flashTimer=0.4;
+score-=10;
+}
+}
+
+dist+=speed*dt;
+score=Math.max(0,Math.floor(dist));
+
+// Win check
+if(playerZ<=finishZ){
+endGame(true);
+}
+
+// Spray
+if(speed>5){
+emitSpray(playerX,playerY,playerZ,playerAngle);
+}
+
+// Flash
+if(flashTimer>0){
+flashTimer-=dt;
+flashLight.intensity=5*Math.max(0,flashTimer/0.3);
+flashLight.position.set(playerX,playerY+1,playerZ);
+}else{
+flashLight.intensity=0;
+}
+
+// Update player visual
+playerGroup.position.set(playerX,playerY+0.35,playerZ);
+playerGroup.rotation.set(0,playerAngle,-leanAngle);
+
+// HUD
+document.getElementById('hudTime').textContent=`TIME: ${gameTime.toFixed(1)}`;
+document.getElementById('hudDist').textContent=`DIST: ${Math.floor(dist)}m`;
+document.getElementById('hudSpeed').textContent=`SPEED: ${Math.floor(speed*3.6)}km/h`;
+document.getElementById('speedFill').style.width=`${(speed/maxSpeed)*100}%`;
+
+updateCamera();
+}else if(phase==='ended'){
+// Keep rendering last frame
+updateCamera();
+}
+
+updateParticles(dt);
+
+// Move key light with player for consistent shadows
+keyLight.position.set(playerX+5,playerY+12,playerZ+5);
+keyLight.target.position.set(playerX,playerY,playerZ-5);
+keyLight.target.updateMatrixWorld();
+
+renderer.render(scene,camera);
+}
+
+// --- Resize ---
+function onResize(){
+const w=window.innerWidth,h=window.innerHeight;
+renderer.setSize(w,h);
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',onResize);
+
+// --- Init ---
+resetGame();
+onResize();
+animate(0);
+
+// Showcase API
+window.__showcaseState=()=>({phase,score});
+</script>
+</body>
+</html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>針穴艦隊 04｜差出人不明</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#000;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import*as THREE from'three';
+
+const W=window.innerWidth,H=window.innerHeight,DUR=14,FPS=24;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(W,H);renderer.setPixelRatio(1);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.9;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x060a14);
+scene.fog=new THREE.FogExp2(0x0a0e1a,0.012);
+const camera=new THREE.PerspectiveCamera(40,W/H,0.1,500);
+
+// --- Materials ---
+const creamMat=new THREE.MeshStandardMaterial({color:0xf5e6c8,roughness:0.35,metalness:0.05});
+const tealMat=new THREE.MeshStandardMaterial({color:0x4a8b8c,roughness:0.45,metalness:0.2});
+const brassMat=new THREE.MeshStandardMaterial({color:0xc8a848,roughness:0.3,metalness:0.8});
+const amberMat=new THREE.MeshStandardMaterial({color:0xffaa33,roughness:0.2,metalness:0.3,emissive:0xff8800,emissiveIntensity:0.6});
+const redMat=new THREE.MeshStandardMaterial({color:0xcc2222,roughness:0.5,metalness:0.1});
+const ivoryMat=new THREE.MeshStandardMaterial({color:0xf0e8d8,roughness:0.6,metalness:0.0});
+const darkMetal=new THREE.MeshStandardMaterial({color:0x3a3a44,roughness:0.6,metalness:0.7});
+const rustMat=new THREE.MeshStandardMaterial({color:0x8b4a2a,roughness:0.8,metalness:0.3});
+const goldDust=new THREE.MeshStandardMaterial({color:0xdda840,roughness:0.3,metalness:0.6,emissive:0x553300,emissiveIntensity:0.15});
+const paperMat=new THREE.MeshStandardMaterial({color:0xf8f0e0,roughness:0.7,metalness:0.0,side:THREE.DoubleSide});
+const stampMat=new THREE.MeshStandardMaterial({color:0xcc3333,roughness:0.5,metalness:0.1,emissive:0x441111,emissiveIntensity:0.3});
+
+// --- Lighting ---
+const keyLight=new THREE.DirectionalLight(0xffeedd,1.8);
+keyLight.position.set(15,20,-10);keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(2048,2048);
+keyLight.shadow.camera.near=1;keyLight.shadow.camera.far=80;
+keyLight.shadow.camera.left=-30;keyLight.shadow.camera.right=30;
+keyLight.shadow.camera.top=30;keyLight.shadow.camera.bottom=-30;
+scene.add(keyLight);
+const fillLight=new THREE.DirectionalLight(0x8899cc,0.5);
+fillLight.position.set(-10,5,15);scene.add(fillLight);
+const rimLight=new THREE.DirectionalLight(0xffcc88,1.2);
+rimLight.position.set(-5,10,-20);scene.add(rimLight);
+const ambLight=new THREE.AmbientLight(0xe0e4f0,0.7);scene.add(ambLight);
+const amberPoint=new THREE.PointLight(0xff9933,2,40);
+amberPoint.position.set(0,2,-5);scene.add(amberPoint);
+
+// --- Build Teapot Courier ---
+function buildCourier(){
+  const g=new THREE.Group();
+  // Body - teapot shape (sphere squished)
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),creamMat);
+  body.scale.set(1,0.75,0.9);body.castShadow=true;
+  g.add(body);
+  // Teal band
+  const band=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.08,8,32),tealMat);
+  band.rotation.x=Math.PI/2;band.position.y=0.1;
+  g.add(band);
+  // Spout (brass)
+  const spoutCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.8,0,0.3),new THREE.Vector3(1.3,0.2,0.3),
+    new THREE.Vector3(1.6,0.5,0.2),new THREE.Vector3(1.7,0.8,0.1)
+  ]);
+  const spoutGeo=new THREE.TubeGeometry(spoutCurve,12,0.08,8,false);
+  const spout=new THREE.Mesh(spoutGeo,brassMat);spout.castShadow=true;
+  g.add(spout);
+  // Handle
+  const handleCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.7,0.3,0),new THREE.Vector3(-1.2,0.5,0),
+    new THREE.Vector3(-1.3,0,0),new THREE.Vector3(-1.0,-0.3,0),new THREE.Vector3(-0.7,-0.1,0)
+  ]);
+  const handleGeo=new THREE.TubeGeometry(handleCurve,16,0.06,8,false);
+  const handle=new THREE.Mesh(handleGeo,brassMat);
+  g.add(handle);
+  // Lid
+  const lid=new THREE.Mesh(new THREE.SphereGeometry(0.4,16,8,0,Math.PI*2,0,Math.PI/2),tealMat);
+  lid.position.y=0.65;lid.castShadow=true;
+  g.add(lid);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.1,8,8),brassMat);
+  knob.position.y=0.95;g.add(knob);
+  // 3 brass fins
+  for(let i=0;i<3;i++){
+    const ang=i*Math.PI*2/3+Math.PI/6;
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.5,0.3),brassMat);
+    fin.position.set(Math.cos(ang)*0.8,-0.3,Math.sin(ang)*0.7);
+    fin.rotation.y=ang;fin.castShadow=true;
+    g.add(fin);
+  }
+  // Engine glow (amber)
+  const engine=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.25,0.3,12),amberMat);
+  engine.position.set(0,-0.5,0);engine.rotation.x=0;
+  g.add(engine);
+  const glowLight=new THREE.PointLight(0xff8800,1.5,5);
+  glowLight.position.set(0,-0.7,0);g.add(glowLight);
+  // Ceramic prow (front pointy bit)
+  const prow=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.6,8),creamMat);
+  prow.rotation.z=-Math.PI/2;prow.position.set(1.0,-0.1,0);
+  g.add(prow);
+  // Red marking (faction mark)
+  const mark=new THREE.Mesh(new THREE.PlaneGeometry(0.25,0.25),redMat);
+  mark.position.set(0.3,0.2,0.86);g.add(mark);
+  // Small cross on marking
+  const mH=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.04),ivoryMat);
+  mH.position.set(0.3,0.2,0.87);g.add(mH);
+  const mV=new THREE.Mesh(new THREE.PlaneGeometry(0.04,0.2),ivoryMat);
+  mV.position.set(0.3,0.2,0.87);g.add(mV);
+  return g;
+}
+
+const courier=buildCourier();
+courier.scale.set(0.6,0.6,0.6);
+scene.add(courier);
+
+// --- Build Wreck pieces ---
+function buildWreck(type,seed){
+  const g=new THREE.Group();
+  const r=(s)=>Math.sin(seed*127.1+s*311.7)*0.5+0.5;
+  if(type===0){
+    // Split envelope hull - elongated box with tear
+    const hull=new THREE.Mesh(new THREE.BoxGeometry(2,0.4,0.8,4,2,2),ivoryMat);
+    hull.castShadow=true;g.add(hull);
+    // Torn edge
+    const tear=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.5,0.9),rustMat);
+    tear.position.x=0.3;tear.rotation.z=0.3;g.add(tear);
+    // Red stripe
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.05,0.82),redMat);
+    stripe.position.y=0.15;g.add(stripe);
+    // Broken fin
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.6,0.3),darkMetal);
+    fin.position.set(-0.5,0.4,0);fin.rotation.z=0.8;g.add(fin);
+  }else if(type===1){
+    // Engine section - cylindrical
+    const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,1.2,12),darkMetal);
+    cyl.rotation.z=Math.PI/2+0.3;cyl.castShadow=true;g.add(cyl);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.35,0.04,8,16),rustMat);
+    ring.position.set(0.3,0,0);ring.rotation.y=Math.PI/2;g.add(ring);
+    // Amber remnant
+    const rem=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8),amberMat);
+    rem.position.set(0.6,0.1,0);g.add(rem);
+  }else{
+    // Teapot fragment - partial sphere
+    const frag=new THREE.Mesh(new THREE.SphereGeometry(0.5,12,8,0,Math.PI,0,Math.PI*0.6),creamMat);
+    frag.castShadow=true;g.add(frag);
+    const tealBit=new THREE.Mesh(new THREE.SphereGeometry(0.52,12,8,0.5,1.5,0.2,0.8),tealMat);
+    g.add(tealBit);
+    // Broken spout piece
+    const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.08,0.4,6),brassMat);
+    sp.position.set(0.4,0.2,0);sp.rotation.z=1.2;g.add(sp);
+  }
+  // Scatter small debris
+  for(let i=0;i<4;i++){
+    const d=new THREE.Mesh(new THREE.BoxGeometry(0.05+r(i)*0.1,0.03,0.05+r(i+1)*0.08),
+      i%2===0?rustMat:goldDust);
+    d.position.set((r(i+10)-0.5)*2,(r(i+20)-0.5)*0.5,(r(i+30)-0.5)*1.5);
+    d.rotation.set(r(i+40)*2,r(i+50)*2,r(i+60)*2);
+    g.add(d);
+  }
+  return g;
+}
+
+// Place graveyard wrecks
+const wrecks=[];
+const wreckPositions=[
+  [-8,1,-12],[5,2,-18],[-3,-1,-25],[10,0,-15],[-12,3,-20],
+  [7,-2,-30],[-6,-1,-35],[3,4,-22],[12,1,-28],[-10,-2,-16],
+  [0,3,-40],[8,-1,-38],[-15,0,-30],[4,2,-45],[-2,-3,-42],
+  [14,2,-20],[-7,4,-48],[6,-3,-50],[-1,1,-55],[11,-1,-44]
+];
+for(let i=0;i<wreckPositions.length;i++){
+  const w=buildWreck(i%3,i+1);
+  w.position.set(...wreckPositions[i]);
+  w.rotation.set(Math.sin(i*2.3)*1.5,Math.cos(i*1.7)*2,Math.sin(i*3.1)*0.8);
+  w.scale.setScalar(0.8+Math.sin(i*1.3)*0.3);
+  scene.add(w);wrecks.push(w);
+}
+
+// --- Gold dust cloud (particles as small spheres) ---
+const dustGroup=new THREE.Group();
+const dustGeo=new THREE.SphereGeometry(0.03,4,4);
+for(let i=0;i<300;i++){
+  const m=new THREE.Mesh(dustGeo,goldDust);
+  const r=15+Math.random()*30;
+  const th=Math.random()*Math.PI*2;
+  const ph=Math.random()*Math.PI;
+  m.position.set(r*Math.sin(ph)*Math.cos(th),(Math.random()-0.5)*15,r*Math.sin(ph)*Math.sin(th)-25);
+  m.scale.setScalar(0.5+Math.random()*1.5);
+  dustGroup.add(m);
+}
+scene.add(dustGroup);
+
+// --- The Letter (rescued mail) ---
+function buildLetter(){
+  const g=new THREE.Group();
+  const envelope=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.02,0.4),paperMat);
+  g.add(envelope);
+  // Stamp
+  const stamp=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.025,0.1),stampMat);
+  stamp.position.set(0.18,0.005,0.1);g.add(stamp);
+  // Stamp detail - tiny cross
+  const sH=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.028,0.02),ivoryMat);
+  sH.position.set(0.18,0.005,0.1);g.add(sH);
+  const sV=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.028,0.06),ivoryMat);
+  sV.position.set(0.18,0.005,0.1);g.add(sV);
+  // "差出人不明" text area (small dark rectangle)
+  const textArea=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.025,0.06),
+    new THREE.MeshStandardMaterial({color:0x222222,roughness:0.8}));
+  textArea.position.set(-0.1,0.005,-0.05);g.add(textArea);
+  // Address lines
+  for(let i=0;i<3;i++){
+    const line=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.023,0.01),
+      new THREE.MeshStandardMaterial({color:0x444444}));
+    line.position.set(-0.1,0.005,-0.15+i*0.04);g.add(line);
+  }
+  return g;
+}
+const letter=buildLetter();
+letter.scale.set(1.2,1.2,1.2);
+scene.add(letter);
+letter.visible=false;
+
+// --- Sorting office desk (final reveal) ---
+function buildSortingDesk(){
+  const g=new THREE.Group();
+  // Desk surface
+  const desk=new THREE.Mesh(new THREE.BoxGeometry(3,0.1,2),
+    new THREE.MeshStandardMaterial({color:0x5c4a3a,roughness:0.7,metalness:0.1}));
+  desk.position.y=0;desk.castShadow=true;desk.receiveShadow=true;
+  g.add(desk);
+  // Legs
+  for(let x=-1;x<=1;x+=2)for(let z=-0.7;z<=0.7;z+=1.4){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.5,6),darkMetal);
+    leg.position.set(x*1.3,-0.8,z*0.8);g.add(leg);
+  }
+  // Stamp slot (ivory box with red marking)
+  const slot=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.5,0.6),ivoryMat);
+  slot.position.set(0.8,0.35,0);g.add(slot);
+  const slotMark=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.15),redMat);
+  slotMark.position.set(0.8,0.45,0.31);g.add(slotMark);
+  // "差出人不明" sign
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.3,0.02),
+    new THREE.MeshStandardMaterial({color:0xf0e0c0,roughness:0.6}));
+  sign.position.set(-0.5,0.8,-0.9);g.add(sign);
+  // Stamp impression on desk
+  const impression=new THREE.Mesh(new THREE.CircleGeometry(0.15,16),stampMat);
+  impression.rotation.x=-Math.PI/2;impression.position.set(0,0.06,0.3);g.add(impression);
+  return g;
+}
+const desk=buildSortingDesk();
+desk.position.set(0,-2,-60);
+desk.visible=false;
+scene.add(desk);
+
+// --- Moon horizon (algebraic curve) ---
+function buildMoon(){
+  const g=new THREE.Group();
+  const curve=new THREE.CatmullRomCurve3([]);
+  for(let i=0;i<=40;i++){
+    const t=i/40;
+    const x=(t-0.5)*80;
+    const y=Math.sqrt(Math.max(0,200-x*x*0.03))-10+Math.sin(t*3)*2;
+    curve.points.push(new THREE.Vector3(x,y,-80));
+  }
+  const tubeGeo=new THREE.TubeGeometry(curve,40,0.3,8,false);
+  const moonMat=new THREE.MeshStandardMaterial({color:0xe8e0d0,roughness:0.4,metalness:0.1,
+    emissive:0x443322,emissiveIntensity:0.3});
+  const moon=new THREE.Mesh(tubeGeo,moonMat);
+  g.add(moon);
+  return g;
+}
+const moon=buildMoon();
+scene.add(moon);
+
+// --- Camera paths per shot ---
+// Shot 1 (0-3.5s): Wide establishing - courier enters from left
+// Shot 2 (3.5-7s): Follow shot - courier navigating through wrecks
+// Shot 3 (7-10.5s): Reveal - courier finds letter, picks it up
+// Shot 4 (10.5-14s): Final - sorting office stamp procedure
+
+function lerp(a,b,t){return a+(b-a)*t}
+function smoothstep(t){return t*t*(3-2*t)}
+function clamp01(t){return Math.max(0,Math.min(1,t))}
+
+function updateScene(t){
+  // Courier position along path
+  let cx,cy,cz,crx=0,cry=0,crz=0;
+  let camX,camY,camZ,camTX,camTY,camTZ;
+
+  if(t<3.5){
+    // Shot 1: Wide establishing
+    const p=smoothstep(clamp01(t/3.5));
+    cx=lerp(-15,-5,p);cy=lerp(2,1,p);cz=lerp(5,-5,p);
+    cry=lerp(0.3,0.1,p);
+    // Camera wide, anchored on courier
+    camX=lerp(cx+10,cx+8,p);camY=lerp(7,6,p);camZ=cz+14;
+    camTX=cx;camTY=cy;camTZ=cz;
+    letter.visible=false;
+    desk.visible=false;
+  }else if(t<7){
+    // Shot 2: Follow through graveyard
+    const p=smoothstep(clamp01((t-3.5)/3.5));
+    cx=lerp(-5,2,p);cy=lerp(1,2,p);cz=lerp(-5,-20,p);
+    cry=lerp(0.1,0.5,p);crz=Math.sin(p*Math.PI)*0.15;
+    // Camera closer, still anchored on courier
+    camX=lerp(cx+6,cx+5,p);camY=lerp(4,3.5,p);camZ=cz+8;
+    camTX=cx;camTY=cy;camTZ=cz;
+    letter.visible=false;
+    desk.visible=false;
+  }else if(t<10.5){
+    // Shot 3: Reveal - find the letter
+    const p=smoothstep(clamp01((t-7)/3.5));
+    cx=lerp(2,3,p);cy=lerp(2,1.5,p);cz=lerp(-20,-28,p);
+    cry=lerp(0.5,0.2,p);
+    // Letter appears and courier approaches
+    letter.visible=true;
+    const lp=smoothstep(clamp01((p-0.3)/0.5));
+    letter.position.set(lerp(4,3.2,lp),lerp(-1,1.2,lp),lerp(-30,-28.5,lp));
+    letter.rotation.set(0.3*(1-lp),lp*0.5,0.2*(1-lp));
+    // Camera aims between letter and courier with margin
+    const midX=(cx+letter.position.x)*0.5,midY=(cy+letter.position.y)*0.5,midZ=(cz+letter.position.z)*0.5;
+    camX=midX+5;camY=midY+2.5;camZ=midZ+6;
+    camTX=midX;camTY=midY;camTZ=midZ;
+    desk.visible=false;
+  }else{
+    // Shot 4: Sorting office reveal
+    const p=smoothstep(clamp01((t-10.5)/3.5));
+    cx=lerp(3,0,p);cy=lerp(1.5,0.5,p);cz=lerp(-28,-55,p);
+    cry=lerp(0.2,0,p);
+    letter.visible=true;
+    letter.position.set(lerp(3.2,0.5,p),lerp(1.2,0.5,p),lerp(-28.5,-55,p));
+    letter.rotation.set(0,lerp(0.5,0,p),0);
+    letter.scale.setScalar(lerp(1.2,1.8,p));
+    // Desk appears
+    desk.visible=true;
+    desk.position.set(0,-2,-60);
+    // Camera tracks letter then widens to include desk
+    const aimX=lerp(letter.position.x,0,p*0.5);
+    const aimY=lerp(letter.position.y,0,p*0.5);
+    const aimZ=lerp(letter.position.z,-58,p);
+    camX=aimX+4;camY=aimY+3;camZ=aimZ+8;
+    camTX=aimX;camTY=aimY;camTZ=aimZ;
+  }
+
+  courier.position.set(cx,cy,cz);
+  courier.rotation.set(crx,cry,crz);
+
+  // Engine glow pulse
+  const pulse=Math.sin(t*8)*0.3+0.7;
+  amberMat.emissiveIntensity=0.4+pulse*0.4;
+
+  // Dust cloud slow rotation
+  dustGroup.rotation.y=t*0.02;
+
+  // Camera
+  camera.position.set(camX,camY,camZ);
+  camera.lookAt(camTX,camTY,camTZ);
+
+  // Amber point light follows courier loosely
+  amberPoint.position.set(cx-2,cy+3,cz+2);
+  amberPoint.intensity=1.5+Math.sin(t*3)*0.5;
+
+  // Wreck subtle float
+  for(let i=0;i<wrecks.length;i++){
+    const w=wrecks[i];
+    w.position.y+=Math.sin(t*0.5+i*1.7)*0.001;
+    w.rotation.y+=0.0003;
+  }
+}
+
+// --- Audio score ---
+window.__showcaseScore=[
+  {at:0.0,dur:2.0,freq:110,amp:0.12,type:"sine"},
+  {at:0.5,dur:1.5,freq:165,amp:0.08,type:"sine"},
+  {at:2.0,dur:1.5,freq:82,amp:0.1,type:"triangle"},
+  {at:3.5,dur:2.0,freq:130,amp:0.15,type:"sine"},
+  {at:4.0,dur:1.0,freq:196,amp:0.06,type:"triangle"},
+  {at:5.5,dur:1.5,freq:110,amp:0.1,type:"sine"},
+  {at:7.0,dur:2.5,freq:220,amp:0.18,type:"sine"},
+  {at:7.5,dur:1.0,freq:330,amp:0.12,type:"triangle"},
+  {at:8.5,dur:2.0,freq:277,amp:0.15,type:"sine"},
+  {at:9.5,dur:1.0,freq:440,amp:0.1,type:"triangle"},
+  {at:10.5,dur:2.0,freq:165,amp:0.2,type:"sine"},
+  {at:11.0,dur:1.5,freq:220,amp:0.15,type:"triangle"},
+  {at:12.0,dur:1.5,freq:110,amp:0.25,type:"sine"},
+  {at:12.5,dur:1.0,freq:330,amp:0.1,type:"triangle"},
+  {at:13.0,dur:1.0,freq:82,amp:0.2,type:"sine"}
+];
+
+// --- Render loop ---
+let captureMode=location.search.includes('capture=1');
+let startTime=performance.now();
+
+function renderFrame(t){
+  updateScene(t);
+  renderer.render(scene,camera);
+}
+
+window.__showcaseDraw=function(seconds){
+  renderFrame(seconds);
+};
+
+// Initial frame
+renderFrame(0);
+
+if(!captureMode){
+  function loop(){
+    const t=((performance.now()-startTime)/1000)%DUR;
+    renderFrame(t);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize',()=>{
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "moss_image_sft_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+      "type": "moss_image",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae_small.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Wide cinematic landscape illustration, 768 by 512. A vast frozen laundry lines stretched across the grey lunar surface at the rim of a shallow crater. In the foreground, a stiff white bedsheet hangs frozen mid-sway from a clothespin on a taut steel cable, its folds locked in place like pale stone, edge curling with crystallized frost. Behind it, multiple parallel ropes recede into the midground, each strung with dozens of garments — shirts, towels, trousers, socks — all rigid, motionless, coated in a thin glaze of ice crystals that catch the light. The cables anchor into the regolith with bent metal stakes. In the far background, a broad crater ridge rises against a starless black sky, and a thin sliver of Earth glows blue-white at the upper left horizon. Palette: muted lunar greys, slate, and warm beige regolith contrasted against the off-white and pale blue of frozen fabric, with faint amber reflected light from an unseen sun source at the right edge. Lighting: harsh directional sidelight from the right casting long sharp shadows of the hanging clothes onto the crater floor, with subtle rim-light on fabric edges. Materials: powdery grey regolith, taut steel wire, brittle ice-coated textile with visible weave texture under frost. No people present. The scene reads as an absurd domestic forgotten act blown to cosmic scale — someone left the laundry out and it became permanent lunar geography. Composition fills the frame edge to edge, depth layered foreground-to-background, landscape orientation."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": ""
+    }
+  },
+  "6": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 768,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 940024,
+      "steps": 32,
+      "cfg": 3.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "showcase/moss-moon-laundry"
+    }
+  }
+}

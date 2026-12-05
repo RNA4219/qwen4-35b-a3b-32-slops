@@ -1,0 +1,1 @@
+{"id": "09-detail", "model": "qwen4-showcase", "seconds": 418.9, "finish": "stop", "usage": {"completion_tokens": 7050, "prompt_tokens": 1301, "total_tokens": 8351, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "motion", "file": "09-laundry-moon\\source.html"}

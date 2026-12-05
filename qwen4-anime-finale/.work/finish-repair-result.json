@@ -1,0 +1,16 @@
+{
+  "id": "finish-repair",
+  "model": "Qwen4-35B-A3B",
+  "seconds": 233.2,
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 6672,
+    "total_tokens": 13026,
+    "completion_tokens": 6354,
+    "prompt_tokens_details": null,
+    "reasoning_tokens": 0,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id": "11", "model": "qwen4-showcase", "seconds": 277.2, "finish": "stop", "usage": {"completion_tokens": 5015, "prompt_tokens": 1178, "total_tokens": 6193, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "motion", "file": "11-tea-particle-ad\\source.html"}

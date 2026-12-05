@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>チェイテピラミッド姫路城｜聖夜の三層城</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#060610;overflow:hidden;font-family:sans-serif;color:#e8dcc8}
+#c{display:block;width:100vw;height:100vh}
+#ui{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;z-index:10;background:rgba(6,6,16,.7);padding:8px 18px;border-radius:24px;backdrop-filter:blur(6px)}
+#ui label{font-size:13px;white-space:nowrap}
+#explode{width:140px;accent-color:#c4a35a}
+#title{position:fixed;top:14px;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:.12em;opacity:.72;text-shadow:0 0 12px rgba(200,160,60,.4)}
+</style>
+</head>
+<body>
+<div id="title">チェイテピラミッド姫路城 ｜ 聖夜の三層城</div>
+<canvas id="c"></canvas>
+<div id="ui"><label>分解表示</label><input type="range" id="explode" min="0" max="1" step=".005" value="0"></div>
+<script type="module">
+import*as THREE from'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+import{GLTFExporter}from'three/addons/exporters/GLTFExporter.js';
+
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x060610);
+scene.fog=new THREE.FogExp2(0x060610,.008);
+
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,500);
+camera.position.set(18,16,22);
+
+const ctrl=new OrbitControls(camera,canvas);
+ctrl.target.set(0,8,0);
+ctrl.enableDamping=true;
+ctrl.dampingFactor=.07;
+ctrl.minDistance=10;ctrl.maxDistance=60;
+ctrl.update();
+
+/* ── Materials ── */
+const matStone=new THREE.MeshStandardMaterial({color:0x6b6055,roughness:.85,metalness:.05});
+const matStoneDark=new THREE.MeshStandardMaterial({color:0x4a423a,roughness:.9,metalness:.02});
+const matSnow=new THREE.MeshStandardMaterial({color:0xe8e4df,roughness:.45,metalness:0});
+const matSnowCap=new THREE.MeshStandardMaterial({color:0xf5f2ee,roughness:.35,metalness:0});
+const matPlaster=new THREE.MeshStandardMaterial({color:0xf0ece0,roughness:.55,metalness:.02});
+const matSlate=new THREE.MeshStandardMaterial({color:0x3a3a42,roughness:.6,metalness:.15});
+const matGold=new THREE.MeshStandardMaterial({color:0xc4a35a,roughness:.3,metalness:.7});
+const matHill=new THREE.MeshStandardMaterial({color:0x4a5a3e,roughness:.8,metalness:0});
+const matPlinth=new THREE.MeshStandardMaterial({color:0x1a1a22,roughness:.4,metalness:.3});
+const matFir=new THREE.MeshStandardMaterial({color:0x2a4a28,roughness:.75,metalness:0});
+const matFirDark=new THREE.MeshStandardMaterial({color:0x1e3a1e,roughness:.8,metalness:0});
+const matLanternR=new THREE.MeshStandardMaterial({color:0xcc2233,roughness:.3,metalness:.1,emissive:0xcc2233,emissiveIntensity:.8});
+const matLanternG=new THREE.MeshStandardMaterial({color:0x22aa44,roughness:.3,metalness:.1,emissive:0x22aa44,emissiveIntensity:.6});
+const matLanternW=new THREE.MeshStandardMaterial({color:0xffeecc,roughness:.2,metalness:.05,emissive:0xffeecc,emissiveIntensity:1.0});
+const matGoldTrim=new THREE.MeshStandardMaterial({color:0xd4a843,roughness:.25,metalness:.8});
+const matWindowGlow=new THREE.MeshStandardMaterial({color:0xffe4a0,roughness:.3,metalness:0,emissive:0xffe4a0,emissiveIntensity:.5});
+const matWreath=new THREE.MeshStandardMaterial({color:0x1e5a2a,roughness:.7,metalness:0});
+const matRibbon=new THREE.MeshStandardMaterial({color:0xcc1122,roughness:.4,metalness:.05});
+
+/* ── Export root ── */
+const exportRoot=new THREE.Group();
+exportRoot.name='TriLayerCastleDiorama';
+
+/* ── Plinth ── */
+const plinthG=new THREE.Group();plinthG.name='Plinth';
+const plinthCyl=new THREE.Mesh(new THREE.CylinderGeometry(12,13,.8,64),matPlinth);
+plinthCyl.position.y=-.4;plinthCyl.receiveShadow=true;plinthG.add(plinthCyl);
+const plinthRim=new THREE.Mesh(new THREE.TorusGeometry(12.5,.25,8,64),matGold);
+plinthRim.position.y=0;plinthRim.rotation.x=Math.PI/2;plinthG.add(plinthRim);
+exportRoot.add(plinthG);
+
+/* ── Snow hill ── */
+const hillG=new THREE.Group();hillG.name='SnowHill';
+const hillGeo=new THREE.CylinderGeometry(5,11,3.5,12,4);
+const posArr=hillGeo.attributes.position;
+for(let i=0;i<posArr.count;i++){
+  let y=posArr.getY(i);
+  if(y<0){
+    let r=Math.sqrt(posArr.getX(i)**2+posArr.getZ(i)**2);
+    let noise=(Math.sin(r*2.1)+Math.cos(r*3.3))*.3;
+    posArr.setY(i,y+noise);
+    posArr.setX(i,posArr.getX(i)+Math.sin(i*1.7)*.2);
+    posArr.setZ(i,posArr.getZ(i)+Math.cos(i*2.3)*.2);
+  }
+}
+hillGeo.computeVertexNormals();
+const hill=new THREE.Mesh(hillGeo,matHill);
+hill.position.y=1.75;hill.receiveShadow=true;hill.castShadow=true;
+hillG.add(hill);
+const snowCapG=new THREE.Mesh(new THREE.CylinderGeometry(4.8,6,.6,12),matSnow);
+snowCapG.position.y=3.6;snowCapG.receiveShadow=true;
+hillG.add(snowCapG);
+exportRoot.add(hillG);
+
+/* ═══════════════════════════════════════════
+   LAYER 1: Čachtice Castle ruins
+   ═══════════════════════════════════════════ */
+const layer1=new THREE.Group();layer1.name='CachticeCastleRuins';
+layer1.userData.baseY=3.5;
+
+function addWall(w,h,d,px,py,pz,ry=0){
+  const g=new THREE.Group();
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matStone);
+  wall.castShadow=true;wall.receiveShadow=true;
+  g.add(wall);
+  // stone texture variation
+  for(let i=0;i<3;i++){
+    const bx=(Math.random()-.5)*w*.7;
+    const by=(Math.random()-.5)*h*.6;
+    const blk=new THREE.Mesh(new THREE.BoxGeometry(w*.2,h*.15,d+.05),matStoneDark);
+    blk.position.set(bx,by,0);g.add(blk);
+  }
+  g.position.set(px,py,pz);g.rotation.y=ry;
+  return g;
+}
+
+// Curtain walls - irregular arrangement
+layer1.add(addWall(6,3,.7, 0,1.5,4.5, 0));
+layer1.add(addWall(5,2.5,.7, 4.8,1.25,1, .9));
+layer1.add(addWall(4,2,.7, -4.5,1,1.5, -.7));
+layer1.add(addWall(3.5,2.8,.7, -3,1.4,-4, .3));
+layer1.add(addWall(5,2.2,.7, 3,1.1,-3.5, -.4));
+// Gothic openings (dark recesses)
+function addGothicOpening(px,py,pz,ry=0){
+  const g=new THREE.Group();
+  const arch=new THREE.Mesh(new THREE.BoxGeometry(.6,1.4,.8),matStoneDark);
+  arch.position.set(0,.2,0);g.add(arch);
+  const peak=new THREE.Mesh(new THREE.ConeGeometry(.35,.5,4),matStoneDark);
+  peak.position.y=1;peak.rotation.y=Math.PI/4;g.add(peak);
+  g.position.set(px,py,pz);g.rotation.y=ry;
+  return g;
+}
+layer1.add(addGothicOpening(1.5,1,4.5));
+layer1.add(addGothicOpening(-1.5,1,4.5));
+layer1.add(addGothicOpening(4.5,1,2.5,.9));
+
+// Horseshoe ruined tower
+const towerG=new THREE.Group();towerG.name='HorseshoeTower';
+const towerBody=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,5,12,1,true),matStone);
+towerBody.position.y=2.5;towerBody.castShadow=true;
+towerG.add(towerBody);
+// horseshoe arch at top
+const horseshoe=new THREE.Mesh(new THREE.TorusGeometry(.9,.15,8,16,Math.PI*1.2),matStoneDark);
+horseshoe.position.set(0,4.5,0);horseshoe.rotation.x=Math.PI/2;
+towerG.add(horseshoe);
+// ruined top - jagged
+for(let i=0;i<6;i++){
+  const a=i/6*Math.PI*2;
+  const rh=.5+Math.random()*.8;
+  const ruin=new THREE.Mesh(new THREE.BoxGeometry(.4,rh,.4),matStone);
+  ruin.position.set(Math.cos(a)*1.1,5+rh/2,Math.sin(a)*1.1);
+  towerG.add(ruin);
+}
+towerG.position.set(-3.5,0,-3);
+layer1.add(towerG);
+
+// Second smaller tower
+const tower2=new THREE.Group();tower2.name='SmallTower';
+const t2body=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,3.5,10),matStone);
+t2body.position.y=1.75;t2body.castShadow=true;tower2.add(t2body);
+const t2top=new THREE.Mesh(new THREE.ConeGeometry(1,.8,10),matSnowCap);
+t2top.position.y=3.8;tower2.add(t2top);
+tower2.position.set(4,0,-2.5);
+layer1.add(tower2);
+
+// Snow on walls
+for(let i=0;i<8;i++){
+  const sn=new THREE.Mesh(new THREE.BoxGeometry(1+Math.random(),.15,.5+Math.random()*.3),matSnowCap);
+  sn.position.set((Math.random()-.5)*8,2.8+Math.random()*.3,(Math.random()-.5)*7);
+  sn.rotation.y=Math.random()*Math.PI;
+  layer1.add(sn);
+}
+
+// Christmas: wreaths on walls
+function addWreath(px,py,pz){
+  const g=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.3,.08,8,16),matWreath);
+  g.add(ring);
+  const bow=new THREE.Mesh(new THREE.SphereGeometry(.06,6,6),matRibbon);
+  bow.position.set(0,-.25,.1);g.add(bow);
+  g.position.set(px,py,pz);
+  return g;
+}
+layer1.add(addWreath(0,2.2,4.85));
+layer1.add(addWreath(4.6,1.8,2,.9));
+
+layer1.position.y=3.5;
+exportRoot.add(layer1);
+
+/* ═══════════════════════════════════════════
+   LAYER 2: Inverted Pyramid (apex DOWN)
+   ═══════════════════════════════════════════ */
+const layer2=new THREE.Group();layer2.name='InvertedPyramid';
+layer2.userData.baseY=8.5;
+
+const pyrSize=6;
+const pyrH=5;
+// Inverted pyramid: wide top, point down
+const pyrGeo=new THREE.ConeGeometry(pyrSize*Math.SQRT2/2,pyrH,4,1);
+// Rotate so flat face is on top
+const pyrMesh=new THREE.Mesh(pyrGeo,matStone);
+pyrMesh.rotation.x=Math.PI;// flip: apex points down
+pyrMesh.rotation.y=Math.PI/4;
+pyrMesh.position.y=pyrH/2;
+pyrMesh.castShadow=true;pyrMesh.receiveShadow=true;
+layer2.add(pyrMesh);
+
+// Decorative horizontal bands on pyramid
+for(let i=1;i<=3;i++){
+  const t=i/4;
+  const r=pyrSize*Math.SQRT2/2*t;
+  const band=new THREE.Mesh(new THREE.TorusGeometry(r,.06,4,4),matGoldTrim);
+  band.position.y=pyrH-t*pyrH;
+  band.rotation.x=Math.PI/2;band.rotation.z=Math.PI/4;
+  layer2.add(band);
+}
+
+// Top platform (flat square)
+const topPlat=new THREE.Mesh(new THREE.BoxGeometry(pyrSize+.5,.3,pyrSize+.5),matStone);
+topPlat.position.y=pyrH+.15;topPlat.receiveShadow=true;
+layer2.add(topPlat);
+// Snow on platform edges
+const snowEdge=new THREE.Mesh(new THREE.BoxGeometry(pyrSize+.8,.08,pyrSize+.8),matSnowCap);
+snowEdge.position.y=pyrH+.32;
+layer2.add(snowEdge);
+
+// Hieroglyphic-style decorative indentations
+for(let face=0;face<4;face++){
+  const a=face*Math.PI/2+Math.PI/4;
+  for(let row=0;row<3;row++){
+    const t=.3+row*.2;
+    const dist=pyrSize/2*(1-t)+.1;
+    const nx=Math.sin(a)*dist;
+    const nz=Math.cos(a)*dist;
+    const ny=pyrH*(1-t);
+    const glyph=new THREE.Mesh(new THREE.BoxGeometry(.6,.4,.08),matStoneDark);
+    glyph.position.set(nx,ny,nz);
+    glyph.lookAt(0,ny,0);
+    layer2.add(glyph);
+  }
+}
+
+// Christmas: gold star ornament on pyramid faces
+for(let face=0;face<4;face++){
+  const a=face*Math.PI/2;
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.25,0),matGold);
+  star.position.set(Math.sin(a)*2.5,pyrH*.6,Math.cos(a)*2.5);
+  layer2.add(star);
+}
+
+layer2.position.y=8.5;
+exportRoot.add(layer2);
+
+/* ═══════════════════════════════════════════
+   LAYER 3: Himeji-inspired White Castle
+   ═══════════════════════════════════════════ */
+const layer3=new THREE.Group();layer3.name='HimejiCastleKeep';
+layer3.userData.baseY=13.8;
+
+// Stone foundation (ishigaki)
+const foundation=new THREE.Mesh(
+  new THREE.CylinderGeometry(3.2,4,1.5,8),matStoneDark
+);
+foundation.position.y=.75;foundation.castShadow=true;
+layer3.add(foundation);
+// Foundation snow
+const fSnow=new THREE.Mesh(new THREE.CylinderGeometry(3,3.4,.2,8),matSnowCap);
+fSnow.position.y=1.55;layer3.add(fSnow);
+
+// Five-tier keep - each tier slightly smaller
+const tiers=5;
+let curY=1.5;
+const tierSizes=[];
+for(let i=0;i<tiers;i++){
+  const scale=1-i*.15;
+  const w=2.8*scale;
+  const d=2.2*scale;
+  const h=.9;
+  
+  // White plaster body
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matPlaster);
+  body.position.y=curY+h/2;
+  body.castShadow=true;body.receiveShadow=true;
+  layer3.add(body);
+  
+  // Window glow strips
+  const winStrip=new THREE.Mesh(new THREE.BoxGeometry(w*.7,.15,.05),matWindowGlow);
+  winStrip.position.set(0,curY+h*.5,d/2+.03);
+  layer3.add(winStrip);
+  const winStrip2=winStrip.clone();
+  winStrip2.position.z=-d/2-.03;
+  layer3.add(winStrip2);
+  
+  // Dark slate roof with upward curve (simplified with a wider box + angled sides)
+  const roofW=w+.6+i*.1;
+  const roofD=d+.5+i*.08;
+  const roofH=.35;
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(roofW,roofH,roofD),matSlate);
+  roof.position.y=curY+h+roofH/2;
+  roof.castShadow=true;
+  layer3.add(roof);
+  
+  // Curved eave edges (counter-curve simulated with thin boxes at angles)
+  const eaveF=new THREE.Mesh(new THREE.BoxGeometry(roofW,.05,.25),matSlate);
+  eaveF.position.set(0,curY+h+.05,roofD/2);
+  eaveF.rotation.x=.15;
+  layer3.add(eaveF);
+  const eaveB=eaveF.clone();
+  eaveB.position.z=-roofD/2;eaveB.rotation.x=-.15;
+  layer3.add(eaveB);
+  
+  // Gable on front (triangular)
+  if(i===tiers-1||i===2){
+    const gableG=new THREE.ConeGeometry(.4,.5,4);
+    const gable=new THREE.Mesh(gableG,matSlate);
+    gable.position.set(0,curY+h+.5,d/2+.1);
+    gable.rotation.y=Math.PI/4;
+    gable.rotation.x=-.2;
+    layer3.add(gable);
+    // Gold shachihoko-like ornament on top
+    if(i===tiers-1){
+      const shachihoko=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,6),matGold);
+      shachihoko.position.set(0,curY+h+1.1,0);
+      layer3.add(shachihoko);
+    }
+  }
+  
+  tierSizes.push({w,d,y:curY+h});
+  curY+=h+.35;
+}
+
+// Topmost ornament - golden phoenix/finial
+const finial=new THREE.Mesh(new THREE.ConeGeometry(.15,.6,8),matGold);
+finial.position.y=curY+.5;finial.castShadow=true;
+layer3.add(finial);
+const finialBall=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),matGoldTrim);
+finialBall.position.y=curY+.85;
+layer3.add(finialBall);
+
+// Snow on each roof
+for(let i=0;i<tierSizes.length;i++){
+  const ts=tierSizes[i];
+  const snowRoof=new THREE.Mesh(
+    new THREE.BoxGeometry(ts.w+.5,.06,ts.d+.4),matSnowCap
+  );
+  snowRoof.position.y=ts.y+.38;
+  layer3.add(snowRoof);
+}
+
+// Smaller connected keeps (futagurate)
+for(let side=-1;side<=1;side+=2){
+  const smallKeep=new THREE.Group();
+  const skBody=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.6,1),matPlaster);
+  skBody.position.y=.8;skBody.castShadow=true;
+  smallKeep.add(skBody);
+  const skRoof=new THREE.Mesh(new THREE.BoxGeometry(1.6,.25,1.3),matSlate);
+  skRoof.position.y=1.75;
+  smallKeep.add(skRoof);
+  const skSnow=new THREE.Mesh(new THREE.BoxGeometry(1.5,.05,1.2),matSnowCap);
+  skSnow.position.y=1.9;
+  smallKeep.add(skSnow);
+  // connecting wall
+  const conn=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.5),matPlaster);
+  conn.position.set(-side*.8,.4,0);
+  smallKeep.add(conn);
+  smallKeep.position.set(side*2.8,1.5,0);
+  layer3.add(smallKeep);
+}
+
+// Christmas: wreath on main keep front
+const mainWreath=new THREE.Group();
+const wr=new THREE.Mesh(new THREE.TorusGeometry(.25,.06,8,16),matWreath);
+mainWreath.add(wr);
+const wrBow=new THREE.Mesh(new THREE.SphereGeometry(.05,6,6),matRibbon);
+wrBow.position.set(0,-.2,.08);mainWreath.add(wrBow);
+mainWreath.position.set(0,3,1.15);
+layer3.add(mainWreath);
+
+layer3.position.y=13.8;
+exportRoot.add(layer3);
+
+/* ═══════════════════════════════════════════
+   CHRISTMAS DECORATIONS (in exportRoot)
+   ═══════════════════════════════════════════ */
+const decorGroup=new THREE.Group();decorGroup.name='ChristmasDecorations';
+
+// Small evergreen trees at base
+function addTree(x,z,s=1){
+  const g=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.08*s,.1*s,.4*s,6),matStoneDark);
+  trunk.position.y=.2*s;g.add(trunk);
+  for(let i=0;i<3;i++){
+    const r=(.5-i*.12)*s;
+    const h=(.6-i*.1)*s;
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),i%2===0?matFir:matFirDark);
+    cone.position.y=.4*s+i*.35*s+h/2;
+    cone.castShadow=true;
+    g.add(cone);
+  }
+  // snow on tree top
+  const snowTop=new THREE.Mesh(new THREE.SphereGeometry(.08*s,6,6),matSnowCap);
+  snowTop.position.y=.4*s+3*.35*s+.15*s;
+  g.add(snowTop);
+  // tiny ornament lights
+  for(let i=0;i<4;i++){
+    const a=i/4*Math.PI*2;
+    const ol=new THREE.Mesh(new THREE.SphereGeometry(.03*s,4,4),
+      i%2===0?matLanternR:matLanternG);
+    ol.position.set(Math.cos(a)*.25*s,.7*s+i*.2*s,Math.sin(a)*.25*s);
+    g.add(ol);
+  }
+  g.position.set(x,0,z);
+  return g;
+}
+
+decorGroup.add(addTree(5,.5,1.2));
+decorGroup.add(addTree(-4.5,3,1));
+decorGroup.add(addTree(3,-5,.9));
+decorGroup.add(addTree(-6,-1,1.1));
+decorGroup.add(addTree(6,-3,.8));
+decorGroup.add(addTree(-2,6,.7));
+
+// Lantern strings - spiral around the structure
+const lanternPts=[];
+const spiralTurns=3;
+const spiralSteps=60;
+for(let i=0;i<=spiralSteps;i++){
+  const t=i/spiralSteps;
+  const angle=t*Math.PI*2*spiralTurns;
+  const y=4+t*12;
+  const r=5.5-t*1.5;
+  lanternPts.push(new THREE.Vector3(Math.cos(angle)*r,y,Math.sin(angle)*r));
+}
+const spiralCurve=new THREE.CatmullRomCurve3(lanternPts);
+const tubeGeo=new THREE.TubeGeometry(spiralCurve,80,.03,6,false);
+const stringMesh=new THREE.Mesh(tubeGeo,matGoldTrim);
+decorGroup.add(stringMesh);
+
+// Lanterns along the spiral
+for(let i=0;i<spiralSteps;i+=3){
+  const t=i/spiralSteps;
+  const pt=spiralCurve.getPoint(t);
+  const mat=i%3===0?matLanternR:i%3===1?matLanternG:matLanternW;
+  const lantern=new THREE.Mesh(new THREE.SphereGeometry(.12,6,6),mat);
+  lantern.position.copy(pt);
+  decorGroup.add(lantern);
+}
+
+// Light display leading to white keep (ground-level path lights)
+for(let i=0;i<12;i++){
+  const t=i/11;
+  const x=5-t*5;
+  const z=6-t*6;
+  const lightPost=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.4,4),matStoneDark);
+  lightPost.position.set(x,.2,z);
+  decorGroup.add(lightPost);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.06,6,6),matLanternW);
+  bulb.position.set(x,.45,z);
+  decorGroup.add(bulb);
+}
+
+// Snow ground plane on plinth
+const snowGround=new THREE.Mesh(new THREE.CylinderGeometry(11.5,11.5,.1,64),matSnow);
+snowGround.position.y=.05;snowGround.receiveShadow=true;
+decorGroup.add(snowGround);
+
+// Falling snow particles
+const snowCount=600;
+const snowGeo=new THREE.BufferGeometry();
+const snowPositions=new Float32Array(snowCount*3);
+for(let i=0;i<snowCount;i++){
+  snowPositions[i*3]=(Math.random()-.5)*24;
+  snowPositions[i*3+1]=Math.random()*25;
+  snowPositions[i*3+2]=(Math.random()-.5)*24;
+}
+snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+const snowMat=new THREE.PointsMaterial({color:0xffffff,size:.08,transparent:true,opacity:.7,sizeAttenuation:true});
+const snowParticles=new THREE.Points(snowGeo,snowMat);
+snowParticles.name='Snowfall';
+decorGroup.add(snowParticles);
+
+exportRoot.add(decorGroup);
+
+scene.add(exportRoot);
+
+/* ── View-only lights (not exported) ── */
+const hemiLight=new THREE.HemisphereLight(0xffffff,0x444466,.7);
+scene.add(hemiLight);
+
+const ambientLight=new THREE.AmbientLight(0xffffff,.35);
+scene.add(ambientLight);
+
+const moonLight=new THREE.DirectionalLight(0xddeeff,1.4);
+moonLight.position.set(10,20,8);
+moonLight.castShadow=true;
+moonLight.shadow.mapSize.set(1024,1024);
+moonLight.shadow.camera.left=-15;moonLight.shadow.camera.right=15;
+moonLight.shadow.camera.top=20;moonLight.shadow.camera.bottom=-5;
+scene.add(moonLight);
+
+const rimLight=new THREE.DirectionalLight(0x88aadd,.6);
+rimLight.position.set(-8,12,-10);
+scene.add(rimLight);
+
+const warmFill=new THREE.PointLight(0xffcc77,.5,30);
+warmFill.position.set(0,10,8);
+scene.add(warmFill);
+
+const redAccent=new THREE.PointLight(0xff3344,.3,15);
+redAccent.position.set(3,6,5);
+scene.add(redAccent);
+
+const greenAccent=new THREE.PointLight(0x33ff55,.2,15);
+greenAccent.position.set(-3,12,-3);
+scene.add(greenAccent);
+
+const keepGlow=new THREE.PointLight(0xffe8b0,.4,10);
+keepGlow.position.set(0,16,0);
+scene.add(keepGlow);
+
+/* ── Fit camera to model ── */
+const bbox=new THREE.Box3().setFromObject(exportRoot);
+const center=bbox.getCenter(new THREE.Vector3());
+const size=bbox.getSize(new THREE.Vector3());
+const boundingSphere=bbox.getBoundingSphere(new THREE.Sphere());
+const fovRad=camera.fov*Math.PI/180;
+const aspect=camera.aspect;
+const fovV=Math.min(fovRad, 2*Math.atan(Math.tan(fovRad/2)*aspect));
+const dist=(boundingSphere.radius/Math.sin(fovV/2))*1.3;
+const dir=new THREE.Vector3(1,0.7,1).normalize();
+camera.position.copy(center).addScaledVector(dir,dist);
+camera.near=dist/100;
+camera.far=dist*10;
+camera.updateProjectionMatrix();
+ctrl.target.copy(center);
+ctrl.minDistance=dist*0.3;
+ctrl.maxDistance=dist*3;
+ctrl.update();
+
+/* ── Explode slider ── */
+const explodeSlider=document.getElementById('explode');
+const layer1Base=layer1.position.y;
+const layer2Base=layer2.position.y;
+const layer3Base=layer3.position.y;
+
+explodeSlider.addEventListener('input',()=>{
+  const t=parseFloat(explodeSlider.value);
+  layer1.position.y=layer1Base;
+  layer2.position.y=layer2Base+t*4;
+  layer3.position.y=layer3Base+t*8;
+  decorGroup.position.y=t*2;
+});
+
+/* ── Snow animation ── */
+function animateSnow(){
+  const pos=snowParticles.geometry.attributes.position;
+  for(let i=0;i<snowCount;i++){
+    let y=pos.getY(i);
+    y-=.015+Math.random()*.01;
+    if(y<0){y=25;pos.setX(i,(Math.random()-.5)*24);pos.setZ(i,(Math.random()-.5)*24);}
+    pos.setX(i,pos.getX(i)+Math.sin(Date.now()*.001+i)*.003);
+    pos.setY(i,y);
+  }
+  pos.needsUpdate=true;
+}
+
+/* ── Lantern glow animation ── */
+let glowPhase=0;
+function animateGlow(){
+  glowPhase+=.02;
+  const pulse=.7+Math.sin(glowPhase)*.3;
+  matLanternR.emissiveIntensity=pulse;
+  matLanternG.emissiveIntensity=pulse*.7;
+  matLanternW.emissiveIntensity=.8+Math.sin(glowPhase*1.5)*.2;
+}
+
+/* ── Render loop ── */
+function animate(){
+  requestAnimationFrame(animate);
+  ctrl.update();
+  animateSnow();
+  animateGlow();
+  renderer.render(scene,camera);
+}
+animate();
+
+/* ── Resize ── */
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+/* ── GLB Export ── */
+window.__showcaseGLB=async()=>{
+  const exporter=new GLTFExporter();
+  return await exporter.parseAsync(exportRoot,{binary:true});
+};
+</script>
+</body>
+</html>

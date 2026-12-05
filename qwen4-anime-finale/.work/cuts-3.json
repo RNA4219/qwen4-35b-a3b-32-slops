@@ -1,0 +1,298 @@
+[
+  {
+    "id": "C011",
+    "duration_frames": 170,
+    "scene": "湯船場",
+    "camera": {
+      "framing": "wide",
+      "angle": "overhead",
+      "movement": "FIX"
+    },
+    "action": "佐藤が湯船の縁に腰かける。浴衣は水線より上、足先が湯に浸かる。湯気に包まれ、目を閉じ、両手を膝の上に開く。水面に火の光が小さな反射として現れ、やがて消える。",
+    "dialogue": [],
+    "sound": "湯の静かな水面音、縁に座る時の衣の擦れ音、遠くの水滴音、湯気の微かな音",
+    "on_screen_text": "",
+    "notes": "俯瞰で湯船全体と佐藤の後ろ姿。水面の反射が唯一の光源の手掛かり。湯気は垂直に立ちのぼり、閉じた戸の後の静けさを示す。佐藤の位置は画面中央、湯船の縁に腰かける。",
+    "board": {
+      "location": "bath",
+      "framing": "wide",
+      "vantage": "overhead",
+      "focus": "water",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.5,
+      "person_y": 0.3,
+      "person_scale": 0.6,
+      "flame": "none",
+      "door": "closed",
+      "warmth": 0.4,
+      "light_x": 0.5,
+      "light_y": 0.6
+    },
+    "h3_prompt": "integrated_multimodal_description: Overhead wide shot looking down into a Japanese bath hall. <Picture 1> shows the composition: a rectangular bath of dark blue-grey water fills the lower two-thirds of frame. An elderly man in a navy bath robe sits on the bath's edge at center, seen from above and behind. His bare feet dip into the water. Steam rises vertically from the surface. The room is dim. A faint warm reflection appears on the water surface near the bottom edge, then fades.\n\noverall_soundscape: Quiet bath water lapping gently against tile edges. Distant single water droplet. Soft rustle of fabric as the man settles onto the bath edge. Low ambient room tone with steam hiss.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 40,
+        "description": "佐藤が縁に座る。衣の擦れ音",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -12
+        }
+      },
+      {
+        "start_frame": 60,
+        "end_frame": 170,
+        "description": "水面の小さな反射が現れ、消える",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -24
+        }
+      }
+    ]
+  },
+  {
+    "id": "C012",
+    "duration_frames": 170,
+    "scene": "湯船場",
+    "camera": {
+      "framing": "medium",
+      "angle": "frontal",
+      "movement": "FIX"
+    },
+    "action": "佐藤の正面。目を閉じ、両手を膝の上に開く。湯の温もりが彼の手を包む。唇が微かに動く。",
+    "dialogue": [
+      {
+        "speaker": "佐藤",
+        "line": "……ああ、そうか。"
+      }
+    ],
+    "sound": "静かな湯の音、佐藤の低い囁き、湯気の音",
+    "on_screen_text": "",
+    "notes": "正面ミディアム。佐藤の顔と手元が画面中心。丸眼鏡は額に押し上げたまま。表情は最小限——目を開き、唇が微動し、また閉じる。台詞はほぼ息声。湯気の向こうに洗い場方面の薄暗さが見える。",
+    "board": {
+      "location": "bath",
+      "framing": "medium",
+      "vantage": "frontal",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "right",
+      "person_x": 0.5,
+      "person_y": 0.5,
+      "person_scale": 0.9,
+      "flame": "none",
+      "door": "closed",
+      "warmth": 0.5,
+      "light_x": 0.5,
+      "light_y": 0.7
+    },
+    "h3_prompt": "integrated_multimodal_description: Medium frontal shot of an elderly Japanese man seated on the edge of a bath. <Picture 1> shows the composition. He wears a closed navy bath robe tied with a cream cord, round glasses pushed up on his forehead. His eyes are closed. His large veined hands rest open on his knees, palms up. Steam drifts vertically behind him. The lighting is very low, warm from below. His lips move faintly as he speaks a whispered phrase. His expression shifts minimally—eyes open briefly, then close again.\n\noverall_soundscape: Gentle water surface sounds. A whispered male voice, barely above breath: a short murmured phrase in Japanese. Soft ambient steam hiss. No other sounds.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 40,
+        "end_frame": 100,
+        "description": "佐藤が囁く「……ああ、そうか。」",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -18
+        }
+      },
+      {
+        "start_frame": 120,
+        "end_frame": 170,
+        "description": "目を閉じ、静けさ",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -28
+        }
+      }
+    ]
+  },
+  {
+    "id": "C013",
+    "duration_frames": 170,
+    "scene": "湯船場→洗い場",
+    "camera": {
+      "framing": "wide",
+      "angle": "frontal",
+      "movement": "FIX"
+    },
+    "action": "佐藤が立ち上がる。湯船の縁から降り、裸足で洗い場へ向かって画面右から左へ歩く。湯気をかき分けるように進む。壁にもたれかかっている薄い金属の防風板に視線が向く。",
+    "dialogue": [],
+    "sound": "裸足の足音（濡れたタイル）、湯の波紋音、衣の擦れ",
+    "on_screen_text": "",
+    "notes": "ワイドで湯船場から洗い場への移動。佐藤は画面右から左へ移動（画面方向 continuity）。壁にもたれる防風板が画面左端に見える。足音の質感が前のカットの静けさと対比。",
+    "board": {
+      "location": "bath",
+      "framing": "wide",
+      "vantage": "frontal",
+      "focus": "person",
+      "pose": "walk",
+      "facing": "left",
+      "person_x": 0.7,
+      "person_y": 0.7,
+      "person_scale": 0.5,
+      "flame": "none",
+      "door": "closed",
+      "warmth": 0.4,
+      "light_x": 0.3,
+      "light_y": 0.5
+    },
+    "h3_prompt": "integrated_multimodal_description: Wide frontal shot of a Japanese bath hall transitioning to a washing area. <Picture 1> shows the composition. An elderly man in a navy bath robe rises from the bath edge on the right side of frame and walks screen-left across wet tile floor. His bare feet touch the ground with each step. Steam rises from the bath behind him. At the far left edge of frame, a thin metallic wind screen leans against the wall. The man's gaze is directed toward it. The room is dim with warm low light.\n\noverall_soundscape: Bare feet stepping on wet tile—soft slapping sounds with each step. Fabric rustling with movement. Distant water surface sounds from the bath. Low room tone.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 30,
+        "description": "立ち上がる、衣の音",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -14
+        }
+      },
+      {
+        "start_frame": 40,
+        "end_frame": 140,
+        "description": "裸足の足音、濡れたタイル",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -10
+        }
+      }
+    ]
+  },
+  {
+    "id": "C014",
+    "duration_frames": 170,
+    "scene": "洗い場",
+    "camera": {
+      "framing": "detail",
+      "angle": "low",
+      "movement": "FIX"
+    },
+    "action": "佐藤の手が壁にもたれた薄い金属の防風板を取り上げる。彼が防風板を棚の隣に立てかける。金属がタイルに触れる音。火の光が防風板の表面に小さな反射を作る。",
+    "dialogue": [],
+    "sound": "金属がタイルに触れる音、防風板の微かな震え、火の很小的な音",
+    "on_screen_text": "",
+    "notes": "ローアングルで手元と防風板のディテール。佐藤の手は静かで正確。防風板は薄い金属板、壁に立てかけられる。火の光が金属に反射する。棚の下の火は小さく、安定し始めている。",
+    "board": {
+      "location": "wash",
+      "framing": "detail",
+      "vantage": "low",
+      "focus": "flame",
+      "pose": "hands",
+      "facing": "left",
+      "person_x": 0.6,
+      "person_y": 0.4,
+      "person_scale": 0.3,
+      "flame": "low",
+      "door": "closed",
+      "warmth": 0.5,
+      "light_x": 0.4,
+      "light_y": 0.3
+    },
+    "h3_prompt": "integrated_multimodal_description: Low-angle detail shot focusing on hands and a metallic wind screen. <Picture 1> shows the composition. Large veined hands of an elderly man grip a thin rectangular metal wind screen, lifting it from where it leaned against a tiled wall. The hands move the screen to position it upright beside a low shelf. A tiny flame in a ceramic dish on the shelf casts a faint warm reflection on the metal surface. The wind screen is placed firmly against the tile. The flame's light steadies.\n\noverall_soundscape: A soft metallic scrape as the wind screen touches tile. A brief resonant ring from the metal. The very small crackle of the flame. Low ambient room tone.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 20,
+        "end_frame": 60,
+        "description": "防風板を持ち上げる金属音",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -16
+        }
+      },
+      {
+        "start_frame": 100,
+        "end_frame": 140,
+        "description": "防風板を壁に立てかける音",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -12
+        }
+      },
+      {
+        "start_frame": 140,
+        "end_frame": 170,
+        "description": "火の安定した很小的な音",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -26
+        }
+      }
+    ]
+  },
+  {
+    "id": "C015",
+    "duration_frames": 170,
+    "scene": "洗い場",
+    "camera": {
+      "framing": "medium",
+      "angle": "frontal",
+      "movement": "FIX"
+    },
+    "action": "佐藤が棚の前に正座する。防風板の向こう、小さな火が揺れるが、止まった空気の中で消えない。火は小さながら安定している。佐藤の見つめる目が微かに暖かる。湯気が垂直に立ちのぼる。",
+    "dialogue": [],
+    "sound": "静けさ、火の很小的な音、湯気の微かな音、遠くの水滴",
+    "on_screen_text": "",
+    "notes": "正面ミディアム。佐藤の膝から上が画面。棚の下の火と防風板が画面中央。火は小さく安定している（Seq3の終端状態：revived-small）。湯気は完全に垂直。佐藤の姿勢は静か、見守る。",
+    "board": {
+      "location": "wash",
+      "framing": "medium",
+      "vantage": "frontal",
+      "focus": "flame",
+      "pose": "kneel",
+      "facing": "left",
+      "person_x": 0.5,
+      "person_y": 0.6,
+      "person_scale": 0.8,
+      "flame": "low",
+      "door": "closed",
+      "warmth": 0.6,
+      "light_x": 0.5,
+      "light_y": 0.4
+    },
+    "h3_prompt": "integrated_multimodal_description: Medium frontal shot of an elderly man kneeling before a low shelf. <Picture 1> shows the composition. The man in a navy bath robe kneels on wet tile, his body facing the shelf. A thin metal wind screen stands upright beside the shelf. Below it, a tiny flame burns steadily in a ceramic dish—small but no longer guttering. Steam rises vertically in the background, perfectly still. The warm light from the flame is faint but constant. The man watches the flame with minimal expression, his glasses on his forehead.\n\noverall_soundscape: Very quiet room tone. The tiny steady crackle of the flame. A distant single water droplet falling on tile. Soft ambient steam. Silence dominates.\n\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 80,
+        "description": "静けさと火の很小的な音",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -28
+        }
+      },
+      {
+        "start_frame": 100,
+        "end_frame": 130,
+        "description": "遠くの水滴音",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -30
+        }
+      }
+    ]
+  }
+]

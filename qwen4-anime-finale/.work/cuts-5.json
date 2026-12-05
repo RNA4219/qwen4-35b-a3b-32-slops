@@ -1,0 +1,393 @@
+[
+  {
+    "id": "C021",
+    "duration_frames": 170,
+    "scene": "湯船場。佐藤が湯船の縁に腰かけ、目を閉じている。火の光が肩と横顔を暖めている。遠くから閉館の自動告知メロディが一度鳴る。",
+    "camera": {
+      "framing": "medium",
+      "angle": "three-quarter frontal from slightly screen-left",
+      "movement": "FIX"
+    },
+    "action": "佐藤は湯船の縁に腰かけたまま動かない。遠くから自動告知のチャイムが一度鳴り、その響きの中で彼はゆっくりと瞼を閉じる。湯気が彼を取り囲むように漂う。火の光が彼の新設の輪郭を暖める。",
+    "dialogue": [],
+    "sound": "遠くの自動告知メロディが一度鳴る（透明な壁の向こう）、湯の静かな水面の音、湯気の微かな音、火の很小的なパチパチ、低音量の浴場環境音",
+    "on_screen_text": "",
+    "notes": "SEQ5最初のカット。佐藤はすでに湯船の縁に座っている状態から始まる。チャイム音は空間的距離を感じさせるようリバーブを付与。火はsteady-bright状態を維持。佐藤の姿勢はSEQ4の終端から連続。湯気の密度はSEQ5として最も高い。",
+    "board": {
+      "location": "bath",
+      "framing": "medium",
+      "vantage": "frontal",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.42,
+      "person_y": 0.55,
+      "person_scale": 0.55,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.75,
+      "light_x": 0.82,
+      "light_y": 0.65
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> shows a medium shot of a 78-year-old Japanese man in a faded navy bath robe with a cream cord tied at his waist, round glasses pushed up on his forehead, sitting motionless on the edge of a rectangular bath in a steam-filled bathhouse. He faces screen-left, his body relaxed against the tiled wall behind him. The bath water is dark blue-grey, calm, with dense steam rising vertically. A small steady flame in a ceramic dish sits on a low shelf at the far screen-right, casting a warm point-light that touches his shoulder and profile. The room is dim, lit only by the flame and ambient steam-glow. Over approximately the first 40 frames, a faint chime tone sounds from off-screen as if from another room. The man's eyes, already nearly closed, slowly shut completely around frame 60. He remains perfectly still thereafter. Steam drifts upward in slow vertical columns around his upper body. The flame flickers gently but maintains its steady height. By frame 170, the man is fully still, eyes closed, face serene, bath water undisturbed.\noverall_soundscape: Distant automated chime melody rings once with heavy reverb suggesting a wall between it and the listener, then fades. Quiet lapping of bath water against the tile edge. Very faint crackle of a small flame. Low continuous room tone of a steam-filled interior. A single water droplet falls around frame 110.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 12,
+        "end_frame": 52,
+        "description": "遠くから自動告知メロディが一度鳴る。壁の向こうのような残響付き。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -18
+        }
+      },
+      {
+        "start_frame": 55,
+        "end_frame": 75,
+        "description": "佐藤の瞼が完全に閉じる。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -28
+        }
+      },
+      {
+        "start_frame": 108,
+        "end_frame": 120,
+        "description": "湯から水滴が一滴落ちる。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -24
+        }
+      }
+    ]
+  },
+  {
+    "id": "C022",
+    "duration_frames": 170,
+    "scene": "湯船場。佐藤の顔の接写。目を閉じたまま、湯気の向こうから届く火の光がまぶたを透かして暖めている。微細な呼吸の動きのみ。",
+    "camera": {
+      "framing": "close",
+      "angle": "slightly low, looking up at his face from bath level",
+      "movement": "FIX"
+    },
+    "action": "佐藤の顔を正面から約40cmの距離で捉える。目を閉じたまま。湯気の粒子が画面を横切っていく。まぶたの上を火の暖色光がゆっくりと移動する。彼の呼吸は遅く、浅い。口角は最小限の上向き——痛みのない眠りではない、ただ疲れを許した顔。",
+    "dialogue": [],
+    "sound": "湯気の微かな音（湯船場特有の低く湿った環境音）、遠くで水滴が落ちる音、火の很小的なパチパチ、佐藤の浅い呼吸音",
+    "on_screen_text": "",
+    "notes": "SEQ5の中間カット。表情の変化は最小限——瞼の動きもほぼない静止状態。唯一の動きは湯気の粒子と火の光の微細な揺らぎ。このカットで観客に『彼はまだいる』という存在を音と光の持続で伝える。",
+    "board": {
+      "location": "bath",
+      "framing": "close",
+      "vantage": "low",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.5,
+      "person_y": 0.4,
+      "person_scale": 1.2,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.8,
+      "light_x": 0.75,
+      "light_y": 0.3
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> shows an extreme close-up of a 78-year-old Japanese man's face from a slightly low angle, as if the camera is at bath-water level. His eyes are fully closed. Round glasses rest on his forehead above his brow. The navy collar of his bath robe is visible at the bottom of frame. Steam particles drift slowly across the frame from screen-right to screen-left, translucent and soft. A warm amber light, from an unseen flame off-screen to the right, washes gently across his closed eyelids and cheekbone. The light has an almost imperceptible flicker. His breathing is so subtle that only the faintest rise and fall of his lower face is visible. Around frame 85, a single steam wisp passes directly in front of his face, briefly softening the warm light, then clears. By frame 170, his expression is unchanged—peaceful, still, warm-lit.\noverall_soundscape: Dense, humid room tone of a steam-filled bathhouse. Very quiet, slow breathing from the man. Faint crackle of a small flame to the right. A single water droplet echoes from the bath around frame 130. All sounds are low-volume and close.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 82,
+        "end_frame": 100,
+        "description": "湯気の房が画面手前を横切る。光が一瞬やわらぐ。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -30
+        }
+      },
+      {
+        "start_frame": 128,
+        "end_frame": 142,
+        "description": "湯船から水滴が一つ。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -26
+        }
+      }
+    ]
+  },
+  {
+    "id": "C023",
+    "duration_frames": 170,
+    "scene": "湯船場。火のディテール。棚の陶器の皿に収まった小さな灯篭火が、風のない室内で静かに、しかし確かに燃えている。",
+    "camera": {
+      "framing": "detail",
+      "angle": "slightly above, looking down at the shelf",
+      "movement": "FIX"
+    },
+    "action": "棚の陶器の皿の中の火を接写する。炎はthumb-tip-sized、青みがかった橙的稳定した火柱。周囲に風はない。炎はゆっくりと、規則的に揺れるが、消えかけの兆候はない。皿の縁に反射する暖色光が、湿ったタイルの表面を照らす。汤気の粒子が炎の周囲をゆっくり上昇する。",
+    "dialogue": [],
+    "sound": "火の很小的なパチパチ（このカットでは最も明瞭に聞こえる）、遠くの湯の音、水滴がタイルに落ちる音、低音量の浴場環境音",
+    "on_screen_text": "",
+    "notes": "火のsteady-bright状態を唯一の被写体として提示する insert shot。佐藤は画面にいない。このカットで火の存在を単独で確認し、観客に『火は守られた』という達成感を与える。火の炎の動きは唯一の有機的動き。",
+    "board": {
+      "location": "wash",
+      "framing": "detail",
+      "vantage": "overhead",
+      "focus": "flame",
+      "pose": "none",
+      "facing": "none",
+      "person_x": 0,
+      "person_y": 0,
+      "person_scale": 0,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.85,
+      "light_x": 0.5,
+      "light_y": 0.5
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> shows an extreme close-up of a small oil-lamp flame sitting in a shallow blue-grey ceramic dish on a low shelf. The flame is no larger than a thumb-tip, steady and bright, with a warm amber core and a faint blue base. The dish sits on wet white tile. No wind disturbs the flame—it sways gently in a slow, regular rhythm, like a pendulum at rest. Around frame 40, a wisp of steam drifts down from above and passes beside the flame without disturbing it. The warm light from the flame reflects softly on the wet tile surface below the shelf, creating a small amber pool. Around frame 100, the flame grows very slightly taller, as if the oil has fully saturated the wick. By frame 170, the flame burns at its steadiest, brightest state—a tiny, persistent point of warm light in the dim room.\noverall_soundscape: The small flame crackle is prominent and close—tiny pops and a soft sustained hiss. Distant muffled sound of bath water. A water droplet hits tile around frame 70. Low room tone.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 35,
+        "end_frame": 55,
+        "description": "湯気の房が炎のそばを静かに通過する。炎は揺れない。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -30
+        }
+      },
+      {
+        "start_frame": 68,
+        "end_frame": 78,
+        "description": "水滴がタイルに落ちる。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -22
+        }
+      },
+      {
+        "start_frame": 95,
+        "end_frame": 115,
+        "description": "炎がわずかに背を伸ばす。燃料が行き渡った兆候。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -32
+        }
+      }
+    ]
+  },
+  {
+    "id": "C024",
+    "duration_frames": 170,
+    "scene": "湯船場→渡り廊下。建物の内部から外部への移行。佐藤の座る姿を後方から捉えたワイドで始まり、やがて暗い渡り廊下へ切り替わる。",
+    "camera": {
+      "framing": "wide",
+      "angle": "rear three-quarter, from inside the bath hall looking toward the exit",
+      "movement": "slow DOLLY BACK"
+    },
+    "action": "佐藤が湯船の縁に座っている後ろ姿をワイドで捉える。湯気に包まれた彼のシルエットは小さく、静かだ。カメラはゆっくりと後退し、彼の姿と湯船場全体が画面から消えていく。やがて暗い渡り廊下のコンクリートの床と柱が現れ、建物の内部から外部への境界が画面を横切る。",
+    "dialogue": [],
+    "sound": "湯船場の環境音が徐々に向こう側に下がる（ドリーバックに同期）、足元のコンクリートの質感に変化、屋外の静けさが広がり始める、遠くで雨滴が水たまりから落ちる音",
+    "on_screen_text": "",
+    "notes": "空間の移行カット。ドリーバックは最小限の速度——約70フレームで移動完了、以降は固定。佐藤のシルエットが湯気の中で消える瞬間が感情の転換点。音も同様に室内→屋外へ移行。ハードカットではなく、このカット内で空間が変化する。",
+    "board": {
+      "location": "bath",
+      "framing": "wide",
+      "vantage": "frontal",
+      "focus": "person",
+      "pose": "sit",
+      "facing": "left",
+      "person_x": 0.55,
+      "person_y": 0.5,
+      "person_scale": 0.3,
+      "flame": "steady",
+      "door": "closed",
+      "warmth": 0.6,
+      "light_x": 0.78,
+      "light_y": 0.55
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> shows a wide shot of a steam-filled bathhouse interior. A small figure of an elderly man in a navy bath robe sits motionless on the edge of a large rectangular bath, seen from behind at a three-quarter angle. Dense steam rises from the water, partially obscuring the ceiling. The room is dim, with warm light from a small flame on a shelf at screen-right. The camera slowly dollies backward over approximately 70 frames, gradually revealing more of the bath hall—tiled walls, the bath's dark surface, the wooden bucket on the edge. As the camera retreats, the man's silhouette grows smaller within the frame, wrapped in steam. Around frame 90, the warm interior light begins to diminish at the edges of the frame as cooler, darker tones creep in from the periphery, suggesting a threshold or doorway. By frame 170, the man is a small dark shape in the steam, and the frame edges are dominated by the cool darkness of a corridor.\noverall_soundscape: The warm, humid room tone of the bathhouse gradually recedes and becomes muffled, as if heard from behind a wall. The sound of bath water softens. Around frame 90, outdoor ambience begins to bleed in—very faint wind, the distant drip of water from a roof edge into a puddle. The transition is gradual, not a hard audio cut.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 0,
+        "end_frame": 70,
+        "description": "カメラがゆっくりと後退。佐藤のシルエットが小さくなる。",
+        "audio": {
+          "source": {
+            "effect": "cloth"
+          },
+          "gain_db": -28
+        }
+      },
+      {
+        "start_frame": 85,
+        "end_frame": 110,
+        "description": "屋外の環境音が徐々に混ざる始める。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -26
+        }
+      },
+      {
+        "start_frame": 130,
+        "end_frame": 160,
+        "description": "雨滴が水たまりから落ちる音が明瞭になる。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -20
+        }
+      }
+    ]
+  },
+  {
+    "id": "C025",
+    "duration_frames": 170,
+    "scene": "渡り廊下（外）。暗い屋根付き通路。建物の磨りガラス戸向こうから温かい光が漏れている。湯気の柱が屋根の上から立ち上る。佐藤の足音が遠くで響く。",
+    "camera": {
+      "framing": "wide",
+      "angle": "profile, looking along the covered passage toward the building entrance",
+      "movement": "FIX"
+    },
+    "action": "暗い渡り廊下を横から捉える。コンクリートの床は濡れている。手前（画面左）に点灯していない提灯がシルエットとして hanging している。画面右奥に建物の入口があり、磨りガラス戸向こうから温かい橙の光が漏れている。やがて建物の内部から佐藤の足音が聞こえ、やがて彼の足が廊下の端に現れ、画面右から左へゆっくりと歩いて去的となる。足音は湯気の向こう、壁の向こう而非常に明瞭——だが確かに存在する。",
+    "dialogue": [],
+    "sound": "屋外の静けさ、雨滴が水たまりから落ちる音、遠くで佐藤の裸足の足音（濡れたコンクリートに接する音）、建物の向こうから微かに聞こえる湯の音",
+    "on_screen_text": "",
+    "notes": "外部への初登場カット。佐藤が建物の外に出たことを示す。足音は空间的距离を感じさせ、常に遠近感がある。提灯は点灯していない——外の寒さと内の温かさの対比。磨りガラスからの光が画面の唯一の暖色光源。",
+    "board": {
+      "location": "passage",
+      "framing": "wide",
+      "vantage": "profile",
+      "focus": "door",
+      "pose": "walk",
+      "facing": "left",
+      "person_x": 0.75,
+      "person_y": 0.6,
+      "person_scale": 0.25,
+      "flame": "none",
+      "door": "closed",
+      "warmth": 0.35,
+      "light_x": 0.85,
+      "light_y": 0.45
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> shows a wide profile shot of a narrow covered corridor at night. The concrete floor is wet, reflecting faint ambient light. On the screen-left edge, an unlit paper lantern hangs as a dark silhouette. The corridor is roofed but open on one side to a dark courtyard. At the screen-right end, the building's entrance is visible—a frosted glass panel glows warm amber from within, casting a soft rectangle of light onto the wet concrete. Around frame 30, the sound of bare feet on wet concrete is heard from inside the building. At frame 60, the figure of an elderly man in a navy bath robe appears at the far end of the corridor, walking slowly from screen-right to screen-left. His footsteps are muffled by distance and the building's walls. He passes the glowing frosted glass and moves into the darker section of the corridor. Steam rises from the building's roof above the frame line, visible as pale wisps against the dark sky. By frame 170, the man has moved to the center of the corridor, still walking slowly leftward, his figure small against the dark.\noverall_soundscape: Quiet outdoor night ambience. A raindrop falls into a puddle around frame 20. Bare feet on wet concrete—slow, deliberate footsteps—begin around frame 35, muffled and distant. The sound of bath water is faintly audible from inside the building to the right. Wind is barely present. By frame 140, the footsteps grow slightly louder as the man approaches camera distance.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 15,
+        "end_frame": 30,
+        "description": "雨滴が水たまりに落ちる。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -22
+        }
+      },
+      {
+        "start_frame": 35,
+        "end_frame": 65,
+        "description": "建物の内部から佐藤の足音が聞こえ始める。",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -24
+        }
+      },
+      {
+        "start_frame": 60,
+        "end_frame": 170,
+        "description": "佐藤が画面右から左へゆっくりと歩き続ける。足音は遠近感がある。",
+        "audio": {
+          "source": {
+            "effect": "footstep"
+          },
+          "gain_db": -18
+        }
+      }
+    ]
+  },
+  {
+    "id": "C026",
+    "duration_frames": 170,
+    "scene": "渡り廊下（外）。最終画。建物の磨りガラスが温かく光り、湯気の柱が屋根から立ち上る。静寂。やがて、湯が静まる很小的な音が壁の向こうから聞こえる。",
+    "camera": {
+      "framing": "wide",
+      "angle": "three-quarter from the courtyard side, looking at the building exterior",
+      "movement": "FIX"
+    },
+    "action": "建物の外観を固定画角で捉える。磨りガラス戸向こうから温かい橙の光が漏れ、濡れたコンクリートの床に反射する。屋根からは湯気の柱が立ち上り、暗い空に溶けていく。佐藤の姿はもう見えない——彼は建物の内部にいる。画面は完全に静止する。やがて、壁の向こうから微かに湯が静まる音が聞こえてくる。火は消えていない。",
+    "dialogue": [],
+    "sound": "屋外の静けさ、雨滴が水たまりから intermittently 落ちる音、壁の向こうから微かに聞こえる湯の静まる音、遠くで火のパチパチ（非常に小さいが、確かに存在する）、最後の静寂",
+    "on_screen_text": "",
+    "notes": "映画の最終カット。完全な静止画に等しい。動きは湯気の柱と光の微細な揺ら只のみ。音が最後の感情を担う——壁の向こうの火の音は『まだ燃えている』という证明。エンドクレジットはこの後に_post overlay_で重なる。",
+    "board": {
+      "location": "passage",
+      "framing": "wide",
+      "vantage": "frontal",
+      "focus": "door",
+      "pose": "none",
+      "facing": "none",
+      "person_x": 0,
+      "person_y": 0,
+      "person_scale": 0,
+      "flame": "none",
+      "door": "closed",
+      "warmth": 0.45,
+      "light_x": 0.5,
+      "light_y": 0.4
+    },
+    "h3_prompt": "integrated_multimodal_description: <Picture 1> shows a wide, fixed shot of the exterior of a small bathhouse at night, viewed from the courtyard side. The building is simple, low, with a tiled roof. A single frosted glass panel on the front wall glows warm amber from the light within, casting a soft rectangle onto the wet concrete ground below. An unlit paper lantern hangs at the entrance, a dark silhouette. From the roof, a column of steam rises slowly into the dark sky, dissipating as it ascends. The courtyard is dark blue-black. Puddles on the ground reflect the warm glow from the frosted glass. The scene is almost entirely still. Around frame 60, a raindrop falls into a puddle, creating a single expanding ripple that catches the amber light briefly. Around frame 110, another raindrop. The steam continues to rise steadily throughout. By frame 170, nothing has changed—the building glows, the steam rises, the puddles reflect. The flame inside is unseen but implied by the warmth.\noverall_soundscape: Deep quiet of an outdoor night after rain. A raindrop falls into a puddle around frame 58 with a soft plink. Another around frame 108. Faintly, muffled through the building walls, the sound of water settling in a bath—very quiet, almost subliminal. Beneath it, the tiniest crackle of a flame, barely above the noise floor, persistent. The overall soundscape is dominated by silence.\nnon_diegetic_music: None.",
+    "cues": [
+      {
+        "start_frame": 55,
+        "end_frame": 72,
+        "description": "雨滴が水たまりに落ちる。琥珀色の光がリプルで一瞬揺れる。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -20
+        }
+      },
+      {
+        "start_frame": 105,
+        "end_frame": 120,
+        "description": "別の雨滴。二番目のリプル。",
+        "audio": {
+          "source": {
+            "effect": "clock_tick"
+          },
+          "gain_db": -22
+        }
+      },
+      {
+        "start_frame": 130,
+        "end_frame": 170,
+        "description": "壁の向こうから微かに湯の音がする。火のパチパチが非常に小さいが聞こえる。",
+        "audio": {
+          "source": {
+            "effect": "bell"
+          },
+          "gain_db": -34
+        }
+      }
+    ]
+  }
+]

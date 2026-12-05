@@ -1,0 +1,1 @@
+{"id": "screenplay", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 50.3, "finish": "stop", "usage": {"prompt_tokens": 3904, "total_tokens": 7520, "completion_tokens": 3616, "completion_tokens_details": {"reasoning_tokens": 0}}}

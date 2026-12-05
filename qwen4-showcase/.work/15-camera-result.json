@@ -1,0 +1,1 @@
+{"id": "15-camera", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 19.9, "finish": "stop", "usage": {"prompt_tokens": 2463, "total_tokens": 4887, "completion_tokens": 2424, "completion_tokens_details": {"reasoning_tokens": 0}}}

@@ -1,0 +1,1 @@
+{"id": "04-detail", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 87.6, "finish": "stop", "usage": {"prompt_tokens": 1429, "total_tokens": 9818, "completion_tokens": 8389, "completion_tokens_details": {"reasoning_tokens": 0}}, "kind": "game", "file": "04-moth-lamp-heist\\source.html"}

@@ -1,0 +1,1 @@
+{"id": "patch-boards-c001", "model": "Qwen4-35B-A3B", "seconds": 43.9, "finish": "stop", "usage": {"prompt_tokens": 2404, "total_tokens": 3725, "completion_tokens": 1321, "prompt_tokens_details": null, "reasoning_tokens": 0, "completion_tokens_details": {"reasoning_tokens": 0}}}

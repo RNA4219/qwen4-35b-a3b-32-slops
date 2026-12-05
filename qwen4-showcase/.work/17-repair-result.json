@@ -1,0 +1,1 @@
+{"id": "17-repair", "model": "qwen4-showcase", "seconds": 107.6, "finish": "stop", "usage": {"completion_tokens": 5577, "prompt_tokens": 6222, "total_tokens": 11799, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "model", "file": "17-teapot-courier\\source.html"}

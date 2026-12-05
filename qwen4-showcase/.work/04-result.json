@@ -1,0 +1,1 @@
+{"id": "04", "model": "qwen4-showcase", "seconds": 150.2, "finish": "stop", "usage": {"completion_tokens": 8341, "prompt_tokens": 1290, "total_tokens": 9631, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "game", "file": "04-moth-lamp-heist\\source.html"}

@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宇宙経費、精算します</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#000;width:100vw;height:100vh}
+canvas{display:block}
+</style>
+</head>
+<body>
+<script type="module">
+import*as THREE from'three';
+import{FontLoader}from'three/addons/loaders/FontLoader.js';
+import{TextGeometry}from'three/addons/geometries/TextGeometry.js';
+
+const W=window,DUR=12,FPS=24,capture=new URLSearchParams(location.search).has('capture');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0e1628);
+scene.fog=new THREE.FogExp2(0x0e1628,0.012);
+
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,200);
+camera.position.set(0,1.5,14);
+camera.lookAt(0,0,0);
+
+// Lighting
+const amb=new THREE.AmbientLight(0x8090b0,0.6);
+scene.add(amb);
+const key=new THREE.DirectionalLight(0xffeedd,1.8);
+key.position.set(5,8,7);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.near=1;key.shadow.camera.far=30;
+key.shadow.camera.left=-10;key.shadow.camera.right=10;
+key.shadow.camera.top=10;key.shadow.camera.bottom=-10;
+scene.add(key);
+const fill=new THREE.DirectionalLight(0xa0c0ff,0.5);
+fill.position.set(-4,3,-3);scene.add(fill);
+const rim=new THREE.PointLight(0x60a0ff,1.2,20);
+rim.position.set(0,-3,8);scene.add(rim);
+const warm=new THREE.PointLight(0xffaa44,0.8,15);
+warm.position.set(6,2,4);scene.add(warm);
+
+// Stars background
+const starGeo=new THREE.BufferGeometry();
+const starPos=[];const starSz=[];
+for(let i=0;i<600;i++){
+  starPos.push((Math.random()-0.5)*120,(Math.random()-0.5)*80,-30-Math.random()*50);
+  starSz.push(0.05+Math.random()*0.15);
+}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+starGeo.setAttribute('size',new THREE.Float32BufferAttribute(starSz,1));
+const starMat=new THREE.PointsMaterial({color:0xddeeff,size:0.12,sizeAttenuation:true});
+scene.add(new THREE.Points(starGeo,starMat));
+
+// Nebula glow planes in background
+function makeNebula(x,y,z,s,c,op){
+  const g=new THREE.PlaneGeometry(s,s);
+  const m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,side:THREE.DoubleSide});
+  const p=new THREE.Mesh(g,m);p.position.set(x,y,z);
+  scene.add(p);return p;
+}
+makeNebula(-15,8,-40,25,0x3344aa,0.08);
+makeNebula(12,-5,-35,20,0x6644bb,0.06);
+makeNebula(0,12,-45,30,0x225588,0.07);
+
+// === CENTRAL INVOICE/RECEIPT ===
+function createInvoice(){
+  const group=new THREE.Group();
+  // Main paper body
+  const paperGeo=new THREE.BoxGeometry(4.5,6.5,0.08);
+  const paperMat=new THREE.MeshStandardMaterial({
+    color:0xf5f0e8,roughness:0.85,metalness:0.0,
+    side:THREE.DoubleSide
+  });
+  const paper=new THREE.Mesh(paperGeo,paperMat);
+  paper.castShadow=true;paper.receiveShadow=true;
+  group.add(paper);
+
+  // Paper fold at top (slight bend)
+  const foldGeo=new THREE.BoxGeometry(4.5,0.6,0.08);
+  const foldMat=new THREE.MeshStandardMaterial({color:0xe8e0d0,roughness:0.9,metalness:0.0});
+  const fold=new THREE.Mesh(foldGeo,foldMat);
+  fold.position.set(0,3.55,-0.15);
+  fold.rotation.x=0.3;
+  group.add(fold);
+
+  // Header bar
+  const hdrGeo=new THREE.BoxGeometry(4.2,0.7,0.02);
+  const hdrMat=new THREE.MeshStandardMaterial({color:0x1a237e,roughness:0.3,metalness:0.2});
+  const hdr=new THREE.Mesh(hdrGeo,hdrMat);
+  hdr.position.set(0,2.6,0.05);
+  group.add(hdr);
+
+  // Header text "宇宙経費精算書"
+  const hdrCanvas=document.createElement('canvas');
+  hdrCanvas.width=512;hdrCanvas.height=80;
+  const hctx=hdrCanvas.getContext('2d');
+  hctx.fillStyle='#1a237e';hctx.fillRect(0,0,512,80);
+  hctx.fillStyle='#ffffff';hctx.font='bold 42px sans-serif';
+  hctx.textAlign='center';hctx.textBaseline='middle';
+  hctx.fillText('宇宙経費精算書',256,40);
+  const hdrTex=new THREE.CanvasTexture(hdrCanvas);
+  const hdrFace=new THREE.Mesh(
+    new THREE.PlaneGeometry(4.1,0.6),
+    new THREE.MeshBasicMaterial({map:hdrTex,transparent:true})
+  );
+  hdrFace.position.set(0,2.6,0.07);
+  group.add(hdrFace);
+
+  // Line items
+  const items=[
+    {label:'ロケット燃料',amount:'¥ 4,800,000',cat:'transport'},
+    {label:'宇宙食（30日分）',amount:'¥ 320,000',cat:'food'},
+    {label:'船外活動用ガム',amount:'¥ 12,000',cat:'misc'},
+    {label:'人工重力維持費',amount:'¥ 2,100,000',cat:'facility'},
+    {label:'通信料金（地球圏）',amount:'¥ 88,000',cat:'comms'},
+    {label:'無重力 Laundry',amount:'¥ 5,600',cat:'misc'},
+  ];
+
+  items.forEach((item,i)=>{
+    const y=1.8-i*0.7;
+    // Line bg
+    const lGeo=new THREE.BoxGeometry(4.0,0.55,0.01);
+    const lMat=new THREE.MeshStandardMaterial({
+      color:i%2===0?0xfaf8f2:0xf0ece0,roughness:0.9,metalness:0.0
+    });
+    const line=new THREE.Mesh(lGeo,lMat);
+    line.position.set(0,y,0.045);
+    group.add(line);
+
+    // Item label canvas
+    const cv=document.createElement('canvas');
+    cv.width=600;cv.height=70;
+    const ctx=cv.getContext('2d');
+    ctx.clearRect(0,0,600,70);
+    ctx.fillStyle='#333333';ctx.font='bold 28px sans-serif';
+    ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText(item.label,10,35);
+    ctx.fillStyle='#1a237e';ctx.font='bold 26px sans-serif';
+    ctx.textAlign='right';
+    ctx.fillText(item.amount,590,35);
+    const tex=new THREE.CanvasTexture(cv);
+    const face=new THREE.Mesh(
+      new THREE.PlaneGeometry(3.9,0.5),
+      new THREE.MeshBasicMaterial({map:tex,transparent:true})
+    );
+    face.position.set(0,y,0.06);
+    group.add(face);
+  });
+
+  // Separator line
+  const sepGeo=new THREE.BoxGeometry(4.0,0.03,0.01);
+  const sepMat=new THREE.MeshStandardMaterial({color:0x1a237e,roughness:0.3});
+  const sep=new THREE.Mesh(sepGeo,sepMat);
+  sep.position.set(0,-2.5,0.05);
+  group.add(sep);
+
+  // Total
+  const totCv=document.createElement('canvas');
+  totCv.width=600;totCv.height=80;
+  const tctx=totCv.getContext('2d');
+  tctx.clearRect(0,0,600,80);
+  tctx.fillStyle='#1a237e';tctx.font='bold 32px sans-serif';
+  tctx.textAlign='left';tctx.textBaseline='middle';
+  tctx.fillText('合計',10,40);
+  tctx.textAlign='right';
+  tctx.fillText('¥ 7,325,600',590,40);
+  const totTex=new THREE.CanvasTexture(totCv);
+  const totFace=new THREE.Mesh(
+    new THREE.PlaneGeometry(3.9,0.6),
+    new THREE.MeshBasicMaterial({map:totTex,transparent:true})
+  );
+  totFace.position.set(0,-3.0,0.06);
+  group.add(totFace);
+
+  // Stamp - 承認
+  const stampCv=document.createElement('canvas');
+  stampCv.width=200;stampCv.height=200;
+  const sctx=stampCv.getContext('2d');
+  sctx.clearRect(0,0,200,200);
+  sctx.strokeStyle='#cc2222';sctx.lineWidth=5;
+  sctx.beginPath();sctx.arc(100,100,80,0,Math.PI*2);sctx.stroke();
+  sctx.fillStyle='#cc2222';sctx.font='bold 50px sans-serif';
+  sctx.textAlign='center';sctx.textBaseline='middle';
+  sctx.fillText('承認',100,90);
+  sctx.font='20px sans-serif';
+  sctx.fillText('JAXA 宇宙局',100,135);
+  const stampTex=new THREE.CanvasTexture(stampCv);
+  const stampMesh=new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4,1.4),
+    new THREE.MeshBasicMaterial({map:stampTex,transparent:true,opacity:0})
+  );
+  stampMesh.position.set(1.2,-2.0,0.1);
+  stampMesh.rotation.z=-0.2;
+  stampMesh.name='stamp';
+  group.add(stampMesh);
+
+  // Barcode at bottom
+  const bcCv=document.createElement('canvas');
+  bcCv.width=300;bcCv.height=60;
+  const bctx=bcCv.getContext('2d');
+  bctx.fillStyle='#f5f0e8';bctx.fillRect(0,0,300,60);
+  for(let i=0;i<60;i++){
+    bctx.fillStyle=Math.random()>0.4?'#222':'#f5f0e8';
+    bctx.fillRect(i*5,5,4,50);
+  }
+  const bcTex=new THREE.CanvasTexture(bcCv);
+  const bcMesh=new THREE.Mesh(
+    new THREE.PlaneGeometry(2.5,0.4),
+    new THREE.MeshBasicMaterial({map:bcTex})
+  );
+  bcMesh.position.set(0,-3.6,0.06);
+  group.add(bcMesh);
+
+  return group;
+}
+
+const invoice=createInvoice();
+invoice.position.set(0,0.3,0);
+scene.add(invoice);
+
+// === ORBITAL RINGS ===
+function createRing(radius,tubeR,color,emissive){
+  const geo=new THREE.TorusGeometry(radius,tubeR,16,100);
+  const mat=new THREE.MeshStandardMaterial({
+    color:color,roughness:0.3,metalness:0.7,
+    emissive:emissive,emissiveIntensity:0.3
+  });
+  const mesh=new THREE.Mesh(geo,mat);
+  mesh.castShadow=true;
+  return mesh;
+}
+
+const ring1=createRing(5.5,0.06,0x4488cc,0x224466);
+ring1.rotation.x=Math.PI*0.5;ring1.rotation.z=0.15;
+scene.add(ring1);
+
+const ring2=createRing(6.5,0.04,0x66aadd,0x335577);
+ring2.rotation.x=Math.PI*0.55;ring2.rotation.z=-0.3;
+scene.add(ring2);
+
+const ring3=createRing(7.8,0.05,0x88bbee,0x446688);
+ring3.rotation.x=Math.PI*0.45;ring3.rotation.z=0.5;
+scene.add(ring3);
+
+// Ring surface detail - small markers on rings
+function addRingMarkers(ring,count,radius){
+  for(let i=0;i<count;i++){
+    const a=(i/count)*Math.PI*2;
+    const mk=new THREE.Mesh(
+      new THREE.BoxGeometry(0.15,0.15,0.15),
+      new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x4488ff,emissiveIntensity:0.5,metalness:0.8})
+    );
+    mk.position.set(Math.cos(a)*radius,0,Math.sin(a)*radius);
+    ring.add(mk);
+  }
+}
+addRingMarkers(ring1,12,5.5);
+addRingMarkers(ring2,16,6.5);
+addRingMarkers(ring3,20,7.8);
+
+// === TERMINAL/CALCULATOR ===
+function createTerminal(){
+  const group=new THREE.Group();
+  // Body
+  const bodyGeo=new THREE.BoxGeometry(2.8,4.0,0.6);
+  const bodyMat=new THREE.MeshStandardMaterial({color:0x2a2a35,roughness:0.4,metalness:0.6});
+  const body=new THREE.Mesh(bodyGeo,bodyMat);
+  body.castShadow=true;
+  group.add(body);
+
+  // Screen
+  const scrGeo=new THREE.BoxGeometry(2.2,1.2,0.05);
+  const scrMat=new THREE.MeshStandardMaterial({color:0x0a1a0a,roughness:0.2,metalness:0.1,emissive:0x003300,emissiveIntensity:0.3});
+  const scr=new THREE.Mesh(scrGeo,scrMat);
+  scr.position.set(0,1.0,0.33);
+  group.add(scr);
+
+  // Screen content
+  const scrCv=document.createElement('canvas');
+  scrCv.width=400;scrCv.height=200;
+  const sctx=scrCv.getContext('2d');
+  sctx.fillStyle='#0a1a0a';sctx.fillRect(0,0,400,200);
+  sctx.fillStyle='#00ff44';sctx.font='bold 28px monospace';
+  sctx.textAlign='right';
+  sctx.fillText('7,325,600',380,50);
+  sctx.font='18px monospace';
+  sctx.fillText('YEN',380,80);
+  sctx.fillStyle='#00aa33';sctx.font='16px monospace';
+  sctx.textAlign='left';
+  sctx.fillText('> 精算準備完了',10,130);
+  sctx.fillText('> 承認待ち...',10,155);
+  const scrTex=new THREE.CanvasTexture(scrCv);
+  const scrFace=new THREE.Mesh(
+    new THREE.PlaneGeometry(2.1,1.1),
+    new THREE.MeshBasicMaterial({map:scrTex})
+  );
+  scrFace.position.set(0,1.0,0.37);
+  group.add(scrFace);
+
+  // Keypad buttons
+  const keyLabels=['7','8','9','4','5','6','1','2','3','0','.','='];
+  for(let r=0;r<4;r++){
+    for(let c=0;c<3;c++){
+      const idx=r*3+c;
+      if(idx>=keyLabels.length)continue;
+      const btnGeo=new THREE.BoxGeometry(0.55,0.5,0.15);
+      const isEquals=keyLabels[idx]==='=';
+      const btnMat=new THREE.MeshStandardMaterial({
+        color:isEquals?0x2266aa:0x3a3a48,
+        roughness:0.5,metalness:0.4,
+        emissive:isEquals?0x113355:0x000000,
+        emissiveIntensity:isEquals?0.3:0
+      });
+      const btn=new THREE.Mesh(btnGeo,btnMat);
+      btn.position.set(-0.7+c*0.7,0.0-r*0.6,0.35);
+      btn.castShadow=true;
+      group.add(btn);
+
+      // Key label
+      const kCv=document.createElement('canvas');
+      kCv.width=64;kCv.height=64;
+      const kctx=kCv.getContext('2d');
+      kctx.clearRect(0,0,64,64);
+      kctx.fillStyle='#ffffff';kctx.font='bold 32px monospace';
+      kctx.textAlign='center';kctx.textBaseline='middle';
+      kctx.fillText(keyLabels[idx],32,32);
+      const kTex=new THREE.CanvasTexture(kCv);
+      const kFace=new THREE.Mesh(
+        new THREE.PlaneGeometry(0.4,0.4),
+        new THREE.MeshBasicMaterial({map:kTex,transparent:true})
+      );
+      kFace.position.set(-0.7+c*0.7,0.0-r*0.6,0.44);
+      group.add(kFace);
+    }
+  }
+
+  // Antenna
+  const antGeo=new THREE.CylinderGeometry(0.03,0.03,1.5,8);
+  const antMat=new THREE.MeshStandardMaterial({color:0x888899,metalness:0.9,roughness:0.2});
+  const ant=new THREE.Mesh(antGeo,antMat);
+  ant.position.set(1.0,2.7,0);
+  group.add(ant);
+  const antTip=new THREE.Mesh(
+    new THREE.SphereGeometry(0.1,12,12),
+    new THREE.MeshStandardMaterial({color:0xff4444,emissive:0xff2222,emissiveIntensity:0.5})
+  );
+  antTip.position.set(1.0,3.5,0);
+  antTip.name='antennaTip';
+  group.add(antTip);
+
+  return group;
+}
+
+const terminal=createTerminal();
+terminal.position.set(4.5,-1.5,2);
+terminal.rotation.y=-0.3;
+terminal.rotation.x=0.1;
+scene.add(terminal);
+
+// === FLOATING EXPENSE TOKENS ===
+const tokenData=[
+  {label:'燃料',color:0xff6644,amount:'¥4.8M'},
+  {label:'食費',color:0x44bb66,amount:'¥320K'},
+  {label:'重力',color:0x6688ff,amount:'¥2.1M'},
+  {label:'通信',color:0xddaa22,amount:'¥88K'},
+  {label:'ガム',color:0xff88cc,amount:'¥12K'},
+];
+
+const tokens=[];
+tokenData.forEach((td,i)=>{
+  const g=new THREE.Group();
+  // Token body - hexagonal shape
+  const hexGeo=new THREE.CylinderGeometry(0.6,0.6,0.2,6);
+  const hexMat=new THREE.MeshStandardMaterial({
+    color:td.color,roughness:0.3,metalness:0.6,
+    emissive:td.color,emissiveIntensity:0.15
+  });
+  const hex=new THREE.Mesh(hexGeo,hexMat);
+  hex.rotation.x=Math.PI*0.5;
+  hex.castShadow=true;
+  g.add(hex);
+
+  // Label
+  const lCv=document.createElement('canvas');
+  lCv.width=256;lCv.height=256;
+  const lctx=lCv.getContext('2d');
+  lctx.clearRect(0,0,256,256);
+  lctx.fillStyle='#ffffff';lctx.font='bold 48px sans-serif';
+  lctx.textAlign='center';lctx.textBaseline='middle';
+  lctx.fillText(td.label,128,100);
+  lctx.font='36px sans-serif';
+  lctx.fillText(td.amount,128,160);
+  const lTex=new THREE.CanvasTexture(lCv);
+  const lFace=new THREE.Mesh(
+    new THREE.PlaneGeometry(1.0,1.0),
+    new THREE.MeshBasicMaterial({map:lTex,transparent:true})
+  );
+  lFace.position.set(0,0,0.15);
+  g.add(lFace);
+
+  // Glow ring around token
+  const glowGeo=new THREE.TorusGeometry(0.7,0.05,8,24);
+  const glowMat=new THREE.MeshBasicMaterial({color:td.color,transparent:true,opacity:0.4});
+  const glow=new THREE.Mesh(glowGeo,glowMat);
+  g.add(glow);
+
+  const angle=(i/tokenData.length)*Math.PI*2;
+  g.userData={angle,radius:5.0+i*0.3,baseY:-0.5+Math.sin(i*1.3)*1.5,speed:0.3+i*0.05,idx:i};
+  tokens.push(g);
+  scene.add(g);
+});
+
+// === FLOOR PLATFORM (subtle) ===
+const floorGeo=new THREE.CylinderGeometry(12,12,0.15,64);
+const floorMat=new THREE.MeshStandardMaterial({
+  color:0x1a2240,roughness:0.7,metalness:0.3,
+  emissive:0x0a1020,emissiveIntensity:0.2
+});
+const floor=new THREE.Mesh(floorGeo,floorMat);
+floor.position.set(0,-5.5,0);
+floor.receiveShadow=true;
+scene.add(floor);
+
+// Floor ring detail
+const floorRingGeo=new THREE.TorusGeometry(10,0.1,8,64);
+const floorRingMat=new THREE.MeshStandardMaterial({color:0x3355aa,emissive:0x2244aa,emissiveIntensity:0.3,metalness:0.8});
+const floorRing=new THREE.Mesh(floorRingGeo,floorRingMat);
+floorRing.rotation.x=Math.PI*0.5;
+floorRing.position.set(0,-5.4,0);
+scene.add(floorRing);
+
+// === STATUS TEXT OVERLAY (3D) ===
+function makeStatusText(text,size,color){
+  const cv=document.createElement('canvas');
+  cv.width=1024;cv.height=128;
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,1024,128);
+  ctx.fillStyle=color||'#ffffff';
+  ctx.font=`bold ${size||48}px sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(text,512,64);
+  const tex=new THREE.CanvasTexture(cv);
+  const mesh=new THREE.Mesh(
+    new THREE.PlaneGeometry(6,0.8),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false})
+  );
+  return mesh;
+}
+
+// Title at top
+const titleMesh=makeStatusText('宇宙経費、精算します',52,'#ffffff');
+titleMesh.position.set(0,5.0,5);
+titleMesh.renderOrder=10;
+scene.add(titleMesh);
+
+// Status messages
+const status1=makeStatusText('経費データ受信中...',38,'#88ccff');
+status1.position.set(0,4.2,5);status1.renderOrder=10;
+scene.add(status1);
+
+const status2=makeStatusText('自動照合 完了 ✓',38,'#44ff88');
+status2.position.set(0,4.2,5);status2.renderOrder=10;status2.visible=false;
+scene.add(status2);
+
+const status3=makeStatusText('承認処理中...',38,'#ffaa44');
+status3.position.set(0,4.2,5);status3.renderOrder=10;status3.visible=false;
+scene.add(status3);
+
+const status4=makeStatusText('精算完了！ お疲れ様でした',42,'#44ffaa');
+status4.position.set(0,4.2,5);status4.renderOrder=10;status4.visible=false;
+scene.add(status4);
+
+// === PARTICLE SYSTEM for approval burst ===
+const burstCount=80;
+const burstGeo=new THREE.BufferGeometry();
+const burstPositions=new Float32Array(burstCount*3);
+const burstVel=[];
+for(let i=0;i<burstCount;i++){
+  burstPositions[i*3]=0;burstPositions[i*3+1]=0;burstPositions[i*3+2]=0;
+  const theta=Math.random()*Math.PI*2;
+  const phi=Math.random()*Math.PI;
+  const speed=2+Math.random()*4;
+  burstVel.push({
+    x:Math.sin(phi)*Math.cos(theta)*speed,
+    y:Math.sin(phi)*Math.sin(theta)*speed,
+    z:Math.cos(phi)*speed
+  });
+}
+burstGeo.setAttribute('position',new THREE.BufferAttribute(burstPositions,3));
+const burstMat=new THREE.PointsMaterial({color:0xffdd44,size:0.15,sizeAttenuation:true,transparent:true});
+const burstPoints=new THREE.Points(burstGeo,burstMat);
+burstPoints.visible=false;
+scene.add(burstPoints);
+
+// === CONFETTI for final state ===
+const confettiCount=50;
+const confetti=[];
+for(let i=0;i<confettiCount;i++){
+  const cg=new THREE.BoxGeometry(0.12,0.12,0.02);
+  const colors=[0xff4466,0x44aaff,0xffaa22,0x44ff88,0xff88ff,0xffff44];
+  const cm=new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:0.5,metalness:0.3});
+  const cMesh=new THREE.Mesh(cg,cm);
+  cMesh.visible=false;
+  cMesh.userData={
+    vx:(Math.random()-0.5)*3,
+    vy:2+Math.random()*4,
+    vz:(Math.random()-0.5)*2,
+    rx:Math.random()*5,
+    ry:Math.random()*5,
+    delay:Math.random()*2
+  };
+  confetti.push(cMesh);
+  scene.add(cMesh);
+}
+
+// === SMALL SATELLITE OBJECTS ===
+function createSatellite(){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(
+    new THREE.BoxGeometry(0.3,0.3,0.5),
+    new THREE.MeshStandardMaterial({color:0xccccdd,metalness:0.8,roughness:0.2})
+  );
+  g.add(body);
+  // Solar panels
+  const panel=new THREE.Mesh(
+    new THREE.BoxGeometry(1.0,0.02,0.4),
+    new THREE.MeshStandardMaterial({color:0x223366,metalness:0.5,roughness:0.3,emissive:0x112244,emissiveIntensity:0.2})
+  );
+  panel.position.set(0.65,0,0);
+  g.add(panel);
+  const panel2=panel.clone();
+  panel2.position.set(-0.65,0,0);
+  g.add(panel2);
+  return g;
+}
+
+const sats=[];
+for(let i=0;i<4;i++){
+  const s=createSatellite();
+  s.userData={angle:i*1.5,radius:9+i*0.5,speed:0.15+i*0.03,yOff:(i-2)*1.5};
+  sats.push(s);
+  scene.add(s);
+}
+
+// === ANIMATION STATE MACHINE ===
+function easeOutCubic(t){return 1-Math.pow(1-t,3)}
+function easeInOutCubic(t){return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+function clamp01(t){return Math.max(0,Math.min(1,t))}
+function lerp(a,b,t){return a+(b-a)*t}
+
+function drawFrame(t){
+  // Camera animation
+  let camX=0,camY=1.5,camZ=14,camLookY=0;
+  if(t<3){
+    // Approach from distance
+    const p=easeOutCubic(clamp01(t/3));
+    camZ=lerp(22,14,p);
+    camY=lerp(4,1.5,p);
+    camLookY=lerp(1,0,p);
+  }else if(t<7){
+    // Slow orbit
+    const p=(t-3)/4;
+    camX=Math.sin(p*0.8)*2;
+    camZ=14+Math.cos(p*0.8)*1-1;
+    camY=1.5+Math.sin(p*0.5)*0.5;
+  }else if(t<10){
+    // Pull back slightly for finale
+    const p=easeInOutCubic(clamp01((t-7)/3));
+    camX=lerp(camX,0,p);
+    camZ=lerp(camZ,16,p);
+    camY=lerp(camY,2.5,p);
+  }else{
+    // Final hold
+    const p=easeOutCubic(clamp01((t-10)/2));
+    camZ=lerp(16,15,p);
+    camY=lerp(2.5,2.0,p);
+  }
+  camera.position.set(camX,camY,camZ);
+  camera.lookAt(0,camLookY,0);
+
+  // Invoice animation
+  if(t<2){
+    // Float in from above
+    const p=easeOutCubic(clamp01(t/2));
+    invoice.position.y=lerp(8,0.3,p);
+    invoice.rotation.y=lerp(1.0,0,p);
+    invoice.rotation.x=lerp(0.3,0.05,p);
+    invoice.scale.setScalar(lerp(0.3,1.0,p));
+  }else if(t<8){
+    // Gentle float
+    invoice.position.y=0.3+Math.sin(t*0.8)*0.15;
+    invoice.rotation.y=Math.sin(t*0.4)*0.05;
+    invoice.rotation.x=0.05+Math.sin(t*0.6)*0.02;
+    invoice.scale.setScalar(1.0);
+  }else{
+    // Scale up for emphasis
+    const p=easeOutCubic(clamp01((t-8)/1.5));
+    invoice.position.y=0.3+Math.sin(t*0.8)*0.1;
+    invoice.scale.setScalar(lerp(1.0,1.15,p));
+    invoice.rotation.y=Math.sin(t*0.4)*0.03;
+  }
+
+  // Stamp animation (appears at t=8)
+  const stamp=invoice.getObjectByName('stamp');
+  if(stamp){
+    if(t>=8&&t<8.5){
+      const p=easeOutCubic(clamp01((t-8)/0.5));
+      stamp.material.opacity=p;
+      stamp.scale.setScalar(lerp(2.0,1.0,p));
+    }else if(t>=8.5){
+      stamp.material.opacity=1;
+      stamp.scale.setScalar(1.0);
+    }else{
+      stamp.material.opacity=0;
+    }
+  }
+
+  // Ring rotation
+  ring1.rotation.z=0.15+t*0.3;
+  ring2.rotation.z=-0.3-t*0.2;
+  ring3.rotation.z=0.5+t*0.15;
+
+  // Ring scale based on time
+  if(t<2){
+    const p=easeOutCubic(clamp01(t/2));
+    ring1.scale.setScalar(lerp(0,1,p));
+    ring2.scale.setScalar(lerp(0,1,clamp01((t-0.3)/1.7)));
+    ring3.scale.setScalar(lerp(0,1,clamp01((t-0.6)/1.4)));
+  }
+
+  // Terminal animation
+  if(t<3){
+    terminal.position.x=lerp(10,4.5,easeOutCubic(clamp01(t/3)));
+    terminal.position.y=lerp(-4,-1.5,easeOutCubic(clamp01(t/3)));
+    terminal.scale.setScalar(lerp(0.5,1.0,clamp01(t/3)));
+  }else{
+    terminal.position.y=-1.5+Math.sin(t*0.7)*0.1;
+    // Button press animation at t=6-7
+    if(t>6&&t<7.5){
+      const pressP=Math.sin((t-6)*Math.PI*2)*0.5+0.5;
+      terminal.children.forEach((c,i)=>{
+        if(i>4&&i<17){
+          c.position.z=0.35-pressP*0.05*Math.sin(i*0.7);
+        }
+      });
+    }
+  }
+
+  // Antenna tip blink
+  const antTip=terminal.getObjectByName('antennaTip');
+  if(antTip){
+    antTip.material.emissiveIntensity=0.3+Math.sin(t*6)*0.5;
+  }
+
+  // Token orbital motion
+  tokens.forEach(tk=>{
+    const d=tk.userData;
+    const a=d.angle+t*d.speed;
+    const r=d.radius+(t>5?Math.sin(t*0.5+d.idx)*0.3:0);
+    tk.position.x=Math.cos(a)*r;
+    tk.position.z=Math.sin(a)*r*0.5;
+    tk.position.y=d.baseY+Math.sin(t*0.8+d.idx*1.5)*0.4;
+    tk.rotation.y=a;
+    tk.rotation.z=Math.sin(t+d.idx)*0.1;
+
+    // Tokens move toward invoice after t=6
+    if(t>6){
+      const pullP=easeInOutCubic(clamp01((t-6)/3));
+      tk.position.x=lerp(tk.position.x,0,pullP*0.5);
+      tk.position.y=lerp(tk.position.y,0.3,pullP*0.3);
+      tk.position.z=lerp(tk.position.z,1,pullP*0.5);
+      tk.scale.setScalar(lerp(1.0,0.6,pullP));
+    }
+  });
+
+  // Satellites
+  sats.forEach(s=>{
+    const d=s.userData;
+    const a=d.angle+t*d.speed;
+    s.position.x=Math.cos(a)*d.radius;
+    s.position.z=Math.sin(a)*d.radius*0.4-5;
+    s.position.y=d.yOff+Math.sin(t*0.5+d.angle)*0.5;
+    s.rotation.y=a+Math.PI*0.5;
+    s.rotation.z=Math.sin(t*0.3)*0.2;
+  });
+
+  // Status text visibility
+  titleMesh.visible=t<11.5;
+  titleMesh.material.opacity=t<1?clamp01(t):t>11?clamp01((12-t)):1;
+
+  status1.visible=t>=1&&t<3.5;
+  status2.visible=t>=3.5&&t<6.5;
+  status3.visible=t>=6.5&&t<9;
+  status4.visible=t>=9;
+
+  // Floor ring glow
+  floorRingMat.emissiveIntensity=0.3+Math.sin(t*2)*0.15;
+
+  // Burst particles at t=8.5
+  if(t>=8.5&&t<10.5){
+    burstPoints.visible=true;
+    const bp=burstPoints.geometry.attributes.position;
+    const elapsed=t-8.5;
+    for(let i=0;i<burstCount;i++){
+      bp.array[i*3]=burstVel[i].x*elapsed;
+      bp.array[i*3+1]=burstVel[i].y*elapsed-0.5*elapsed*elapsed;
+      bp.array[i*3+2]=burstVel[i].z*elapsed;
+    }
+    bp.needsUpdate=true;
+    burstMat.opacity=clamp01(1-elapsed/2);
+    burstPoints.position.set(1.2,-2+0.3,1);
+  }else{
+    burstPoints.visible=false;
+  }
+
+  // Confetti at t>9
+  if(t>=9){
+    const ct=t-9;
+    confetti.forEach(c=>{
+      const d=c.userData;
+      if(ct<d.delay){c.visible=false;return;}
+      c.visible=true;
+      const lt=ct-d.delay;
+      c.position.x=d.vx*lt;
+      c.position.y=3+d.vy*lt-2*lt*lt;
+      c.position.z=2+d.vz*lt;
+      c.rotation.x=d.rx*lt;
+      c.rotation.y=d.ry*lt;
+      if(c.position.y<-6)c.visible=false;
+    });
+  }else{
+    confetti.forEach(c=>c.visible=false);
+  }
+
+  renderer.render(scene,camera);
+}
+
+// === SHOWCASE API ===
+W.__showcaseDraw=function(seconds){
+  drawFrame(Math.min(seconds,DUR));
+};
+
+// === AUDIO SCORE ===
+W.__showcaseScore=[
+  // 0.0s - Opening whoosh
+  {at:0.0,dur:0.8,freq:220,amp:0.15,type:'sine'},
+  // 0.5s - Invoice appears
+  {at:0.5,dur:0.3,freq:440,amp:0.12,type:'triangle'},
+  // 1.0s - Data receiving beep
+  {at:1.0,dur:0.15,freq:880,amp:0.1,type:'sine'},
+  {at:1.3,dur:0.15,freq:880,amp:0.1,type:'sine'},
+  {at:1.6,dur:0.15,freq:1100,amp:0.12,type:'sine'},
+  // 2.0s - Invoice settles
+  {at:2.0,dur:0.4,freq:330,amp:0.1,type:'triangle'},
+  // 3.5s - Verification complete ding
+  {at:3.5,dur:0.5,freq:660,amp:0.15,type:'sine'},
+  {at:3.7,dur:0.3,freq:880,amp:0.12,type:'sine'},
+  // 5.0s - Processing pulse
+  {at:5.0,dur:0.2,freq:440,amp:0.08,type:'triangle'},
+  {at:5.4,dur:0.2,freq:440,amp:0.08,type:'triangle'},
+  // 6.5s - Button press
+  {at:6.5,dur:0.1,freq:1200,amp:0.15,type:'square'},
+  // 7.0s - Processing
+  {at:7.0,dur:0.6,freq:330,amp:0.1,type:'sine'},
+  {at:7.3,dur:0.3,freq:440,amp:0.1,type:'sine'},
+  // 8.0s - Stamp impact
+  {at:8.0,dur:0.3,freq:110,amp:0.25,type:'triangle'},
+  {at:8.05,dur:0.15,freq:220,amp:0.15,type:'sine'},
+  // 8.5s - Approval burst
+  {at:8.5,dur:0.4,freq:523,amp:0.18,type:'sine'},
+  {at:8.7,dur:0.3,freq:659,amp:0.15,type:'sine'},
+  {at:8.9,dur:0.3,freq:784,amp:0.18,type:'sine'},
+  // 9.0s - Victory chord
+  {at:9.0,dur:0.8,freq:523,amp:0.15,type:'sine'},
+  {at:9.0,dur:0.8,freq:659,amp:0.12,type:'sine'},
+  {at:9.0,dur:0.8,freq:784,amp:0.12,type:'sine'},
+  // 10.0s - Final tone
+  {at:10.0,dur:1.0,freq:1047,amp:0.1,type:'sine'},
+  {at:10.5,dur:0.8,freq:784,amp:0.08,type:'triangle'},
+  // 11.0s - Closing
+  {at:11.0,dur:0.6,freq:523,amp:0.1,type:'sine'},
+];
+
+// === RENDER LOOP ===
+if(capture){
+  drawFrame(0);
+}else{
+  let startTime=null;
+  function loop(ts){
+    if(!startTime)startTime=ts;
+    const elapsed=((ts-startTime)/1000)%DUR;
+    drawFrame(elapsed);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+// === RESIZE ===
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+// Initial frame
+drawFrame(0);
+</script>
+</body>
+</html>

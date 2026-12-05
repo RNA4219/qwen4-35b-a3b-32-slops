@@ -1,0 +1,101 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "moss_image_sft_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+      "type": "moss_image",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae_small.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "A detailed cutaway cross-section illustration of a science-fantasy helmet ramen kiosk, rendered in an enamel and copper material palette. The kiosk is shown from a three-quarter view at a slight distance, revealing both the exterior helmet display shelves on the left and the interior cooking scene on the right through the cleanly sliced wall. The exterior side features rows of ornate helmets — some rounded with visor slits, others tall and crested — mounted on copper pegs against deep teal enamel panels. Inside, a cook in a padded apron stirs a massive stockpot beneath a bank of copper pipes that double as both steam conduits and broth warmers; glowing amber liquid runs visibly through glass viewing ports in the pipes. A small counter with two enamel bowls sits at the serving window. The cutaway edge is rendered as a clean beveled slice revealing layered wall construction: outer copper skin, inner enamel insulation, and a thin luminescent mineral core that emits a faint warm glow. The foreground shows the cutaway plane with visible material thickness and a subtle copper cross-hatch on the sliced surfaces. The background is a muted dark slate gradient with faint workshop silhouettes. Framing is tight landscape, centered on the kiosk with breathing room on both sides. Palette: deep teal enamel, warm patinated copper, amber broth glow, dark slate shadows, and small accents of cream ceramic. Lighting comes from the interior pot fire and the mineral core glow, casting warm orange highlights on copper surfaces and cool ambient fill on the enamel exterior. No text, no watermarks, no logos."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": ""
+    }
+  },
+  "6": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 768,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ],
+      "seed": 940025,
+      "steps": 32,
+      "cfg": 3.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "showcase/moss-helmet-stall"
+    }
+  }
+}

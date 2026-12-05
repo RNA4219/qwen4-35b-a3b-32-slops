@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>歩く公印ロボ</title>
+<style>
+*{margin:0;padding:0}
+body{background:#12141a;overflow:hidden;cursor:grab;font-family:sans-serif}
+body.dragging{cursor:grabbing}
+canvas{display:block;width:100vw;height:100vh}
+#info{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);color:#6a7080;font-size:13px;pointer-events:none;letter-spacing:.04em;opacity:.85;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<div id="info">ドラッグで回転 ・ スクロールでズーム</div>
+<script type="module">
+import*as THREE from'three';
+import{GLTFExporter}from'three/addons/exporters/GLTFExporter.js';
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x12141a);
+scene.fog=new THREE.FogExp2(0x12141a,0.035);
+
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,0.1,100);
+
+const keyLight=new THREE.DirectionalLight(0xffeedd,2.8);
+keyLight.position.set(5,9,6);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(2048,2048);
+keyLight.shadow.camera.left=-6;keyLight.shadow.camera.right=6;
+keyLight.shadow.camera.top=8;keyLight.shadow.camera.bottom=-2;
+keyLight.shadow.camera.near=1;keyLight.shadow.camera.far=25;
+keyLight.shadow.bias=-0.002;
+scene.add(keyLight);
+const fillLight=new THREE.DirectionalLight(0x8899bb,0.9);
+fillLight.position.set(-4,5,-3);scene.add(fillLight);
+const rimLight=new THREE.DirectionalLight(0xaabbdd,1.4);
+rimLight.position.set(-2,3,8);scene.add(rimLight);
+const ambLight=new THREE.AmbientLight(0x2a2a3a,0.5);scene.add(ambLight);
+const hemLight=new THREE.HemisphereLight(0x444466,0x222211,0.6);scene.add(hemLight);
+
+const floorGeo=new THREE.PlaneGeometry(30,30);
+const floorMat=new THREE.MeshStandardMaterial({color:0x1a1e24,roughness:0.85,metalness:0.1});
+const floor=new THREE.Mesh(floorGeo,floorMat);
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(20,40,0x252830,0x1e2028);
+grid.position.y=0.005;scene.add(grid);
+
+const W={
+  white:new THREE.MeshStandardMaterial({color:0xe8e4e0,roughness:0.55,metalness:0.05}),
+  whiteWarm:new THREE.MeshStandardMaterial({color:0xddd8d0,roughness:0.5,metalness:0.05}),
+  brass:new THREE.MeshStandardMaterial({color:0xc8943a,roughness:0.35,metalness:0.85}),
+  brassDark:new THREE.MeshStandardMaterial({color:0x9a7030,roughness:0.45,metalness:0.8}),
+  rubber:new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:0.92,metalness:0.0}),
+  darkSteel:new THREE.MeshStandardMaterial({color:0x3a3a40,roughness:0.4,metalness:0.7}),
+  steel:new THREE.MeshStandardMaterial({color:0x6a6a72,roughness:0.3,metalness:0.8}),
+  stampRed:new THREE.MeshStandardMaterial({color:0x992222,roughness:0.7,metalness:0.0}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xd4e8f0,roughness:0.05,metalness:0.0,transmission:0.85,thickness:0.4,ior:1.45,transparent:true,opacity:0.6}),
+  strap:new THREE.MeshStandardMaterial({color:0x8a7a5a,roughness:0.85,metalness:0.0}),
+  paper:new THREE.MeshStandardMaterial({color:0xf5f0e0,roughness:0.9,metalness:0.0}),
+  ink:new THREE.MeshStandardMaterial({color:0xcc2222,roughness:0.6,metalness:0.0}),
+};
+
+const root=new THREE.Group();root.name='KouinRobo';
+scene.add(root);
+
+function mk(geo,mat,name){const m=new THREE.Mesh(geo,mat);m.name=name||'';m.castShadow=true;m.receiveShadow=true;return m}
+function grp(name){const g=new THREE.Group();g.name=name;return g}
+
+function rivet(parent,x,y,z,mat){
+  const r=mk(new THREE.SphereGeometry(0.025,8,6),mat||W.brassDark,'rivet');
+  r.position.set(x,y,z);parent.add(r);
+}
+function rivetRing(parent,cx,cy,cz,radius,count,axis,mat){
+  for(let i=0;i<count;i++){
+    const a=i/count*Math.PI*2;
+    const r=mk(new THREE.SphereGeometry(0.022,6,5),mat||W.brassDark,'rivet');
+    if(axis==='x'){r.position.set(cx,cy+Math.cos(a)*radius,cz+Math.sin(a)*radius)}
+    else if(axis==='y'){r.position.set(cx+Math.cos(a)*radius,cy,cz+Math.sin(a)*radius)}
+    else{r.position.set(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius,cz)}
+    parent.add(r);
+  }
+}
+
+const torsoGrp=grp('Torso');root.add(torsoGrp);
+const lowerTorso=mk(new THREE.BoxGeometry(1.5,0.7,0.9),W.white,'LowerTorso');
+lowerTorso.position.y=2.3;torsoGrp.add(lowerTorso);
+const ltBevel=mk(new THREE.BoxGeometry(1.55,0.08,0.95),W.whiteWarm,'LowerTorsoBevel');
+ltBevel.position.y=2.65;torsoGrp.add(ltBevel);
+rivetRing(torsoGrp,0,2.3,0.46,0.35,6,'z');
+rivetRing(torsoGrp,0,2.3,-0.46,0.35,6,'z');
+
+const midTorso=mk(new THREE.BoxGeometry(1.3,0.6,0.85),W.white,'MidTorso');
+midTorso.position.y=2.95;torsoGrp.add(midTorso);
+rivet(torsoGrp,0.5,2.95,0.43);rivet(torsoGrp,-0.5,2.95,0.43);
+rivet(torsoGrp,0.5,2.95,-0.43);rivet(torsoGrp,-0.5,2.95,-0.43);
+
+const upperTorso=mk(new THREE.BoxGeometry(1.6,0.8,0.95),W.white,'UpperTorso');
+upperTorso.position.y=3.65;torsoGrp.add(upperTorso);
+const utBevel=mk(new THREE.BoxGeometry(1.65,0.06,1.0),W.whiteWarm,'UpperTorsoBevel');
+utBevel.position.y=4.05;torsoGrp.add(utBevel);
+rivetRing(torsoGrp,0,3.65,0.48,0.3,5,'z');
+rivetRing(torsoGrp,0,3.65,-0.48,0.3,5,'z');
+
+const backPlate=mk(new THREE.BoxGeometry(1.2,1.8,0.08),W.darkSteel,'BackPlate');
+backPlate.position.set(0,3.1,-0.5);torsoGrp.add(backPlate);
+rivet(backPlate,0.4,0.5,0.05);rivet(backPlate,-0.4,0.5,0.05);
+rivet(backPlate,0.4,-0.5,0.05);rivet(backPlate,-0.4,-0.5,0.05);
+
+for(let i=0;i<3;i++){
+  const s=mk(new THREE.BoxGeometry(0.12,0.06,0.7),W.strap,'Strap'+i);
+  s.position.set(0.6+i*0.0,2.5+i*0.55,0);
+  s.rotation.z=0.05*(i-1);
+  torsoGrp.add(s);
+}
+for(let i=0;i<3;i++){
+  const s=mk(new THREE.BoxGeometry(0.12,0.06,0.7),W.strap,'StrapB'+i);
+  s.position.set(-0.6,2.5+i*0.55,0);
+  s.rotation.z=-0.05*(i-1);
+  torsoGrp.add(s);
+}
+
+const neckGrp=grp('Neck');neckGrp.position.y=4.1;torsoGrp.add(neckGrp);
+const neckPillar=mk(new THREE.CylinderGeometry(0.15,0.18,0.3,12),W.darkSteel,'NeckPillar');
+neckPillar.position.y=0.15;neckGrp.add(neckPillar);
+
+const headGrp=grp('Head');headGrp.position.y=0.3;neckGrp.add(headGrp);
+const headBox=mk(new THREE.BoxGeometry(0.9,0.7,0.7),W.white,'HeadBox');
+headBox.position.y=0.35;headGrp.add(headBox);
+const headTop=mk(new THREE.BoxGeometry(0.95,0.06,0.75),W.whiteWarm,'HeadTop');
+headTop.position.y=0.72;headGrp.add(headTop);
+rivet(headBox,0.35,0,0.36);rivet(headBox,-0.35,0,0.36);
+rivet(headBox,0.35,0.3,0.36);rivet(headBox,-0.35,0.3,0.36);
+
+const sightFrame=mk(new THREE.BoxGeometry(0.65,0.35,0.06),W.brass,'SightFrame');
+sightFrame.position.set(0,0.4,0.36);headGrp.add(sightFrame);
+const sightGlass=mk(new THREE.BoxGeometry(0.55,0.25,0.04),W.glass,'SightGlass');
+sightGlass.position.set(0,0.4,0.38);headGrp.add(sightGlass);
+const sightInner=mk(new THREE.SphereGeometry(0.08,12,10),W.brass,'SightMech');
+sightInner.position.set(0,0.4,0.33);headGrp.add(sightInner);
+
+const antenna=mk(new THREE.CylinderGeometry(0.02,0.02,0.35,6),W.brass,'Antenna');
+antenna.position.set(0.25,0.9,0);headGrp.add(antenna);
+const antTip=mk(new THREE.SphereGeometry(0.04,8,6),W.brass,'AntTip');
+antTip.position.set(0.25,1.08,0);headGrp.add(antTip);
+
+function buildArm(side){
+  const sign=side==='L'?1:-1;
+  const armGrp=grp(side+'Arm');
+  armGrp.position.set(sign*0.95,3.65,0);
+  torsoGrp.add(armGrp);
+
+  const shoulderPlate=mk(new THREE.BoxGeometry(0.35,0.45,0.5),W.white,'ShoulderPlate'+side);
+  shoulderPlate.position.set(sign*0.1,0,0);armGrp.add(shoulderPlate);
+  rivetRing(shoulderPlate,0,0,0.26,0.15,4,'z');
+
+  const hinge=mk(new THREE.CylinderGeometry(0.08,0.08,0.55,10),W.brass,'Hinge'+side);
+  hinge.rotation.z=Math.PI/2;hinge.position.set(sign*0.25,0,0);armGrp.add(hinge);
+
+  const upperArm=mk(new THREE.BoxGeometry(0.22,0.7,0.25),W.whiteWarm,'UpperArm'+side);
+  upperArm.position.set(sign*0.25,-0.55,0);armGrp.add(upperArm);
+  rivet(upperArm,0,0.15,0.13);rivet(upperArm,0,-0.15,0.13);
+
+  const pistonOuter=mk(new THREE.CylinderGeometry(0.05,0.05,0.5,8),W.darkSteel,'PistonOuter'+side);
+  pistonOuter.position.set(sign*0.12,-0.55,0.15);armGrp.add(pistonOuter);
+  const pistonSeal=mk(new THREE.TorusGeometry(0.06,0.015,6,12),W.rubber,'PistonSeal'+side);
+  pistonSeal.position.set(sign*0.12,-0.35,0.15);pistonSeal.rotation.x=Math.PI/2;armGrp.add(pistonSeal);
+  const pistonInner=mk(new THREE.CylinderGeometry(0.035,0.035,0.4,8),W.steel,'PistonInner'+side);
+  pistonInner.position.set(sign*0.12,-0.85,0.15);armGrp.add(pistonInner);
+
+  const elbowGrp=grp('Elbow'+side);
+  elbowGrp.position.set(sign*0.25,-0.95,0);armGrp.add(elbowGrp);
+  const elbowJoint=mk(new THREE.CylinderGeometry(0.07,0.07,0.3,8),W.brass,'ElbowJoint'+side);
+  elbowJoint.rotation.z=Math.PI/2;elbowGrp.add(elbowJoint);
+
+  const forearm=mk(new THREE.BoxGeometry(0.2,0.6,0.22),W.whiteWarm,'Forearm'+side);
+  forearm.position.set(0,-0.4,0);elbowGrp.add(forearm);
+  rivet(forearm,0,0.1,0.12);rivet(forearm,0,-0.1,0.12);
+
+  const linkage=mk(new THREE.CylinderGeometry(0.02,0.02,0.5,6),W.steel,'Linkage'+side);
+  linkage.position.set(sign*0.08,-0.4,0.14);elbowGrp.add(linkage);
+
+  const handGrp=grp('Hand'+side);
+  handGrp.position.set(0,-0.75,0);elbowGrp.add(handGrp);
+  const palm=mk(new THREE.BoxGeometry(0.22,0.12,0.18),W.darkSteel,'Palm'+side);
+  handGrp.add(palm);
+  const clamp1=mk(new THREE.BoxGeometry(0.06,0.2,0.14),W.brass,'Clamp1'+side);
+  clamp1.position.set(0.06,-0.15,0);handGrp.add(clamp1);
+  const clamp2=mk(new THREE.BoxGeometry(0.06,0.2,0.14),W.brass,'Clamp2'+side);
+  clamp2.position.set(-0.06,-0.15,0);handGrp.add(clamp2);
+  const clampRubber1=mk(new THREE.BoxGeometry(0.04,0.12,0.1),W.rubber,'ClampRub1'+side);
+  clampRubber1.position.set(0.06,-0.22,0);handGrp.add(clampRubber1);
+  const clampRubber2=mk(new THREE.BoxGeometry(0.04,0.12,0.1),W.rubber,'ClampRub2'+side);
+  clampRubber2.position.set(-0.06,-0.22,0);handGrp.add(clampRubber2);
+
+  return{armGrp,elbowGrp,handGrp,shoulderPlate};
+}
+const leftArm=buildArm('L');
+const rightArm=buildArm('R');
+
+const stampArmGrp=grp('StampArm');
+stampArmGrp.position.set(0,3.9,0.5);torsoGrp.add(stampArmGrp);
+const stampArmPivot=mk(new THREE.CylinderGeometry(0.06,0.06,0.3,8),W.brass,'StampPivot');
+stampArmPivot.rotation.z=Math.PI/2;stampArmGrp.add(stampArmPivot);
+
+const stampUpper=mk(new THREE.BoxGeometry(0.18,0.55,0.2),W.whiteWarm,'StampUpper');
+stampUpper.position.set(0,-0.4,0);stampArmGrp.add(stampUpper);
+rivet(stampUpper,0,0.1,0.11);rivet(stampUpper,0,-0.1,0.11);
+
+const stampPistonO=mk(new THREE.CylinderGeometry(0.04,0.04,0.35,8),W.darkSteel,'StampPistonOuter');
+stampPistonO.position.set(0.08,-0.35,0.08);stampArmGrp.add(stampPistonO);
+const stampPistonSeal=mk(new THREE.TorusGeometry(0.05,0.012,6,10),W.rubber,'StampPistonSeal');
+stampPistonSeal.position.set(0.08,-0.2,0.08);stampPistonSeal.rotation.x=Math.PI/2;stampArmGrp.add(stampPistonSeal);
+const stampPistonI=mk(new THREE.CylinderGeometry(0.025,0.025,0.3,6),W.steel,'StampPistonInner');
+stampPistonI.position.set(0.08,-0.6,0.08);stampArmGrp.add(stampPistonI);
+
+const stampElbow=grp('StampElbow');stampElbow.position.set(0,-0.75,0);stampArmGrp.add(stampElbow);
+const stampElbowJ=mk(new THREE.CylinderGeometry(0.055,0.055,0.22,8),W.brass,'StampElbowJoint');
+stampElbowJ.rotation.z=Math.PI/2;stampElbow.add(stampElbowJ);
+
+const stampFore=mk(new THREE.BoxGeometry(0.15,0.45,0.18),W.whiteWarm,'StampFore');
+stampFore.position.set(0,-0.3,0);stampElbow.add(stampFore);
+
+const stampHolder=grp('StampHolder');stampHolder.position.set(0,-0.6,0);stampElbow.add(stampHolder);
+const holderBase=mk(new THREE.CylinderGeometry(0.14,0.16,0.12,12),W.darkSteel,'HolderBase');
+stampHolder.add(holderBase);
+const holderGrip=mk(new THREE.CylinderGeometry(0.1,0.1,0.25,10),W.brass,'HolderGrip');
+holderGrip.position.y=-0.18;stampHolder.add(holderGrip);
+rivetRing(stampHolder,0,-0.18,0,0.11,6,'y');
+
+const stampBody=mk(new THREE.CylinderGeometry(0.12,0.12,0.35,12),W.stampRed,'StampBody');
+stampBody.position.y=-0.48;stampHolder.add(stampBody);
+const stampCap=mk(new THREE.CylinderGeometry(0.13,0.13,0.04,12),W.brass,'StampCap');
+stampCap.position.y=-0.3;stampHolder.add(stampCap);
+const stampFace=mk(new THREE.CylinderGeometry(0.11,0.11,0.03,12),W.ink,'StampFace');
+stampFace.position.y=-0.67;stampHolder.add(stampFace);
+const stampHandle=mk(new THREE.CylinderGeometry(0.04,0.04,0.15,8),W.brassDark,'StampHandle');
+stampHandle.position.y=-0.2;stampHolder.add(stampHandle);
+
+const stampLinkage=mk(new THREE.CylinderGeometry(0.015,0.015,0.4,6),W.steel,'StampLinkage');
+stampLinkage.position.set(0.06,-0.3,0.1);stampArmGrp.add(stampLinkage);
+
+const paperGrp=grp('Paper');paperGrp.position.set(0,-0.55,0.15);stampHolder.add(paperGrp);
+const paperSheet=mk(new THREE.BoxGeometry(0.3,0.01,0.25),W.paper,'PaperSheet');
+paperSheet.rotation.x=0.1;paperGrp.add(paperSheet);
+
+const hipGrp=grp('Hip');hipGrp.position.y=1.9;root.add(hipGrp);
+const hipBlock=mk(new THREE.BoxGeometry(1.3,0.35,0.75),W.darkSteel,'HipBlock');
+hipGrp.add(hipBlock);
+rivetRing(hipBlock,0,0,0.38,0.25,5,'z');
+
+function buildLeg(side){
+  const sign=side==='L'?1:-1;
+  const legGrp=grp(side+'Leg');
+  legGrp.position.set(sign*0.4,0,0);hipGrp.add(legGrp);
+
+  const hipJoint=mk(new THREE.CylinderGeometry(0.1,0.1,0.25,10),W.brass,'HipJoint'+side);
+  hipJoint.rotation.z=Math.PI/2;legGrp.add(hipJoint);
+
+  const thigh=mk(new THREE.BoxGeometry(0.28,0.7,0.3),W.white,'Thigh'+side);
+  thigh.position.set(0,-0.55,0);legGrp.add(thigh);
+  rivet(thigh,0.08,0.15,0.16);rivet(thigh,-0.08,-0.15,0.16);
+
+  const thighPiston=mk(new THREE.CylinderGeometry(0.04,0.04,0.45,8),W.darkSteel,'ThighPiston'+side);
+  thighPiston.position.set(sign*0.08,-0.5,0.18);legGrp.add(thighPiston);
+  const thighSeal=mk(new THREE.TorusGeometry(0.05,0.012,6,10),W.rubber,'ThighSeal'+side);
+  thighSeal.position.set(sign*0.08,-0.32,0.18);thighSeal.rotation.x=Math.PI/2;legGrp.add(thighSeal);
+  const thighPistIn=mk(new THREE.CylinderGeometry(0.025,0.025,0.3,6),W.steel,'ThighPistIn'+side);
+  thighPistIn.position.set(sign*0.08,-0.8,0.18);legGrp.add(thighPistIn);
+
+  const kneeGrp=grp('Knee'+side);kneeGrp.position.set(0,-0.95,0);legGrp.add(kneeGrp);
+  const kneeJoint=mk(new THREE.CylinderGeometry(0.09,0.09,0.3,10),W.brass,'KneeJoint'+side);
+  kneeJoint.rotation.z=Math.PI/2;kneeGrp.add(kneeJoint);
+  const kneeCap=mk(new THREE.BoxGeometry(0.2,0.15,0.25),W.whiteWarm,'KneeCap'+side);
+  kneeCap.position.set(0,0,0.15);kneeGrp.add(kneeCap);
+
+  const shin=mk(new THREE.BoxGeometry(0.24,0.65,0.26),W.white,'Shin'+side);
+  shin.position.set(0,-0.5,0);kneeGrp.add(shin);
+  rivet(shin,0,0.1,0.14);rivet(shin,0,-0.1,0.14);
+
+  const shinPiston=mk(new THREE.CylinderGeometry(0.035,0.035,0.35,8),W.darkSteel,'ShinPiston'+side);
+  shinPiston.position.set(0,-0.45,0.16);kneeGrp.add(shinPiston);
+  const shinSeal=mk(new THREE.TorusGeometry(0.045,0.01,6,10),W.rubber,'ShinSeal'+side);
+  shinSeal.position.set(0,-0.3,0.16);shinSeal.rotation.x=Math.PI/2;kneeGrp.add(shinSeal);
+
+  const ankleGrp=grp('Ankle'+side);ankleGrp.position.set(0,-0.9,0);kneeGrp.add(ankleGrp);
+  const ankleJoint=mk(new THREE.CylinderGeometry(0.07,0.07,0.2,8),W.brass,'AnkleJoint'+side);
+  ankleJoint.rotation.z=Math.PI/2;ankleGrp.add(ankleJoint);
+
+  const footGrp=grp('Foot'+side);footGrp.position.set(0,-0.12,0.05);ankleGrp.add(footGrp);
+  const footPlate=mk(new THREE.BoxGeometry(0.35,0.08,0.55),W.darkSteel,'FootPlate'+side);
+  footGrp.add(footPlate);
+  const toePlate=mk(new THREE.BoxGeometry(0.3,0.06,0.15),W.steel,'ToePlate'+side);
+  toePlate.position.set(0,-0.02,0.3);footGrp.add(toePlate);
+  const heelPlate=mk(new THREE.BoxGeometry(0.25,0.06,0.1),W.steel,'HeelPlate'+side);
+  heelPlate.position.set(0,-0.02,-0.28);footGrp.add(heelPlate);
+  const soleRubber=mk(new THREE.BoxGeometry(0.32,0.03,0.5),W.rubber,'SoleRubber'+side);
+  soleRubber.position.y=-0.05;footGrp.add(soleRubber);
+  const tread1=mk(new THREE.BoxGeometry(0.28,0.02,0.04),W.rubber,'Tread1'+side);
+  tread1.position.set(0,-0.06,0.15);footGrp.add(tread1);
+  const tread2=mk(new THREE.BoxGeometry(0.28,0.02,0.04),W.rubber,'Tread2'+side);
+  tread2.position.set(0,-0.06,0);footGrp.add(tread2);
+  const tread3=mk(new THREE.BoxGeometry(0.28,0.02,0.04),W.rubber,'Tread3'+side);
+  tread3.position.set(0,-0.06,-0.15);footGrp.add(tread3);
+
+  const footSpring=mk(new THREE.CylinderGeometry(0.03,0.03,0.15,6),W.brass,'FootSpring'+side);
+  footSpring.position.set(0,0.05,-0.15);footGrp.add(footSpring);
+
+  return{legGrp,kneeGrp,ankleGrp,footGrp};
+}
+const leftLeg=buildLeg('L');
+const rightLeg=buildLeg('R');
+
+const pelvisPlate=mk(new THREE.BoxGeometry(0.8,0.15,0.6),W.whiteWarm,'PelvisPlate');
+pelvisPlate.position.y=1.7;root.add(pelvisPlate);
+
+root.position.y=0;
+
+let camTheta=0.6,camPhi=1.1,camDist=8;
+let targetTheta=camTheta,targetPhi=camPhi,targetDist=camDist;
+let isDragging=false,prevMouse={x:0,y:0};
+const camTarget=new THREE.Vector3(0,2.8,0);
+
+function updateCamera(){
+  camTheta+=(targetTheta-camTheta)*0.08;
+  camPhi+=(targetPhi-camPhi)*0.08;
+  camDist+=(targetDist-camDist)*0.08;
+  const sp=Math.sin(camPhi),cp=Math.cos(camPhi);
+  const st=Math.sin(camTheta),ct=Math.cos(camTheta);
+  camera.position.set(
+    camTarget.x+camDist*sp*st,
+    camTarget.y+camDist*cp,
+    camTarget.z+camDist*sp*ct
+  );
+  camera.lookAt(camTarget);
+}
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+  isDragging=true;prevMouse={x:e.clientX,y:e.clientY};
+  document.body.classList.add('dragging');
+});
+window.addEventListener('pointermove',e=>{
+  if(!isDragging)return;
+  const dx=e.clientX-prevMouse.x,dy=e.clientY-prevMouse.y;
+  targetTheta-=dx*0.008;
+  targetPhi=Math.max(0.3,Math.min(2.5,targetPhi+dy*0.008));
+  prevMouse={x:e.clientX,y:e.clientY};
+});
+window.addEventListener('pointerup',()=>{isDragging=false;document.body.classList.remove('dragging')});
+renderer.domElement.addEventListener('wheel',e=>{
+  targetDist=Math.max(4,Math.min(15,targetDist+e.deltaY*0.008));
+},{passive:true});
+
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  t+=0.016;
+
+  const walkCycle=Math.sin(t*2.2);
+  const walkCycle2=Math.sin(t*2.2+Math.PI);
+
+  leftLeg.legGrp.rotation.x=walkCycle*0.25;
+  rightLeg.legGrp.rotation.x=walkCycle2*0.25;
+
+  leftLeg.kneeGrp.rotation.x=Math.max(0,-walkCycle*0.35);
+  rightLeg.kneeGrp.rotation.x=Math.max(0,-walkCycle2*0.35);
+
+  leftLeg.footGrp.rotation.x=-walkCycle*0.15;
+  rightLeg.footGrp.rotation.x=-walkCycle2*0.15;
+
+  const bodyBob=Math.abs(Math.sin(t*2.2))*0.06;
+  root.position.y=bodyBob;
+
+  hipGrp.rotation.y=Math.sin(t*2.2)*0.04;
+  torsoGrp.rotation.y=-Math.sin(t*2.2)*0.06;
+  torsoGrp.rotation.z=Math.sin(t*1.1)*0.02;
+
+  headGrp.rotation.y=Math.sin(t*0.8)*0.1;
+  headGrp.rotation.x=Math.sin(t*1.3)*0.03;
+
+  leftArm.armGrp.rotation.x=walkCycle2*0.2;
+  rightArm.armGrp.rotation.x=walkCycle*0.15;
+  leftArm.elbowGrp.rotation.x=Math.max(0,walkCycle*0.15);
+  rightArm.elbowGrp.rotation.x=Math.max(0,walkCycle2*0.1);
+
+  const stampPhase=Math.sin(t*1.5);
+  stampArmGrp.rotation.x=-0.3+stampPhase*0.4;
+  stampElbow.rotation.x=Math.max(0,stampPhase*0.5);
+
+  const press=Math.max(0,Math.sin(t*1.5-0.5));
+  stampHolder.rotation.x=press*0.3;
+
+  updateCamera();
+  renderer.render(scene,camera);
+}
+
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+updateCamera();
+animate();
+
+window.__showcaseGLB=async()=>await new GLTFExporter().parseAsync(root,{binary:true});
+</script>
+</body>
+</html>

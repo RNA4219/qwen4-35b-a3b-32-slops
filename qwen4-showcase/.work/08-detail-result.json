@@ -1,0 +1,1 @@
+{"id": "08-detail", "model": "qwen4-showcase", "seconds": 314.9, "finish": "stop", "usage": {"completion_tokens": 9902, "prompt_tokens": 1376, "total_tokens": 11278, "prompt_tokens_details": {"cached_tokens": 187}}, "kind": "motion", "file": "08-pelican-bicycle\\source.html"}

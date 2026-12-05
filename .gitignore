@@ -1,0 +1,20 @@
+# OS / Python / Temp artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Bulky intermediates, raw clips, temporary QA captures, and nested external clones
+qwen4-anime-finale/.work/previs-audio.wav
+qwen4-anime-finale/.work/clips_raw/
+qwen4-anime-finale/.work/burn-inspector/
+qwen4-anime-finale/.work/burn-evidence-C001.raw.json
+qwen4-anime-finale/.work/qc/
+qwen4-anime-finale/.work/*-raw.txt
+qwen4-anime-finale/.work/*-request.json
+
+qwen4-showcase/.work/*-raw.txt
+qwen4-showcase/.work/*-request.json
+qwen4-showcase/.work/*-before-*.html
+qwen4-showcase/.work/*-issue.txt

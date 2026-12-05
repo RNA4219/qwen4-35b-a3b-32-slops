@@ -1,0 +1,129 @@
+{
+  "title": "三十分の灯",
+  "theme": "暮れ際に灯る光を、消灯の時間と間違えることはあるだろうか。消えゆくものの中に、まだ燃えている火を見分ける目。",
+  "logline": "閉館を三十分前に控えた銭湯で、湯上がりの老人が洗い場の片隅に消えかけた灯篭火をひとつ見つけ、隙間風を止めるだけで火を守れることに気づく話。",
+  "treatment": "閉館直前の銭湯。常連の老人・佐藤（78）が洗い場の端に、気づけば消えかかっている小さな灯篭火を見つける。火を弱めているのは、開けかけた戸から入る隙間風であり、湯気にその気配が現れる。老人は戸を閉じ、風を止める。火は水ではなく、風がなければ持ち直す。湯の温もりは反射と音の中でただ傍観される。やがて銭湯全体が灯りで明るさを取り戻し、老人は湯船に沈む。閉館の時間になっても外に出ない。火は消えずにいた。",
+  "style_ja": "薄墨の線画に藍と朱の彩色を限定的に重ねた2Dアニメ。人物はシンプルな影なしシルエットに近い輪郭線で描き、表情は目と口の最小限の変化のみ。佐藤は濃紺の浴衣を胸元で締め、前髪に丸眼鏡を押し上げ、裸足の常時着用の人物として描く。背景は墨滲みのような淡い水彩で空間を示す。動きは少ないキーポーズと間（ま）で構成し、湯気・炎・水音は唯一の有機的な動きとして許す。光源は火と湯気のみで、電灯は描かない。画角は正面・斜め前・真上を主とし、カメラ移動は最小限。",
+  "style_en": "2D anime in thin ink-line drawing with restrained indigo and vermillion coloring. Characters rendered as simple silhouette-adjacent outlines without cast shadows, facial expression limited to minimal eye and mouth changes. Sato is consistently drawn in a closed navy bath robe tied at the chest with a cream cord, round glasses pushed up on his forehead, bare feet, fully covered body. Backgrounds use pale watercolor washes to suggest space. Motion built from few key poses and held pauses; steam, flame, and water are the only organic movements permitted. Light sources are fire and steam only—no electric lamps depicted. Camera angles favor frontal, three-quarter, and overhead; camera movement kept minimal.",
+  "character_bible_en": {
+    "Sato": "Male, 78. Thin, slightly stooped. Round reading glasses perpetually pushed up on forehead. Wears a faded navy bath robe closed at the chest, tied with a cream cord at the waistline. The robe fully covers his torso and upper arms. Bare feet. Never unclothed on screen. Moves slowly but with deliberate precision. His hands are large-veined and steady. He carries nothing. His presence is defined by stillness and the sound of his bare feet on wet tile.",
+    "The Flame": "A small chōchin-style oil lamp flame, no larger than a thumb-tip, sitting in a shallow ceramic dish on the lowest shelf of the washing area. It is not supernatural. It is ordinary fire that has been burning since opening time and is now guttering low due to a draft from a partially open door. Its state changes: steady → guttering → nearly dark → revived → steady again. It is the only other 'presence' in the film."
+  },
+  "continuity_rules": [
+    "Screen direction: Sato always faces or moves screen-left when approaching the flame shelf; screen-right when moving toward the bath. This is maintained across all 26 cuts.",
+    "Flame state progression is strictly monotonic per sequence: Seq1 ends guttering, Seq2 ends nearly dark, Seq3 ends revived-small, Seq4 ends steady-medium, Seq5 ends steady-bright. No regression.",
+    "Sato's glasses are on his forehead in all shots. They never move to his nose.",
+    "Sato wears a closed navy bath robe with cream cord and glasses on forehead in every shot. His body is fully covered. He is never shown unclothed.",
+    "No towel is ever present. Sato's hands and forearms below the robe sleeves are the only skin visible besides his face and feet.",
+    "The bath water surface shows steam in every shot where it is visible, density increasing from Seq1 to Seq5.",
+    "The overhead light fixture is never drawn. All illumination comes from the flame and ambient steam-glow.",
+    "Sato's feet are always bare. Footstep sound is a consistent foley element.",
+    "The ceramic dish (small, shallow, blue-grey glaze) appears only on the lowest shelf. It never leaves the shelf.",
+    "No water is ever poured into or near the oil lamp. The flame's faltering is caused by a draft visible in steam movement. Sato's corrective action is closing the sliding door or adjusting an existing wind screen. Warm water is observed only as reflection and sound, never applied to the flame.",
+    "Sato sits on the bath edge with the robe above the waterline or is framed from above the bath surface. No submerged body is depicted."
+  ],
+  "locations": [
+    {
+      "name_ja": "洗い場",
+      "name_en": "Washing Area",
+      "description": "Long narrow room with white tile walls and floor, wet and reflective. A row of low stools along the left wall (screen-left). At the far end (screen-right), a wooden sliding door to the changing room, initially ajar, allowing a visible draft. On the right wall, a shallow recessed shelf at ankle height holds the ceramic dish with the flame. Steam rises from unseen sources, softening the upper third of the frame. No windows. Light is dim, warm, sourceless except for the flame.",
+      "lighting_anchor": "Flame on the shelf provides the only point-light. As flame dims, the room darkens proportionally. When flame revives, warm light returns from shelf height.",
+      "prop_states": "Ceramic dish: present on shelf throughout, never moved. Sliding door: ajar (Seq1–2), closed (Seq3 onward). No other props on shelf."
+    },
+    {
+      "name_ja": "湯船場",
+      "name_en": "Bath Hall",
+      "description": "Larger room dominated by a rectangular bath. Steam is dense here, obscuring the ceiling. The bath water is still, dark blue-grey, reflecting whatever light exists. A single wooden bucket rests on the tiled edge. The far wall has a frosted glass panel (磨りガラス) that diffuses any external light into a pale rectangle—this is the brightest area in the film when the flame is bright.",
+      "lighting_anchor": "Frosted glass panel provides ambient fill. Flame, when reflected, adds warm point-light on water surface. Steam density modulates brightness.",
+      "prop_states": "Wooden bucket: always on the east edge of the bath. Water surface: calm, steaming. No other props."
+    },
+    {
+      "name_ja": "渡り廊下（外）",
+      "name_en": "Covered Passage (Exterior)",
+      "description": "A narrow roofed corridor connecting the washing area to the bath hall. Open on one side to a small courtyard. It is dusk or night outside—the courtyard is dark blue-black. Rain has recently stopped; puddles reflect the sky. The corridor floor is concrete, slightly wet. A single paper lantern hangs at the entrance end, unlit. This location appears only in Seq5 as a brief establishing shot and final image.",
+      "lighting_anchor": "Courtyard darkness provides cool ambient. The unlit lantern is a silhouette against the dark. No warm light source here—the warmth comes from inside the building.",
+      "prop_states": "Paper lantern: hanging, unlit, stationary. Puddles: still, reflecting. No other props."
+    }
+  ],
+  "sequences": [
+    {
+      "first": 1,
+      "last": 5,
+      "goal": "Establish Sato's routine, the washing area, and the flame's presence. The draft from the ajar door is subtly visible in steam distortion. End with Sato noticing the flame and the draft.",
+      "turn": "Sato stops mid-routine. He has never looked at the shelf before. Now he does—and sees the steam bending sideways.",
+      "entry": "Sato enters the washing area from screen-right, moving screen-left toward his usual stool. The flame is already present but unremarked. The sliding door is ajar.",
+      "exit": "Sato is crouched before the shelf, face level with the flame. The flame is guttering. Steam visibly bends toward the door gap."
+    },
+    {
+      "first": 6,
+      "last": 10,
+      "goal": "Sato identifies the draft as the cause. He rises, moves to the sliding door, and closes it. The steam straightens. He returns to the shelf. The flame still struggles—not from cold but from depleted wick oil. He watches his own steady hands and understands he cannot fix the flame's fuel supply, only stop the wind.",
+      "turn": "The draft is stopped but the flame remains nearly dark. Sato realizes the problem is deeper than wind.",
+      "entry": "Sato rises from his crouch. He looks at the door, then at the flame. He stands, moves screen-right to the sliding door.",
+      "exit": "Sato holds the door frame, having closed it. He turns back toward the shelf. The flame is a thin blue trace, almost invisible. Steam is now still and vertical."
+    },
+    {
+      "first": 11,
+      "last": 15,
+      "goal": "Sato sits at the bath edge, framed above the water surface. He observes the warm water's reflection and listens to its sound. He feels the heat radiating from the bath. He returns to the shelf area and notices a thin metal wind screen already leaning against the wall beside the shelf. He repositions it to shield residual draft from the now-closed door's seams. The flame steadies in the still air.",
+      "turn": "He chooses stillness over intervention. The flame responds—not growing, but steadying—as the last turbulence dies.",
+      "entry": "Sato is seated on the bath edge, robe above the waterline, feet in the water. Steam surrounds his lower frame. He opens his eyes, looks at his hands resting on his knees.",
+      "exit": "Sato places the wind screen upright beside the shelf. The flame is small but steady. He sits back on his heels before the shelf, watching."
+    },
+    {
+      "first": 16,
+      "last": 20,
+      "goal": "The flame steadies and grows slightly. Sato watches. He returns to the bath edge. The warmth spreads. He sits beside the bath, letting his body rest, and the flame's light reaches him. The draft is fully gone. The room is still.",
+      "turn": "Sato realizes he is not saving the flame—the flame, once freed from the draft, is saving him from the cold he hadn't admitted to. He stays.",
+      "entry": "Sato stands from his crouch. He moves screen-right, sits on the bath edge, back to the wall, robe dry above the waterline.",
+      "exit": "Sato is still on the bath edge. The flame's light is steady, medium. His silhouette is relaxed. Steam drifts vertically between him and the shelf."
+    },
+    {
+      "first": 21,
+      "last": 26,
+      "goal": "Closing time arrives (implied by sound, not shown). Sato does not leave. He settles deeper into the bath edge, robe above water, eyes closed. The flame burns steady. The camera pulls back through the corridor to the exterior. The building glows from within.",
+      "turn": "The irreversible act: Sato chooses to stay past closing. He is no longer performing a routine. He is resting in the warmth he helped preserve.",
+      "entry": "Sato sits motionless on the bath edge. He closes his eyes. The flame is steady behind him.",
+      "exit": "Exterior shot. The covered passage is dark. The building's frosted glass glows warm. Steam rises from the roof. Silence. Then, very faintly, the sound of water settling."
+    }
+  ],
+  "script": [
+    {
+      "heading": "SEQ 1 — 洗い場（カット1〜5）",
+      "description": "薄暗い洗い場。佐藤が濃紺の浴衣を胸元で締め、前髪に眼鏡を押し上げたまま、画面右から左へゆっくりと裸足で歩く。足音がタイルに響く。彼いつもの腰かけの位置に着く。湯気の向こう、棚の下の小さな灯篭火がかすかに揺れている。佐藤は座る。湯を浴びる動作（肩をすくめる、手を顔にかける）を淡々と繰り返す。やがて立ち上がり、また歩き、棚の前で止まる。屈む。火と目の高さを揃える。火は弱々しく揺れている。湯気が戸の隙間方向に横に流れるのが見える。",
+      "dialogue": [],
+      "sound": "裸足の足音（タイルに接する濡れた音）、遠くの蛇口が一滴落ちる音、湯気の微かな音、火の很小的なパチパチ、戸の隙間から入る微かな風の音"
+    },
+    {
+      "heading": "SEQ 2 — 洗い場（カット6〜10）",
+      "description": "佐藤がしゃがんだまま、火と湯気の乱れを見つめる。湯気が戸の隙間へ横に流れている。彼は立つ。画面右へ歩き、戸の元に行く。手を伸ばし、戸を静かに閉める。湯気がすぐに垂直に戻る。彼は振り向く。棚の火は閉めてもまだ弱い。燃料が尽きかけている。佐藤は自分の手を見る。静かで、温かい。彼は火に何もできないことを理解する。風を止めた。あとは火自身まかせだ。",
+      "dialogue": [],
+      "sound": "戸を閉める滑らかな音、閉じた後の静けさ、水滴がタイルに落ちる音、火の弱々しい音"
+    },
+    {
+      "heading": "SEQ 3 — 湯船場→洗い場（カット11〜15）",
+      "description": "佐藤が湯船の縁に腰かける。浴衣は水線より上。足先が湯についている。湯気に包まれる。目を閉じる。手のひらを開き、膝に置く。湯の温もりが反射として水面に映る。湯の音が静かに響く。目を開ける。立ち上がる。洗い場へ戻る。棚の横に、薄い金属の防風板が壁にもたれている。佐藤はそれを取り上げ、棚の横に立てかける。隙間風を完全に遮るためだ。火は揺れるが、止まった空気の中で消えない。小さながら、安定する。",
+      "dialogue": [
+        {
+          "speaker": "佐藤",
+          "line": "……ああ、そうか。"
+        }
+      ],
+      "sound": "湯船の縁に座る音、湯の静かな音、足音、防風板を壁に立てかける金属音、火の安定した音"
+    },
+    {
+      "heading": "SEQ 4 — 湯船場（カット16〜20）",
+      "description": "佐藤が湯船の縁に座り直す。壁にもたれ、目を閉じる。火の光が彼の横顔と肩を照らす。湯気が垂直に漂う。彼は動かない。ただ呼吸する。火は徐々に明るさを増す。風はない。部屋全体が静かだ。",
+      "dialogue": [],
+      "sound": "湯から滴り落ちる水の音、呼吸、遠くの換気口の音、火が静かに燃える音"
+    },
+    {
+      "heading": "SEQ 5 — 湯船場→渡り廊下（カット21〜26）",
+      "description": "遠くから閉館を告げる音（自動告知のメロディが一度鳴る）。佐藤は動かない。湯船の縁に座ったまま、目を閉じる。湯気が彼を包む。画面が切り替わり、暗い渡り廊下。建物の外。磨りガラスの向こうから温かい光が漏れている。湯気の柱が屋根から立ち上る。静けさ。やがて、湯が静まる很小的な音。",
+      "dialogue": [],
+      "sound": "遠くの自動告知メロディ（一回）、湯船に沈む音、湯気の音、屋外の静けさ、雨滴が水たまりから落ちる音、最後の静寂"
+    }
+  ],
+  "sound_arc": "Film opens with rhythmic bare feet on wet tile—Sato's routine made audible. The flame's tiny crackle is introduced in Seq1 as a new sound, barely above the water sounds. A faint draft sound accompanies the steam distortion. In Seq2, the door closing creates a sudden silence—the draft sound vanishes. Seq3 replaces urgency with the slow sound of a metal wind screen being placed—minimal, almost meditative. Seq4 is the quietest sequence: breathing, dripping, steady flame. Seq5 introduces the exterior: a single chime tone, then the sounds of the building muffled by walls, then open air—rain drip, wind, and finally the settling of water in the bath, audible through the walls. The flame's sound, present from Seq1, never fully disappears; it persists as a low, steady crackle under the final exterior shot, implying it is still burning.",
+  "credits": "END CREDIT: 三十分の灯 — A short film in 26 shots. Original concept, screenplay, and direction. Rendered with MiniMax H3. No dialogue beyond one whispered phrase. Sound designed for close listening."
+}

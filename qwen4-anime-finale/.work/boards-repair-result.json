@@ -1,0 +1,14 @@
+{
+  "id": "boards-repair",
+  "model": "Qwen/Qwen4-35B-A3B-FP8",
+  "seconds": 102.6,
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 14178,
+    "total_tokens": 29209,
+    "completion_tokens": 15031,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  }
+}

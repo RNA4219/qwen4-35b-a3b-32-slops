@@ -1,0 +1,1068 @@
+[
+  {
+    "id": "C001",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.773,
+          "stripeScore": 0.599
+        },
+        "after": {
+          "chromaStd": 0.669,
+          "stripeScore": 0.167
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.611,
+          "stripeScore": 0.678
+        },
+        "after": {
+          "chromaStd": 0.886,
+          "stripeScore": 0.392
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.773,
+          "stripeScore": 0.684
+        },
+        "after": {
+          "chromaStd": 0.93,
+          "stripeScore": 0.439
+        }
+      }
+    ]
+  },
+  {
+    "id": "C002",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.823,
+          "stripeScore": 0.366
+        },
+        "after": {
+          "chromaStd": 0.616,
+          "stripeScore": 0.14
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.889,
+          "stripeScore": 0.948
+        },
+        "after": {
+          "chromaStd": 0.845,
+          "stripeScore": 0.192
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.694,
+          "stripeScore": 0.803
+        },
+        "after": {
+          "chromaStd": 0.841,
+          "stripeScore": 0.192
+        }
+      }
+    ]
+  },
+  {
+    "id": "C003",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.603,
+          "stripeScore": 0.356
+        },
+        "after": {
+          "chromaStd": 0.629,
+          "stripeScore": 0.164
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 0.802,
+          "stripeScore": 0.233
+        },
+        "after": {
+          "chromaStd": 0.575,
+          "stripeScore": 0.155
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.633,
+          "stripeScore": 0.815
+        },
+        "after": {
+          "chromaStd": 0.686,
+          "stripeScore": 0.183
+        }
+      }
+    ]
+  },
+  {
+    "id": "C004",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.587,
+          "stripeScore": 0.283
+        },
+        "after": {
+          "chromaStd": 0.535,
+          "stripeScore": 0.134
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.299,
+          "stripeScore": 0.494
+        },
+        "after": {
+          "chromaStd": 0.756,
+          "stripeScore": 0.185
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.403,
+          "stripeScore": 0.597
+        },
+        "after": {
+          "chromaStd": 0.748,
+          "stripeScore": 0.181
+        }
+      }
+    ]
+  },
+  {
+    "id": "C005",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.759,
+          "stripeScore": 0.426
+        },
+        "after": {
+          "chromaStd": 0.489,
+          "stripeScore": 0.112
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.539,
+          "stripeScore": 0.826
+        },
+        "after": {
+          "chromaStd": 0.786,
+          "stripeScore": 0.243
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.907,
+          "stripeScore": 0.99
+        },
+        "after": {
+          "chromaStd": 0.89,
+          "stripeScore": 0.264
+        }
+      }
+    ]
+  },
+  {
+    "id": "C006",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.641,
+          "stripeScore": 0.261
+        },
+        "after": {
+          "chromaStd": 0.657,
+          "stripeScore": 0.189
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.567,
+          "stripeScore": 0.931
+        },
+        "after": {
+          "chromaStd": 1.014,
+          "stripeScore": 0.28
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.694,
+          "stripeScore": 0.685
+        },
+        "after": {
+          "chromaStd": 0.993,
+          "stripeScore": 0.226
+        }
+      }
+    ]
+  },
+  {
+    "id": "C007",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 1.156,
+          "stripeScore": 0.64
+        },
+        "after": {
+          "chromaStd": 0.694,
+          "stripeScore": 0.164
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.815,
+          "stripeScore": 0.224
+        },
+        "after": {
+          "chromaStd": 0.759,
+          "stripeScore": 0.18
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.685,
+          "stripeScore": 1.205
+        },
+        "after": {
+          "chromaStd": 0.742,
+          "stripeScore": 0.164
+        }
+      }
+    ]
+  },
+  {
+    "id": "C008",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.651,
+          "stripeScore": 0.221
+        },
+        "after": {
+          "chromaStd": 0.586,
+          "stripeScore": 0.141
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 0.993,
+          "stripeScore": 0.551
+        },
+        "after": {
+          "chromaStd": 0.683,
+          "stripeScore": 0.186
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.135,
+          "stripeScore": 0.598
+        },
+        "after": {
+          "chromaStd": 0.694,
+          "stripeScore": 0.187
+        }
+      }
+    ]
+  },
+  {
+    "id": "C009",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.248,
+          "stripeScore": 0.12
+        },
+        "after": {
+          "chromaStd": 0.47,
+          "stripeScore": 0.115
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.504,
+          "stripeScore": 0.716
+        },
+        "after": {
+          "chromaStd": 0.966,
+          "stripeScore": 0.388
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.586,
+          "stripeScore": 0.748
+        },
+        "after": {
+          "chromaStd": 0.972,
+          "stripeScore": 0.4
+        }
+      }
+    ]
+  },
+  {
+    "id": "C010",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 1.147,
+          "stripeScore": 0.594
+        },
+        "after": {
+          "chromaStd": 0.67,
+          "stripeScore": 0.177
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.604,
+          "stripeScore": 0.739
+        },
+        "after": {
+          "chromaStd": 0.887,
+          "stripeScore": 0.368
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.887,
+          "stripeScore": 0.642
+        },
+        "after": {
+          "chromaStd": 0.876,
+          "stripeScore": 0.331
+        }
+      }
+    ]
+  },
+  {
+    "id": "C011",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.857,
+          "stripeScore": 0.502
+        },
+        "after": {
+          "chromaStd": 0.628,
+          "stripeScore": 0.168
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 0.984,
+          "stripeScore": 0.391
+        },
+        "after": {
+          "chromaStd": 0.58,
+          "stripeScore": 0.141
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 0.782,
+          "stripeScore": 0.259
+        },
+        "after": {
+          "chromaStd": 0.591,
+          "stripeScore": 0.142
+        }
+      }
+    ]
+  },
+  {
+    "id": "C012",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 1.226,
+          "stripeScore": 0.596
+        },
+        "after": {
+          "chromaStd": 0.951,
+          "stripeScore": 0.352
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.223,
+          "stripeScore": 0.698
+        },
+        "after": {
+          "chromaStd": 0.955,
+          "stripeScore": 0.361
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.41,
+          "stripeScore": 0.728
+        },
+        "after": {
+          "chromaStd": 0.969,
+          "stripeScore": 0.381
+        }
+      }
+    ]
+  },
+  {
+    "id": "C013",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.916,
+          "stripeScore": 0.434
+        },
+        "after": {
+          "chromaStd": 0.606,
+          "stripeScore": 0.161
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.031,
+          "stripeScore": 0.549
+        },
+        "after": {
+          "chromaStd": 0.783,
+          "stripeScore": 0.231
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 0.998,
+          "stripeScore": 0.507
+        },
+        "after": {
+          "chromaStd": 0.756,
+          "stripeScore": 0.202
+        }
+      }
+    ]
+  },
+  {
+    "id": "C014",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 1.216,
+          "stripeScore": 0.564
+        },
+        "after": {
+          "chromaStd": 0.874,
+          "stripeScore": 0.313
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.908,
+          "stripeScore": 1.053
+        },
+        "after": {
+          "chromaStd": 0.801,
+          "stripeScore": 0.255
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.734,
+          "stripeScore": 1.056
+        },
+        "after": {
+          "chromaStd": 0.782,
+          "stripeScore": 0.233
+        }
+      }
+    ]
+  },
+  {
+    "id": "C015",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.761,
+          "stripeScore": 0.263
+        },
+        "after": {
+          "chromaStd": 0.674,
+          "stripeScore": 0.16
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.052,
+          "stripeScore": 0.479
+        },
+        "after": {
+          "chromaStd": 0.681,
+          "stripeScore": 0.175
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.025,
+          "stripeScore": 0.4
+        },
+        "after": {
+          "chromaStd": 0.692,
+          "stripeScore": 0.172
+        }
+      }
+    ]
+  },
+  {
+    "id": "C016",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.488,
+          "stripeScore": 0.238
+        },
+        "after": {
+          "chromaStd": 0.513,
+          "stripeScore": 0.128
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.855,
+          "stripeScore": 1.623
+        },
+        "after": {
+          "chromaStd": 0.825,
+          "stripeScore": 0.328
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 2.031,
+          "stripeScore": 1.151
+        },
+        "after": {
+          "chromaStd": 0.83,
+          "stripeScore": 0.341
+        }
+      }
+    ]
+  },
+  {
+    "id": "C017",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 1.025,
+          "stripeScore": 0.607
+        },
+        "after": {
+          "chromaStd": 0.686,
+          "stripeScore": 0.168
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.752,
+          "stripeScore": 0.748
+        },
+        "after": {
+          "chromaStd": 1.287,
+          "stripeScore": 0.403
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.898,
+          "stripeScore": 0.793
+        },
+        "after": {
+          "chromaStd": 1.236,
+          "stripeScore": 0.433
+        }
+      }
+    ]
+  },
+  {
+    "id": "C018",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.696,
+          "stripeScore": 0.442
+        },
+        "after": {
+          "chromaStd": 0.578,
+          "stripeScore": 0.158
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.127,
+          "stripeScore": 0.63
+        },
+        "after": {
+          "chromaStd": 0.796,
+          "stripeScore": 0.27
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.464,
+          "stripeScore": 0.823
+        },
+        "after": {
+          "chromaStd": 0.841,
+          "stripeScore": 0.334
+        }
+      }
+    ]
+  },
+  {
+    "id": "C019",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.921,
+          "stripeScore": 0.42
+        },
+        "after": {
+          "chromaStd": 0.667,
+          "stripeScore": 0.149
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.567,
+          "stripeScore": 0.775
+        },
+        "after": {
+          "chromaStd": 1.114,
+          "stripeScore": 0.474
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.694,
+          "stripeScore": 0.719
+        },
+        "after": {
+          "chromaStd": 1.245,
+          "stripeScore": 0.56
+        }
+      }
+    ]
+  },
+  {
+    "id": "C020",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.896,
+          "stripeScore": 0.476
+        },
+        "after": {
+          "chromaStd": 0.551,
+          "stripeScore": 0.127
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.276,
+          "stripeScore": 0.56
+        },
+        "after": {
+          "chromaStd": 0.596,
+          "stripeScore": 0.151
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.525,
+          "stripeScore": 0.704
+        },
+        "after": {
+          "chromaStd": 0.8,
+          "stripeScore": 0.219
+        }
+      }
+    ]
+  },
+  {
+    "id": "C021",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.749,
+          "stripeScore": 0.393
+        },
+        "after": {
+          "chromaStd": 0.638,
+          "stripeScore": 0.157
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 0,
+          "stripeScore": 0
+        },
+        "after": {
+          "chromaStd": 0.826,
+          "stripeScore": 0.261
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.912,
+          "stripeScore": 1.459
+        },
+        "after": {
+          "chromaStd": 0.848,
+          "stripeScore": 0.255
+        }
+      }
+    ]
+  },
+  {
+    "id": "C022",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 2.202,
+          "stripeScore": 1.256
+        },
+        "after": {
+          "chromaStd": 1.126,
+          "stripeScore": 0.362
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 2.147,
+          "stripeScore": 1.069
+        },
+        "after": {
+          "chromaStd": 0.984,
+          "stripeScore": 0.291
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 2.234,
+          "stripeScore": 1.194
+        },
+        "after": {
+          "chromaStd": 1.023,
+          "stripeScore": 0.398
+        }
+      }
+    ]
+  },
+  {
+    "id": "C023",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 1.306,
+          "stripeScore": 0.726
+        },
+        "after": {
+          "chromaStd": 0.75,
+          "stripeScore": 0.278
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.435,
+          "stripeScore": 0.743
+        },
+        "after": {
+          "chromaStd": 0.789,
+          "stripeScore": 0.302
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.489,
+          "stripeScore": 0.726
+        },
+        "after": {
+          "chromaStd": 0.803,
+          "stripeScore": 0.314
+        }
+      }
+    ]
+  },
+  {
+    "id": "C024",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.876,
+          "stripeScore": 0.353
+        },
+        "after": {
+          "chromaStd": 0.621,
+          "stripeScore": 0.139
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 1.438,
+          "stripeScore": 0.53
+        },
+        "after": {
+          "chromaStd": 0.999,
+          "stripeScore": 0.405
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 1.269,
+          "stripeScore": 0.696
+        },
+        "after": {
+          "chromaStd": 0.991,
+          "stripeScore": 0.553
+        }
+      }
+    ]
+  },
+  {
+    "id": "C025",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.582,
+          "stripeScore": 0.202
+        },
+        "after": {
+          "chromaStd": 0.576,
+          "stripeScore": 0.127
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 0.452,
+          "stripeScore": 0.19
+        },
+        "after": {
+          "chromaStd": 0.635,
+          "stripeScore": 0.138
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 0.613,
+          "stripeScore": 0.259
+        },
+        "after": {
+          "chromaStd": 0.607,
+          "stripeScore": 0.13
+        }
+      }
+    ]
+  },
+  {
+    "id": "C026",
+    "frames": 175,
+    "width": 608,
+    "height": 352,
+    "samples": [
+      {
+        "frame": 0,
+        "before": {
+          "chromaStd": 0.694,
+          "stripeScore": 0.276
+        },
+        "after": {
+          "chromaStd": 0.604,
+          "stripeScore": 0.147
+        }
+      },
+      {
+        "frame": 87,
+        "before": {
+          "chromaStd": 2.247,
+          "stripeScore": 1.025
+        },
+        "after": {
+          "chromaStd": 1.16,
+          "stripeScore": 0.399
+        }
+      },
+      {
+        "frame": 174,
+        "before": {
+          "chromaStd": 2.211,
+          "stripeScore": 0.898
+        },
+        "after": {
+          "chromaStd": 1.164,
+          "stripeScore": 0.418
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,1 @@
+{"id": "15-detail", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 72.3, "finish": "stop", "usage": {"prompt_tokens": 1495, "total_tokens": 8208, "completion_tokens": 6713, "completion_tokens_details": {"reasoning_tokens": 0}}, "kind": "space", "file": "15-opera-04\\source.html"}

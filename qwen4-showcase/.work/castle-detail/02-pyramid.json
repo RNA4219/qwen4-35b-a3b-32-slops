@@ -1,0 +1,1 @@
+{"id": "castle-detail-02-pyramid", "model": "qwen4-showcase", "seconds": 121.3, "finish": "stop", "usage": {"completion_tokens": 5059, "prompt_tokens": 769, "total_tokens": 5828, "prompt_tokens_details": {"cached_tokens": 187}}}

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紙でできた宇宙コンピュータ</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#08080e}
+canvas{display:block}
+#overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
+</style>
+</head>
+<body>
+<div id="overlay"></div>
+<script type="module">
+import*as THREE from'three';
+import{FontLoader}from'three/addons/loaders/FontLoader.js';
+import{TextGeometry}from'three/addons/geometries/TextGeometry.js';
+
+const W=1920,H=1080,DUR=12,FPS=24;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setSize(W,H);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a0a12);
+scene.fog=new THREE.FogExp2(0x0a0a12,0.015);
+
+const camera=new THREE.PerspectiveCamera(40,W/H,0.1,100);
+
+// ── Audio cues ──
+window.__showcaseScore=[
+  {at:0.3,dur:0.5,freq:220,amp:0.12,type:'sine'},
+  {at:1.0,dur:0.3,freq:330,amp:0.15,type:'triangle'},
+  {at:1.5,dur:0.3,freq:392,amp:0.15,type:'triangle'},
+  {at:2.8,dur:0.6,freq:196,amp:0.1,type:'sine'},
+  {at:3.5,dur:0.3,freq:330,amp:0.15,type:'triangle'},
+  {at:4.0,dur:0.3,freq:392,amp:0.15,type:'triangle'},
+  {at:5.5,dur:0.6,freq:196,amp:0.1,type:'sine'},
+  {at:6.2,dur:0.3,freq:330,amp:0.15,type:'triangle'},
+  {at:6.7,dur:0.3,freq:392,amp:0.15,type:'triangle'},
+  {at:7.8,dur:0.8,freq:523,amp:0.2,type:'sine'},
+  {at:8.0,dur:0.6,freq:659,amp:0.18,type:'triangle'},
+  {at:8.3,dur:0.5,freq:784,amp:0.15,type:'sine'},
+  {at:9.0,dur:0.6,freq:196,amp:0.1,type:'sine'},
+  {at:9.5,dur:0.3,freq:330,amp:0.15,type:'triangle'},
+  {at:10.0,dur:0.3,freq:392,amp:0.15,type:'triangle'},
+  {at:10.5,dur:1.0,freq:523,amp:0.22,type:'sine'},
+  {at:10.6,dur:0.8,freq:659,amp:0.18,type:'triangle'},
+  {at:10.7,dur:0.7,freq:784,amp:0.16,type:'sine'},
+];
+
+// ── Texture generators ──
+function makePaperTexture(baseR,baseG,baseB,w=512,h=512){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const n=(Math.random()*18-9);
+    const fib=Math.sin(x*0.3+y*0.15)*3+Math.sin(x*0.07-y*0.5)*2;
+    const i=document.createElement('canvas');
+    const px=ctx.getImageData(x,y,1,1);
+    const d=px.data;
+    d[0]=Math.max(0,Math.min(255,baseR+n+fib));
+    d[1]=Math.max(0,Math.min(255,baseG+n+fib*0.8));
+    d[2]=Math.max(0,Math.min(255,baseB+n+fib*0.6));
+    d[3]=255;
+    ctx.putImageData(px,x,y);
+  }
+  // crease lines
+  ctx.strokeStyle=`rgba(${baseR-40},${baseG-40},${baseB-35},0.15)`;
+  ctx.lineWidth=1;
+  for(let i=0;i<5;i++){
+    ctx.beginPath();
+    const sx=Math.random()*w,sy=Math.random()*h;
+    ctx.moveTo(sx,sy);
+    ctx.lineTo(sx+Math.random()*200-100,sy+Math.random()*200-100);
+    ctx.stroke();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeLabelTexture(text,sub,w=256,h=128){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');
+  // aged paper background
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const n=Math.random()*12;
+    ctx.fillStyle=`rgb(${225+n},${215+n},${195+n})`;
+    ctx.fillRect(x,y,1,1);
+  }
+  // border
+  ctx.strokeStyle='rgba(80,60,40,0.3)';
+  ctx.lineWidth=3;
+  ctx.strokeRect(6,6,w-12,h-12);
+  // letterpress style text
+  ctx.fillStyle='#2a1f14';
+  ctx.font='bold 48px serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(text,w/2,h/2-(sub?14:0));
+  if(sub){
+    ctx.font='20px serif';
+    ctx.fillStyle='#5a4a3a';
+    ctx.fillText(sub,w/2,h/2+28);
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeBitTexture(val,w=128,h=128){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const n=Math.random()*10;
+    ctx.fillStyle=`rgb(${240+n},${232+n},${215+n})`;
+    ctx.fillRect(x,y,1,1);
+  }
+  ctx.strokeStyle='rgba(60,40,20,0.4)';
+  ctx.lineWidth=4;
+  ctx.strokeRect(8,8,w-16,h-16);
+  ctx.fillStyle=val===1?'#1a0a00':'#4a3a2a';
+  ctx.font='bold 72px serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(val===1?'1':'0',w/2,h/2);
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeWoodTexture(w=512,h=512){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');
+  for(let y=0;y<h;y++){
+    const grain=Math.sin(y*0.15)*10+Math.sin(y*0.4+1)*5+Math.sin(y*1.2)*3;
+    for(let x=0;x<w;x++){
+      const n=Math.random()*8;
+      const xg=Math.sin(x*0.02+y*0.01)*5;
+      const r=Math.max(0,Math.min(255,110+grain+xg+n));
+      const g=Math.max(0,Math.min(255,80+grain*0.8+xg+n));
+      const b=Math.max(0,Math.min(255,50+grain*0.5+xg+n));
+      ctx.fillStyle=`rgb(${r},${g},${b})`;
+      ctx.fillRect(x,y,1,1);
+    }
+  }
+  // straight-edge marks
+  ctx.strokeStyle='rgba(60,40,20,0.08)';
+  ctx.lineWidth=1;
+  for(let i=0;i<8;i++){
+    const y2=50+Math.random()*(h-100);
+    ctx.beginPath();ctx.moveTo(0,y2);ctx.lineTo(w,y2+Math.random()*4-2);ctx.stroke();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  return tex;
+}
+
+// ── Materials ──
+const paperTex=makePaperTexture(235,225,200);
+const paperMat=new THREE.MeshStandardMaterial({map:paperTex,roughness:0.85,metalness:0.0,color:0xf0e8d8});
+const darkPaperMat=new THREE.MeshStandardMaterial({map:makePaperTexture(200,190,170),roughness:0.9,metalness:0.0,color:0xd8d0c0});
+const woodTex=makeWoodTexture();
+const woodMat=new THREE.MeshStandardMaterial({map:woodTex,roughness:0.7,metalness:0.05,color:0x8a6a40});
+const creaseMat=new THREE.MeshStandardMaterial({color:0xc8b898,roughness:0.95,metalness:0.0});
+const foldLineMat=new THREE.MeshStandardMaterial({color:0x9a8a6a,roughness:1.0,metalness:0.0});
+
+// ── Workbench ──
+const benchG=new THREE.BoxGeometry(14,0.4,8);
+const bench=new THREE.Mesh(benchG,woodMat);
+bench.position.set(0,-0.2,0);
+bench.receiveShadow=true;
+bench.castShadow=true;
+scene.add(bench);
+
+// bench edge bevel
+const edgeG=new THREE.BoxGeometry(14.1,0.05,0.15);
+const edgeMat=new THREE.MeshStandardMaterial({color:0x6a4a28,roughness:0.6});
+const edgeF=new THREE.Mesh(edgeG,edgeMat);
+edgeF.position.set(0,0,4.05);
+scene.add(edgeF);
+const edgeB=new THREE.Mesh(edgeG,edgeMat);
+edgeB.position.set(0,0,-4.05);
+scene.add(edgeB);
+
+// ── Workbench legs (visible at edges) ──
+const legG=new THREE.BoxGeometry(0.3,3,0.3);
+[[-6.5,-1.7,-3.5],[6.5,-1.7,-3.5],[-6.5,-1.7,3.5],[6.5,-1.7,3.5]].forEach(p=>{
+  const leg=new THREE.Mesh(legG,woodMat);
+  leg.position.set(...p);
+  leg.castShadow=true;
+  scene.add(leg);
+});
+
+// ── Back wall suggestion ──
+const wallG=new THREE.PlaneGeometry(16,8);
+const wallMat=new THREE.MeshStandardMaterial({color:0x1a1520,roughness:1.0,metalness:0.0});
+const wall=new THREE.Mesh(wallG,wallMat);
+wall.position.set(0,3.5,-4.5);
+scene.add(wall);
+
+// ── Gate body (folded paper structure) ──
+const gateGroup=new THREE.Group();
+gateGroup.position.set(0,0.01,0);
+
+// Main body - folded paper tent shape
+const bodyG=new THREE.BoxGeometry(3.5,0.08,2.5);
+const gateBody=new THREE.Mesh(bodyG,paperMat);
+gateBody.position.set(0,0.35,0);
+gateBody.castShadow=true;
+gateBody.receiveShadow=true;
+gateGroup.add(gateBody);
+
+// Tent fold - angled roof panels
+const roofG=new THREE.PlaneGeometry(3.6,1.6);
+const roofL=new THREE.Mesh(roofG,paperMat);
+roofL.position.set(0,0.8,-0.01);
+roofL.rotation.x=-0.5;
+roofL.castShadow=true;
+gateGroup.add(roofL);
+
+// Crease line at top of tent
+const creaseG=new THREE.CylinderGeometry(0.02,0.02,3.6,8);
+const crease=new THREE.Mesh(creaseG,creaseMat);
+crease.position.set(0,1.15,0);
+crease.rotation.z=Math.PI/2;
+gateGroup.add(crease);
+
+// Side walls of gate body
+const sideG=new THREE.PlaneGeometry(2.5,0.7);
+const sideL=new THREE.Mesh(sideG,darkPaperMat);
+sideL.position.set(-1.75,0.35,0);
+sideL.rotation.y=Math.PI/2;
+gateGroup.add(sideL);
+const sideR=new THREE.Mesh(sideG,darkPaperMat);
+sideR.position.set(1.75,0.35,0);
+sideR.rotation.y=-Math.PI/2;
+gateGroup.add(sideR);
+
+// Input channel grooves (folded channels)
+function makeChannel(xStart,xEnd,z){
+  const len=Math.abs(xEnd-xStart);
+  const cx=(xStart+xEnd)/2;
+  const grooveG=new THREE.BoxGeometry(len,0.06,0.3);
+  const groove=new THREE.Mesh(grooveG,darkPaperMat);
+  groove.position.set(cx,0.03,z);
+  groove.receiveShadow=true;
+  return groove;
+}
+
+// Input A channel (left side, z=-0.4)
+const chA=makeChannel(-5.5,-1.75,-0.4);
+gateGroup.add(chA);
+// Input B channel (left side, z=0.4)
+const chB=makeChannel(-5.5,-1.75,0.4);
+gateGroup.add(chB);
+// Output channel (right side, z=0)
+const chOut=makeChannel(1.75,5.5,0);
+gateGroup.add(chOut);
+
+// Channel walls (folded paper edges)
+function makeChannelWalls(z,h=0.12){
+  const wg=new THREE.BoxGeometry(7.5,h,0.04);
+  const w1=new THREE.Mesh(wg,darkPaperMat);
+  w1.position.set(-1.875,h/2,z-0.17);
+  const w2=new THREE.Mesh(wg,darkPaperMat);
+  w2.position.set(-1.875,h/2,z+0.17);
+  return[w1,w2];
+}
+makeChannelWalls(-0.4).forEach(w=>gateGroup.add(w));
+makeChannelWalls(0.4).forEach(w=>gateGroup.add(w));
+makeChannelWalls(0).forEach(w=>gateGroup.add(w));
+
+// Fold guide marks on bench
+const guideG=new THREE.PlaneGeometry(12,0.01);
+const guideMat2=new THREE.MeshBasicMaterial({color:0x6a5a3a,transparent:true,opacity:0.3});
+for(let z=-0.4;z<=0.5;z+=0.8){
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(12,0.005),guideMat2);
+  g.position.set(0,0.005,z);
+  g.rotation.x=-Math.PI/2;
+  gateGroup.add(g);
+}
+
+scene.add(gateGroup);
+
+// ── Input flags (dancing paper tabs) ──
+function makeFlag(label){
+  const g=new THREE.Group();
+  // flag pole
+  const poleG=new THREE.CylinderGeometry(0.025,0.025,1.2,8);
+  const poleMat=new THREE.MeshStandardMaterial({color:0x8a7a5a,roughness:0.5,metalness:0.2});
+  const pole=new THREE.Mesh(poleG,poleMat);
+  pole.position.set(0,0.6,0);
+  pole.castShadow=true;
+  g.add(pole);
+  // flag paper
+  const flagG=new THREE.PlaneGeometry(0.6,0.45);
+  const flagMat=new THREE.MeshStandardMaterial({
+    map:makeLabelTexture(label,label==='A'?'入力':'入力',256,128),
+    roughness:0.8,metalness:0.0,side:THREE.DoubleSide
+  });
+  const flag=new THREE.Mesh(flagG,flagMat);
+  flag.position.set(0.3,1.0,0);
+  flag.castShadow=true;
+  g.add(flag);
+  // base
+  const baseG=new THREE.CylinderGeometry(0.15,0.2,0.08,12);
+  const baseMat=new THREE.MeshStandardMaterial({color:0x5a4a2a,roughness:0.6,metalness:0.1});
+  const base=new THREE.Mesh(baseG,baseMat);
+  base.position.set(0,0.04,0);
+  base.castShadow=true;
+  g.add(base);
+  return g;
+}
+
+const flagA=makeFlag('A');
+flagA.position.set(-4.5,0,-0.4);
+scene.add(flagA);
+
+const flagB=makeFlag('B');
+flagB.position.set(-4.5,0,0.4);
+scene.add(flagB);
+
+// ── Bit tokens (sliding paper squares) ──
+function makeBitToken(){
+  const g=new THREE.Group();
+  const tokG=new THREE.BoxGeometry(0.5,0.06,0.5);
+  const tokMat=new THREE.MeshStandardMaterial({color:0xf5edd8,roughness:0.8});
+  const tok=new THREE.Mesh(tokG,tokMat);
+  tok.castShadow=true;
+  tok.receiveShadow=true;
+  g.add(tok);
+  // bit face up
+  const faceG=new THREE.PlaneGeometry(0.45,0.45);
+  const faceMat=new THREE.MeshStandardMaterial({map:makeBitTexture(0),roughness:0.8,transparent:true});
+  const face=new THREE.Mesh(faceG,faceMat);
+  face.position.set(0,0.031,0);
+  face.rotation.x=-Math.PI/2;
+  g.add(face);
+  g.userData.faceMat=faceMat;
+  return g;
+}
+
+const bitA=makeBitToken();
+bitA.position.set(-5,0.06,-0.4);
+scene.add(bitA);
+
+const bitB=makeBitToken();
+bitB.position.set(-5,0.06,0.4);
+scene.add(bitB);
+
+const bitOut=makeBitToken();
+bitOut.position.set(2.5,0.06,0);
+bitOut.visible=false;
+scene.add(bitOut);
+
+// ── Detent mechanism (output gate flap) ──
+const detentGroup=new THREE.Group();
+detentGroup.position.set(3.0,0,0);
+
+// flap - a paper hinge that opens when output fires
+const flapG=new THREE.PlaneGeometry(0.8,0.6);
+const flapMat=new THREE.MeshStandardMaterial({
+  color:0xe8dcc8,roughness:0.85,metalness:0.0,side:THREE.DoubleSide
+});
+const flap=new THREE.Mesh(flapG,flapMat);
+flap.position.set(0,0.3,0);
+flap.castShadow=true;
+detentGroup.add(flap);
+
+// hinge line
+const hingeG=new THREE.CylinderGeometry(0.015,0.015,0.8,6);
+const hingeMat=new THREE.MeshStandardMaterial({color:0x6a5a3a,roughness:0.5,metalness:0.3});
+const hinge=new THREE.Mesh(hingeG,hingeMat);
+hinge.position.set(0,0.0,0);
+hinge.rotation.z=Math.PI/2;
+detentGroup.add(hinge);
+
+// detent pin
+const pinG=new THREE.CylinderGeometry(0.03,0.03,0.3,8);
+const pinMat=new THREE.MeshStandardMaterial({color:0x8a6a30,roughness:0.4,metalness:0.4});
+const pin=new THREE.Mesh(pinG,pinMat);
+pin.position.set(0.3,0.15,0);
+pin.castShadow=true;
+detentGroup.add(pin);
+
+scene.add(detentGroup);
+
+// ── Output label ──
+const outLabelG=new THREE.PlaneGeometry(1.2,0.5);
+const outLabelMat=new THREE.MeshStandardMaterial({
+  map:makeLabelTexture('出力','OUTPUT',256,128),roughness:0.8,side:THREE.DoubleSide
+});
+const outLabel=new THREE.Mesh(outLabelG,outLabelMat);
+outLabel.position.set(4.8,0.5,0);
+outLabel.rotation.x=-0.3;
+outLabel.castShadow=true;
+scene.add(outLabel);
+
+// ── AND label on gate ──
+const andLabelG=new THREE.PlaneGeometry(1.0,0.5);
+const andLabelMat=new THREE.MeshStandardMaterial({
+  map:makeLabelTexture('AND','論理積',256,128),roughness:0.8,side:THREE.DoubleSide
+});
+const andLabel=new THREE.Mesh(andLabelG,andLabelMat);
+andLabel.position.set(0,1.5,0);
+andLabel.rotation.x=-0.5;
+andLabel.castShadow=true;
+scene.add(andLabel);
+
+// ── Truth table card (right side of bench) ──
+function makeTruthTableTexture(){
+  const c=document.createElement('canvas');c.width=300;c.height=300;
+  const ctx=c.getContext('2d');
+  // paper bg
+  for(let y=0;y<300;y++)for(let x=0;x<300;x++){
+    const n=Math.random()*10;
+    ctx.fillStyle=`rgb(${230+n},${220+n},${200+n})`;
+    ctx.fillRect(x,y,1,1);
+  }
+  ctx.strokeStyle='rgba(60,40,20,0.4)';
+  ctx.lineWidth=2;
+  ctx.strokeRect(10,10,280,280);
+  ctx.fillStyle='#2a1a0a';
+  ctx.font='bold 24px serif';
+  ctx.textAlign='center';
+  ctx.fillText('真値表',150,45);
+  ctx.font='18px serif';
+  ctx.fillText('A   B   A∧B',150,80);
+  ctx.strokeStyle='rgba(60,40,20,0.3)';
+  ctx.beginPath();ctx.moveTo(30,90);ctx.lineTo(270,90);ctx.stroke();
+  const rows=[['0','0','0'],['0','1','0'],['1','0','0'],['1','1','1']];
+  ctx.font='20px serif';
+  rows.forEach((r,i)=>{
+    const y2=115+i*35;
+    ctx.fillStyle=r[2]==='1'?'#1a0a00':'#5a4a3a';
+    ctx.fillText(`${r[0]}    ${r[1]}    ${r[2]}`,150,y2);
+  });
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+const ttG=new THREE.PlaneGeometry(1.5,1.5);
+const ttMat=new THREE.MeshStandardMaterial({map:makeTruthTableTexture(),roughness:0.8,side:THREE.DoubleSide});
+const ttCard=new THREE.Mesh(ttG,ttMat);
+ttCard.position.set(5.5,0.8,-2.5);
+ttCard.rotation.x=-0.6;
+ttCard.rotation.y=-0.3;
+ttCard.castShadow=true;
+scene.add(ttCard);
+
+// ── Small folded guide (paper ruler on bench) ──
+const rulerG=new THREE.BoxGeometry(4,0.02,0.3);
+const rulerMat=new THREE.MeshStandardMaterial({color:0xd8c8a8,roughness:0.9});
+const ruler=new THREE.Mesh(rulerG,rulerMat);
+ruler.position.set(-2,0.01,2.5);
+ruler.rotation.y=0.1;
+scene.add(ruler);
+
+// ruler marks
+for(let i=0;i<8;i++){
+  const markG=new THREE.BoxGeometry(0.01,0.025,0.2);
+  const markMat=new THREE.MeshBasicMaterial({color:0x5a4a2a});
+  const mark=new THREE.Mesh(markG,markMat);
+  mark.position.set(-3.5+i*0.5,0.02,2.5);
+  scene.add(mark);
+}
+
+// ── Pencil (cylinder on bench) ──
+const pencilG=new THREE.CylinderGeometry(0.04,0.04,2.0,8);
+const pencilMat=new THREE.MeshStandardMaterial({color:0xdaa520,roughness:0.5,metalness:0.1});
+const pencil=new THREE.Mesh(pencilG,pencilMat);
+pencil.position.set(3,0.06,2.0);
+pencil.rotation.z=Math.PI/2;
+pencil.rotation.y=0.4;
+pencil.castShadow=true;
+scene.add(pencil);
+
+// pencil tip
+const tipG=new THREE.ConeGeometry(0.04,0.15,8);
+const tipMat=new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:0.3,metalness:0.5});
+const tip=new THREE.Mesh(tipG,tipMat);
+tip.position.set(4.0,0.06,2.0+0.4*Math.sin(0.4)*0);
+tip.rotation.z=-Math.PI/2;
+// approximate position along pencil
+tip.position.set(3+Math.cos(0.4)*1.0,0.06,2.0+Math.sin(0.4)*1.0);
+scene.add(tip);
+
+// ── Lighting ──
+// Warm key light from upper-left
+const keyLight=new THREE.DirectionalLight(0xffeedd,2.5);
+keyLight.position.set(-5,8,4);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(2048,2048);
+keyLight.shadow.camera.left=-10;
+keyLight.shadow.camera.right=10;
+keyLight.shadow.camera.top=8;
+keyLight.shadow.camera.bottom=-4;
+keyLight.shadow.camera.near=1;
+keyLight.shadow.camera.far=20;
+keyLight.shadow.bias=-0.001;
+scene.add(keyLight);
+
+// Warm fill from right
+const fillLight=new THREE.DirectionalLight(0xffd4a0,0.8);
+fillLight.position.set(5,4,2);
+scene.add(fillLight);
+
+// Cool rim light from behind
+const rimLight=new THREE.DirectionalLight(0xaabbdd,0.6);
+rimLight.position.set(0,3,-6);
+scene.add(rimLight);
+
+// Ambient
+const ambLight=new THREE.AmbientLight(0x1a1520,0.4);
+scene.add(ambLight);
+
+// Hemisphere for subtle color variation
+const hemiLight=new THREE.HemisphereLight(0x2a2030,0x0a0808,0.3);
+scene.add(hemiLight);
+
+// ── Overlay canvas for text ──
+const overlay=document.getElementById('overlay');
+const ocanvas=document.createElement('canvas');
+ocanvas.width=W;ocanvas.height=H;
+ocanvas.style.width='100%';ocanvas.style.height='100%';
+overlay.appendChild(ocanvas);
+const octx=ocanvas.getContext('2d');
+
+// ── State machine ──
+// Beats: 0-2s: intro/title, 2-4s: 00, 4-6s: 01, 6-8s: 10, 8-10s: 11+output, 10-12s: celebration
+function getBeat(t){
+  if(t<2.0)return{phase:'intro',t:t/2.0};
+  if(t<4.0)return{phase:'00',t:(t-2.0)/2.0};
+  if(t<6.0)return{phase:'01',t:(t-4.0)/2.0};
+  if(t<8.0)return{phase:'10',t:(t-6.0)/2.0};
+  if(t<10.0)return{phase:'11',t:(t-8.0)/2.0};
+  return{phase:'celebrate',t:(t-10.0)/2.0};
+}
+
+function easeInOut(t){return t<0.5?2*t*t:(4-2*t)*t-1;}
+function easeOut(t){return 1-(1-t)*(1*t);}
+function easeOutBack(t){const c1=1.70158;const c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);}
+
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function updateBitTexture(token,val){
+  const newTex=makeBitTexture(val);
+  token.userData.faceMat.map=newTex;
+  token.userData.faceMat.needsUpdate=true;
+}
+
+let lastBitA=-1,lastBitB=-1,lastOut=-1;
+
+function drawFrame(t){
+  const beat=getBeat(t);
+  
+  // ── Determine bit states ──
+  let bitAVal=0,bitBVal=0,outVal=0;
+  let slideA=-5,slideB=-5,slideOut=2.5;
+  let flagADance=0,flagBDance=0;
+  let detentOpen=0;
+  let outVisible=false;
+  
+  if(beat.phase==='intro'){
+    // flags appear, gentle sway
+    flagADance=Math.sin(beat.t*Math.PI*4)*0.1*easeOut(beat.t);
+    flagBDance=Math.sin(beat.t*Math.PI*4+1)*0.1*easeOut(beat.t);
+  }else if(beat.phase==='00'){
+    bitAVal=0;bitBVal=0;
+    const st=easeInOut(Math.min(1,beat.t*2));
+    slideA=lerp(-5,-3.5,st);
+    slideB=lerp(-5,-3.5,st);
+    flagADance=Math.sin(beat.t*Math.PI*6)*0.05;
+    flagBDance=Math.sin(beat.t*Math.PI*6+0.5)*0.05;
+  }else if(beat.phase==='01'){
+    bitAVal=0;bitBVal=1;
+    const st=easeInOut(Math.min(1,beat.t*2));
+    slideA=lerp(-3.5,-3.5,1);
+    slideB=lerp(-3.5,-3.5,st);
+    flagADance=Math.sin(beat.t*Math.PI*6)*0.03;
+    flagBDance=Math.sin(beat.t*Math.PI*8)*0.15;
+  }else if(beat.phase==='10'){
+    bitAVal=1;bitBVal=0;
+    slideA=lerp(-3.5,-3.5,1);
+    slideB=lerp(-3.5,-3.5,1);
+    flagADance=Math.sin(beat.t*Math.PI*8)*0.15;
+    flagBDance=Math.sin(beat.t*Math.PI*6)*0.03;
+  }else if(beat.phase==='11'){
+    bitAVal=1;bitBVal=1;
+    const st=easeOutBack(Math.min(1,beat.t*1.5));
+    slideOut=lerp(2.5,4.0,st);
+    outVisible=true;
+    detentOpen=easeOut(Math.min(1,beat.t*2))*0.8;
+    flagADance=Math.sin(beat.t*Math.PI*10)*0.2;
+    flagBDance=Math.sin(beat.t*Math.PI*10+0.3)*0.2;
+  }else{
+    // celebrate
+    bitAVal=1;bitBVal=1;
+    slideOut=4.0;
+    outVisible=true;
+    detentOpen=0.8+Math.sin(beat.t*Math.PI*8)*0.1;
+    flagADance=Math.sin(beat.t*Math.PI*12)*0.25;
+    flagBDance=Math.sin(beat.t*Math.PI*12+0.5)*0.25;
+  }
+  
+  // Update bit textures only when changed
+  if(bitAVal!==lastBitA){updateBitTexture(bitA,bitAVal);lastBitA=bitAVal;}
+  if(bitBVal!==lastBitB){updateBitTexture(bitB,bitBVal);lastBitB=bitBVal;}
+  if(outVal!==(bitAVal&&bitBVal?1:0)){
+    updateBitTexture(bitOut,bitAVal&&bitBVal?1:0);
+    outVal=bitAVal&&bitBVal?1:0;
+  }
+  
+  // Position tokens
+  bitA.position.x=slideA;
+  bitB.position.x=slideB;
+  bitOut.position.x=slideOut;
+  bitOut.visible=outVisible;
+  
+  // Flag dance
+  flagA.rotation.z=flagADance;
+  flagB.rotation.z=flagBDance;
+  // Flag children sway
+  if(flagA.children[1])flagA.children[1].rotation.y=Math.sin(t*8)*flagADance*2;
+  if(flagB.children[1])flagB.children[1].rotation.y=Math.sin(t*8+1)*flagBDance*2;
+  
+  // Detent flap
+  flap.rotation.x=-detentOpen*Math.PI*0.4;
+  pin.position.y=0.15+detentOpen*0.05;
+  
+  // ── Camera ──
+  let camX,camY,camZ,camTargetX=0,camTargetY=0.5,camTargetZ=0;
+  
+  if(beat.phase==='intro'){
+    // wide establishing shot, slight dolly in
+    const p=easeInOut(beat.t);
+    camX=lerp(2,1,p);
+    camY=lerp(6,4.5,p);
+    camZ=lerp(10,8,p);
+  }else if(beat.phase==='00'||beat.phase==='01'||beat.phase==='10'){
+    // medium shot focusing on channels
+    camX=lerp(-1,0.5,beat.t);
+    camY=lerp(4,3.5,beat.t);
+    camZ=lerp(7,6.5,beat.t);
+    camTargetX=lerp(-2,0,beat.t);
+  }else if(beat.phase==='11'){
+    // push in toward output
+    const p=easeOut(beat.t);
+    camX=lerp(0.5,2,p);
+    camY=lerp(3.5,2.5,p);
+    camZ=lerp(6.5,5,p);
+    camTargetX=lerp(0,2.5,p);
+    camTargetY=lerp(0.5,0.3,p);
+  }else{
+    // pull back for celebration
+    const p=easeInOut(beat.t);
+    camX=lerp(2,0,p);
+    camY=lerp(2.5,5,p);
+    camZ=lerp(5,9,p);
+    camTargetX=lerp(2.5,0,p);
+    camTargetY=lerp(0.3,0.5,p);
+  }
+  
+  camera.position.set(camX,camY,camZ);
+  camera.lookAt(camTargetX,camTargetY,camTargetZ);
+  
+  // ── Overlay text ──
+  octx.clearRect(0,0,W,H);
+  
+  // Title card during intro
+  if(beat.phase==='intro'){
+    const alpha=beat.t<0.3?beat.t/0.3:beat.t>0.8?1-(beat.t-0.8)/0.2:1;
+    octx.globalAlpha=Math.max(0,alpha);
+    octx.fillStyle='#f0e8d0';
+    octx.font='bold 56px serif';
+    octx.textAlign='center';
+    octx.fillText('紙でできた宇宙コンピュータ',W/2,H*0.15);
+    octx.font='28px serif';
+    octx.fillStyle='#c8b898';
+    octx.fillText('論理ゲート AND の動作原理',W/2,H*0.15+50);
+    octx.globalAlpha=1;
+  }
+  
+  // Bit state labels
+  if(beat.phase!=='intro'&&beat.phase!=='celebrate'){
+    const label=beat.phase==='00'?'A=0  B=0  →  0':
+                beat.phase==='01'?'A=0  B=1  →  0':
+                beat.phase==='10'?'A=1  B=0  →  0':
+                'A=1  B=1  →  1';
+    octx.fillStyle=beat.phase==='11'?'#ffe8a0':'#d0c8b0';
+    octx.font='bold 36px monospace';
+    octx.textAlign='center';
+    // background strip
+    octx.fillStyle='rgba(10,10,18,0.6)';
+    octx.fillRect(W/2-250,H-80,500,50);
+    octx.fillStyle=beat.phase==='11'?'#ffe8a0':'#d0c8b0';
+    octx.fillText(label,W/2,H-48);
+  }
+  
+  // Celebration text
+  if(beat.phase==='celebrate'){
+    const alpha=easeOut(Math.min(1,beat.t*3));
+    octx.globalAlpha=alpha;
+    octx.fillStyle='rgba(10,10,18,0.5)';
+    octx.fillRect(0,H*0.35,W,H*0.3);
+    octx.fillStyle='#ffe8a0';
+    octx.font='bold 48px serif';
+    octx.textAlign='center';
+    octx.fillText('両方の入力が必要',W/2,H*0.47);
+    octx.font='32px serif';
+    octx.fillStyle='#c8b898';
+    octx.fillText('A ∧ B = 1 のときのみ出力する',W/2,H*0.55);
+    octx.globalAlpha=1;
+  }
+  
+  // 11 highlight
+  if(beat.phase==='11'){
+    const pulse=Math.sin(beat.t*Math.PI*6)*0.15+0.85;
+    octx.fillStyle='rgba(10,10,18,0.6)';
+    octx.fillRect(W/2-250,H-80,500,50);
+    octx.fillStyle=`rgba(255,232,160,${pulse})`;
+    octx.font='bold 36px monospace';
+    octx.textAlign='center';
+    octx.fillText('A=1  B=1  →  1',W/2,H-48);
+  }
+  
+  // ── Render ──
+  renderer.render(scene,camera);
+}
+
+// ── Playback ──
+const params=new URLSearchParams(window.location.search);
+const captureMode=params.has('capture');
+
+window.__showcaseDraw=function(seconds){
+  const t=Math.min(seconds,DUR);
+  drawFrame(t);
+};
+
+// Initial frame
+drawFrame(0);
+
+if(!captureMode){
+  let startTime=null;
+  function animate(ts){
+    if(!startTime)startTime=ts;
+    const elapsed=((ts-startTime)/1000)%DUR;
+    drawFrame(elapsed);
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+// Resize
+window.addEventListener('resize',()=>{
+  const w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h);
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+});
+</script>
+</body>
+</html>

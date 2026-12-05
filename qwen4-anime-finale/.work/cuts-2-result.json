@@ -1,0 +1,1 @@
+{"id": "cuts-2", "model": "Qwen/Qwen4-35B-A3B-FP8", "seconds": 64.5, "finish": "stop", "usage": {"prompt_tokens": 7854, "total_tokens": 13037, "completion_tokens": 5183, "completion_tokens_details": {"reasoning_tokens": 0}}}

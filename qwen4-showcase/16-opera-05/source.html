@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>針穴艦隊 05｜料金別納</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+canvas { display: block; width: 100%; height: 100%; }
+#info {
+  position: absolute; bottom: 12px; left: 12px;
+  color: rgba(255,248,230,0.7); font: 11px monospace;
+  pointer-events: none; display: none;
+}
+</style>
+</head>
+<body>
+<div id="info">針穴艦隊 05｜料金別納</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DURATION = 14;
+const FPS = 24;
+const captureMode = new URLSearchParams(location.search).has('capture');
+
+// Renderer
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020210);
+scene.fog = new THREE.FogExp2(0x020210, 0.008);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 500);
+
+// --- Materials ---
+const matBrass = new THREE.MeshStandardMaterial({
+  color: 0xc8a84e, metalness: 0.85, roughness: 0.25
+});
+const matMarble = new THREE.MeshStandardMaterial({
+  color: 0xf5f0e8, metalness: 0.0, roughness: 0.35
+});
+const matMarbleDark = new THREE.MeshStandardMaterial({
+  color: 0x3a3530, metalness: 0.05, roughness: 0.4
+});
+const matCeramic = new THREE.MeshStandardMaterial({
+  color: 0xfff8e6, metalness: 0.0, roughness: 0.5
+});
+const matCyanOx = new THREE.MeshStandardMaterial({
+  color: 0x6bc4c8, metalness: 0.3, roughness: 0.45
+});
+const matAmber = new THREE.MeshStandardMaterial({
+  color: 0xffaa22, metalness: 0.2, roughness: 0.3,
+  emissive: 0xff8800, emissiveIntensity: 0.8
+});
+const matRed = new THREE.MeshStandardMaterial({
+  color: 0xcc2222, metalness: 0.1, roughness: 0.5
+});
+const matNavy = new THREE.MeshStandardMaterial({
+  color: 0x0a0a2a, metalness: 0.0, roughness: 0.8
+});
+const matIvory = new THREE.MeshStandardMaterial({
+  color: 0xfffff0, metalness: 0.0, roughness: 0.6
+});
+const matGold = new THREE.MeshStandardMaterial({
+  color: 0xdaa520, metalness: 0.9, roughness: 0.15
+});
+const matGlass = new THREE.MeshStandardMaterial({
+  color: 0x88ccdd, metalness: 0.1, roughness: 0.05,
+  transparent: true, opacity: 0.3
+});
+const matMoon = new THREE.MeshStandardMaterial({
+  color: 0xe8e0d0, metalness: 0.0, roughness: 0.7,
+  emissive: 0x443322, emissiveIntensity: 0.15
+});
+
+// --- Starfield ---
+const starGeo = new THREE.BufferGeometry();
+const starPositions = [];
+const starSizes = [];
+for (let i = 0; i < 2000; i++) {
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  const r = 150 + Math.random() * 100;
+  starPositions.push(
+    r * Math.sin(phi) * Math.cos(theta),
+    r * Math.sin(phi) * Math.sin(theta),
+    r * Math.cos(phi)
+  );
+  starSizes.push(0.5 + Math.random() * 1.5);
+}
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+starGeo.setAttribute('size', new THREE.Float32BufferAttribute(starSizes, 1));
+const starMat = new THREE.PointsMaterial({
+  color: 0xffffff, size: 0.4, sizeAttenuation: true
+});
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// --- Algebraic Curving Moon Horizon ---
+const moonCurvePoints = [];
+for (let i = 0; i <= 64; i++) {
+  const t = (i / 64) * Math.PI;
+  const x = 80 * Math.cos(t);
+  const y = 25 * Math.sin(t) - 5;
+  const z = -120 + 10 * Math.sin(t * 2);
+  moonCurvePoints.push(new THREE.Vector3(x, y, z));
+}
+const moonCurvePath = new THREE.CatmullRomCurve3(moonCurvePoints);
+const moonTubeGeo = new THREE.TubeGeometry(moonCurvePath, 64, 8, 16, false);
+const moonHorizon = new THREE.Mesh(moonTubeGeo, matMoon);
+moonHorizon.position.set(0, -20, -100);
+scene.add(moonHorizon);
+
+// Moon glow
+const moonGlowGeo = new THREE.TubeGeometry(moonCurvePath, 64, 12, 16, false);
+const moonGlowMat = new THREE.MeshBasicMaterial({
+  color: 0x554433, transparent: true, opacity: 0.15
+});
+const moonGlow = new THREE.Mesh(moonGlowGeo, moonGlowMat);
+moonGlow.position.copy(moonHorizon.position);
+scene.add(moonGlow);
+
+// --- The Courier Ship (Teapot-shaped) ---
+const shipGroup = new THREE.Group();
+
+// Teapot body
+const bodyGeo = new THREE.SphereGeometry(1.2, 24, 18);
+bodyGeo.scale(1, 0.85, 1.1);
+const body = new THREE.Mesh(bodyGeo, matCeramic);
+body.castShadow = true;
+shipGroup.add(body);
+
+// Cyan oxide patches
+const patchGeo = new THREE.SphereGeometry(0.4, 12, 8);
+for (let i = 0; i < 5; i++) {
+  const patch = new THREE.Mesh(patchGeo, matCyanOx);
+  const a = (i / 5) * Math.PI * 2 + 0.3;
+  patch.position.set(
+    Math.cos(a) * 1.0,
+    Math.sin(a * 1.7) * 0.3,
+    Math.sin(a) * 1.0
+  );
+  patch.scale.set(0.6, 0.4, 0.6);
+  shipGroup.add(patch);
+}
+
+// Prow (ceramic, pointed)
+const prowGeo = new THREE.ConeGeometry(0.3, 1.5, 12);
+const prow = new THREE.Mesh(prowGeo, matCeramic);
+prow.rotation.x = -Math.PI / 2;
+prow.position.set(0, 0, 1.6);
+prow.castShadow = true;
+shipGroup.add(prow);
+
+// Spout (teapot spout as forward cannon-like element)
+const spoutCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0.3, 1.0),
+  new THREE.Vector3(0, 0.8, 1.8),
+  new THREE.Vector3(0, 1.2, 2.2),
+  new THREE.Vector3(0, 1.5, 2.0)
+]);
+const spoutGeo = new THREE.TubeGeometry(spoutCurve, 12, 0.12, 8, false);
+const spout = new THREE.Mesh(spoutGeo, matBrass);
+shipGroup.add(spout);
+
+// Handle (teapot handle as rear structure)
+const handleCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0.5, -1.0),
+  new THREE.Vector3(0, 1.2, -1.6),
+  new THREE.Vector3(0, 0.5, -2.0),
+  new THREE.Vector3(0, -0.3, -1.5),
+  new THREE.Vector3(0, -0.5, -1.0)
+]);
+const handleGeo = new THREE.TubeGeometry(handleCurve, 16, 0.08, 8, false);
+const handle = new THREE.Mesh(handleGeo, matBrass);
+shipGroup.add(handle);
+
+// Three brass fins
+for (let i = 0; i < 3; i++) {
+  const angle = (i / 3) * Math.PI * 2 + Math.PI / 6;
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0);
+  finShape.lineTo(0.8, 0.3);
+  finShape.lineTo(1.2, 0);
+  finShape.lineTo(0.6, -0.2);
+  finShape.closePath();
+  const finGeo = new THREE.ShapeGeometry(finShape);
+  const fin = new THREE.Mesh(finGeo, matBrass);
+  fin.position.set(
+    Math.cos(angle) * 0.8,
+    -0.6,
+    Math.sin(angle) * -0.8 - 0.5
+  );
+  fin.rotation.y = angle;
+  fin.rotation.x = Math.PI / 2;
+  fin.scale.set(0.7, 0.7, 1);
+  shipGroup.add(fin);
+}
+
+// Amber engine light (rear)
+const engineGeo = new THREE.SphereGeometry(0.25, 12, 8);
+const engine = new THREE.Mesh(engineGeo, matAmber);
+engine.position.set(0, -0.2, -1.3);
+shipGroup.add(engine);
+
+// Engine glow
+const engineGlowGeo = new THREE.SphereGeometry(0.5, 12, 8);
+const engineGlowMat = new THREE.MeshBasicMaterial({
+  color: 0xff8800, transparent: true, opacity: 0.3
+});
+const engineGlow = new THREE.Mesh(engineGlowGeo, engineGlowMat);
+engineGlow.position.copy(engine.position);
+shipGroup.add(engineGlow);
+
+// Red markings (ivory stamped-paper industrial faction)
+const markGeo = new THREE.PlaneGeometry(0.3, 0.08);
+for (let i = 0; i < 3; i++) {
+  const mark = new THREE.Mesh(markGeo, matRed);
+  mark.position.set(1.15, 0.2 - i * 0.15, 0.3);
+  mark.rotation.y = -Math.PI / 2;
+  shipGroup.add(mark);
+}
+
+// Lid on top (teapot lid)
+const lidGeo = new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+const lid = new THREE.Mesh(lidGeo, matCeramic);
+lid.position.set(0, 0.9, 0);
+shipGroup.add(lid);
+
+const lidKnobGeo = new THREE.SphereGeometry(0.12, 8, 8);
+const lidKnob = new THREE.Mesh(lidKnobGeo, matBrass);
+lidKnob.position.set(0, 1.35, 0);
+shipGroup.add(lidKnob);
+
+shipGroup.scale.set(1.5, 1.5, 1.5);
+scene.add(shipGroup);
+
+// --- Grand Station Architecture ---
+const stationGroup = new THREE.Group();
+
+// Main platform - massive marble
+const platformGeo = new THREE.BoxGeometry(40, 2, 30);
+const platform = new THREE.Mesh(platformGeo, matMarble);
+platform.receiveShadow = true;
+platform.position.set(0, -5, 0);
+stationGroup.add(platform);
+
+// Platform dark trim
+const trimGeo = new THREE.BoxGeometry(41, 0.5, 31);
+const trim = new THREE.Mesh(trimGeo, matMarbleDark);
+trim.position.set(0, -6.2, 0);
+stationGroup.add(trim);
+
+// Grand columns (brass-capped marble)
+const columnPositions = [
+  [-15, 0, -10], [-15, 0, 10], [15, 0, -10], [15, 0, 10],
+  [-8, 0, -10], [-8, 0, 10], [8, 0, -10], [8, 0, 10]
+];
+columnPositions.forEach(([x, y, z]) => {
+  // Column shaft
+  const colGeo = new THREE.CylinderGeometry(0.8, 1.0, 20, 16);
+  const col = new THREE.Mesh(colGeo, matMarble);
+  col.position.set(x, 6, z);
+  col.castShadow = true;
+  stationGroup.add(col);
+  
+  // Column capital (brass)
+  const capGeo = new THREE.CylinderGeometry(1.4, 0.8, 1.5, 16);
+  const cap = new THREE.Mesh(capGeo, matBrass);
+  cap.position.set(x, 16.5, z);
+  stationGroup.add(cap);
+  
+  // Column base (brass)
+  const baseGeo = new THREE.CylinderGeometry(1.2, 1.5, 1, 16);
+  const base = new THREE.Mesh(baseGeo, matBrass);
+  base.position.set(x, -3.5, z);
+  stationGroup.add(base);
+});
+
+// Architrave / beam connecting columns
+const beamGeo = new THREE.BoxGeometry(34, 1.5, 22);
+const beam = new THREE.Mesh(beamGeo, matMarble);
+beam.position.set(0, 18, 0);
+stationGroup.add(beam);
+
+// Brass beam trim
+const beamTrimGeo = new THREE.BoxGeometry(35, 0.3, 23);
+const beamTrim = new THREE.Mesh(beamTrimGeo, matBrass);
+beamTrim.position.set(0, 17.2, 0);
+stationGroup.add(beamTrim);
+
+// Back wall
+const wallGeo = new THREE.BoxGeometry(36, 22, 1);
+const wall = new THREE.Mesh(wallGeo, matMarbleDark);
+wall.position.set(0, 6, -11);
+stationGroup.add(wall);
+
+// Wall decorative panels
+for (let i = 0; i < 5; i++) {
+  const panelGeo = new THREE.BoxGeometry(5, 12, 0.2);
+  const panel = new THREE.Mesh(panelGeo, matMarble);
+  panel.position.set(-14 + i * 7, 6, -10.3);
+  stationGroup.add(panel);
+}
+
+// Floor tiles pattern
+for (let i = -4; i <= 4; i++) {
+  for (let j = -3; j <= 3; j++) {
+    const tileMat = (i + j) % 2 === 0 ? matMarble : matMarbleDark;
+    const tileGeo = new THREE.BoxGeometry(4, 0.1, 4);
+    const tile = new THREE.Mesh(tileGeo, tileMat);
+    tile.position.set(i * 4.2, -3.9, j * 4.2);
+    tile.receiveShadow = true;
+    stationGroup.add(tile);
+  }
+}
+
+// --- The Tiny Counter Window (the absurd reveal) ---
+const counterGroup = new THREE.Group();
+
+// Counter booth - tiny compared to everything else
+const boothGeo = new THREE.BoxGeometry(1.2, 1.5, 0.8);
+const booth = new THREE.Mesh(boothGeo, matMarbleDark);
+booth.position.set(0, 0.75, 0);
+counterGroup.add(booth);
+
+// Counter top (brass)
+const counterTopGeo = new THREE.BoxGeometry(1.6, 0.08, 0.5);
+const counterTop = new THREE.Mesh(counterTopGeo, matBrass);
+counterTop.position.set(0, 1.0, 0.3);
+counterGroup.add(counterTop);
+
+// Window opening
+const windowFrameGeo = new THREE.BoxGeometry(0.8, 0.5, 0.05);
+const windowFrame = new THREE.Mesh(windowFrameGeo, matBrass);
+windowFrame.position.set(0, 1.3, 0.4);
+counterGroup.add(windowFrame);
+
+// Window glass
+const windowGlassGeo = new THREE.PlaneGeometry(0.6, 0.35);
+const windowGlass = new THREE.Mesh(windowGlassGeo, matGlass);
+windowGlass.position.set(0, 1.3, 0.42);
+counterGroup.add(windowGlass);
+
+// Small sign above window
+const signGeo = new THREE.BoxGeometry(1.0, 0.2, 0.05);
+const sign = new THREE.Mesh(signGeo, matGold);
+sign.position.set(0, 1.7, 0.4);
+counterGroup.add(sign);
+
+// Red stripe on booth
+const stripeGeo = new THREE.BoxGeometry(1.22, 0.1, 0.82);
+const stripe = new THREE.Mesh(stripeGeo, matRed);
+stripe.position.set(0, 0.4, 0);
+counterGroup.add(stripe);
+
+// Tiny clerk figure (simple)
+const clerkBodyGeo = new THREE.CylinderGeometry(0.1, 0.12, 0.4, 8);
+const clerkBody = new THREE.Mesh(clerkBodyGeo, matNavy);
+clerkBody.position.set(0, 1.0, -0.1);
+counterGroup.add(clerkBody);
+
+const clerkHeadGeo = new THREE.SphereGeometry(0.1, 8, 8);
+const clerkHead = new THREE.Mesh(clerkHeadGeo, matCeramic);
+clerkHead.position.set(0, 1.35, -0.1);
+counterGroup.add(clerkHead);
+
+// Stamp (for bureaucratic absurdity)
+const stampGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.15, 8);
+const stamp = new THREE.Mesh(stampGeo, matRed);
+stamp.position.set(0.3, 1.05, 0.3);
+counterGroup.add(stamp);
+
+const stampTopGeo = new THREE.BoxGeometry(0.08, 0.04, 0.08);
+const stampTop = new THREE.Mesh(stampTopGeo, matBrass);
+stampTop.position.set(0.3, 1.15, 0.3);
+counterGroup.add(stampTop);
+
+// Papers/documents on counter
+const paperGeo = new THREE.BoxGeometry(0.3, 0.01, 0.2);
+for (let i = 0; i < 3; i++) {
+  const paper = new THREE.Mesh(paperGeo, matIvory);
+  paper.position.set(-0.2 + i * 0.2, 1.05, 0.3);
+  paper.rotation.y = (Math.random() - 0.5) * 0.3;
+  counterGroup.add(paper);
+}
+
+// The counter is placed at ground level of the station
+counterGroup.position.set(0, -4, 5);
+counterGroup.scale.set(2, 2, 2); // Still tiny relative to the grand station
+stationGroup.add(counterGroup);
+
+// Red faction marking on wall
+const factionMarkGeo = new THREE.RingGeometry(1, 1.5, 6);
+const factionMark = new THREE.Mesh(factionMarkGeo, matRed);
+factionMark.position.set(0, 10, -10.2);
+stationGroup.add(factionMark);
+
+const factionInnerGeo = new THREE.CircleGeometry(0.8, 6);
+const factionInner = new THREE.Mesh(factionInnerGeo, matIvory);
+factionInner.position.set(0, 10, -10.15);
+stationGroup.add(factionInner);
+
+scene.add(stationGroup);
+
+// --- Floating debris/documents in approach corridor ---
+const debrisGroup = new THREE.Group();
+for (let i = 0; i < 30; i++) {
+  const size = 0.1 + Math.random() * 0.3;
+  const geo = Math.random() > 0.5 
+    ? new THREE.BoxGeometry(size, size * 0.1, size * 0.7)
+    : new THREE.BoxGeometry(size * 0.5, size * 0.5, size * 0.05);
+  const mat = Math.random() > 0.7 ? matBrass : matIvory;
+  const piece = new THREE.Mesh(geo, mat);
+  piece.position.set(
+    (Math.random() - 0.5) * 20,
+    (Math.random() - 0.5) * 15,
+    -5 + Math.random() * 15
+  );
+  piece.rotation.set(
+    Math.random() * Math.PI,
+    Math.random() * Math.PI,
+    Math.random() * Math.PI
+  );
+  piece.userData = {
+    rotSpeed: new THREE.Vector3(
+      (Math.random() - 0.5) * 0.5,
+      (Math.random() - 0.5) * 0.5,
+      (Math.random() - 0.5) * 0.3
+    ),
+    floatSpeed: 0.2 + Math.random() * 0.3,
+    floatOffset: Math.random() * Math.PI * 2
+  };
+  debrisGroup.add(piece);
+}
+scene.add(debrisGroup);
+
+// --- Lighting ---
+// Key light - warm from upper right
+const keyLight = new THREE.DirectionalLight(0xfff0d0, 2.0);
+keyLight.position.set(10, 15, 8);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 60;
+keyLight.shadow.camera.left = -25;
+keyLight.shadow.camera.right = 25;
+keyLight.shadow.camera.top = 25;
+keyLight.shadow.camera.bottom = -25;
+scene.add(keyLight);
+
+// Fill light - cool from left
+const fillLight = new THREE.DirectionalLight(0xc0d8ff, 0.6);
+fillLight.position.set(-8, 5, 3);
+scene.add(fillLight);
+
+// Rim light - from behind
+const rimLight = new THREE.DirectionalLight(0xffeedd, 0.8);
+rimLight.position.set(0, 5, -15);
+scene.add(rimLight);
+
+// Ambient
+const ambient = new THREE.AmbientLight(0x202040, 0.4);
+scene.add(ambient);
+
+// Hemisphere for natural sky/ground
+const hemiLight = new THREE.HemisphereLight(0x404060, 0x201510, 0.5);
+scene.add(hemiLight);
+
+// Spot on counter window (reveals absurdity)
+const counterSpot = new THREE.SpotLight(0xfff8e0, 3, 15, 0.3, 0.5, 1);
+counterSpot.position.set(0, 8, 8);
+counterSpot.target.position.set(0, -3, 5);
+counterSpot.castShadow = true;
+scene.add(counterSpot);
+scene.add(counterSpot.target);
+
+// Amber point light near ship engine
+const engineLight = new THREE.PointLight(0xff8800, 2, 8);
+scene.add(engineLight);
+
+// --- Animation / Timeline ---
+// Shot 1 (0-3s): Wide establishing - ship approaching grand station
+// Shot 2 (3-7s): Moving shot - ceremonial arrival, ship glides in
+// Shot 3 (7-10s): Dolly toward counter, building anticipation
+// Shot 4 (10-14s): Reveal - tiny counter window, bureaucratic absurdity
+
+const shipPath = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 2, 50),
+  new THREE.Vector3(0, 1, 35),
+  new THREE.Vector3(0, 0, 20),
+  new THREE.Vector3(0, -1, 12),
+  new THREE.Vector3(0, -2, 8),
+  new THREE.Vector3(0, -2.5, 6)
+]);
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function easeOutQuad(t) {
+  return 1 - (1 - t) * (1 - t);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function drawFrame(seconds) {
+  const t = clamp(seconds, 0, DURATION);
+  const normalized = t / DURATION;
+  
+  // Ship position along path
+  let shipProgress;
+  if (t < 3) {
+    shipProgress = 0;
+  } else if (t < 7) {
+    shipProgress = easeInOutCubic((t - 3) / 4) * 0.7;
+  } else if (t < 10) {
+    shipProgress = 0.7 + easeOutQuad((t - 7) / 3) * 0.2;
+  } else {
+    shipProgress = 0.9 + (t - 10) / 4 * 0.1;
+  }
+  shipProgress = clamp(shipProgress, 0, 1);
+  
+  const shipPos = shipPath.getPointAt(shipProgress);
+  shipGroup.position.copy(shipPos);
+  
+  // Ship rotation - gentle sway
+  const sway = Math.sin(t * 1.2) * 0.03;
+  const pitch = Math.sin(t * 0.8 + 1) * 0.02;
+  shipGroup.rotation.set(pitch, sway + Math.PI, 0);
+  
+  // Engine glow pulsing
+  const enginePulse = 0.3 + Math.sin(t * 4) * 0.15 + (1 - shipProgress) * 0.3;
+  engineGlow.scale.setScalar(1 + Math.sin(t * 3) * 0.2);
+  engineGlowMat.opacity = enginePulse;
+  engineLight.position.copy(shipPos).add(new THREE.Vector3(0, 0, -2));
+  engineLight.intensity = 1.5 + Math.sin(t * 4) * 0.5;
+  
+  // Debris animation
+  debrisGroup.children.forEach(piece => {
+    const ud = piece.userData;
+    piece.rotation.x += ud.rotSpeed.x * 0.016;
+    piece.rotation.y += ud.rotSpeed.y * 0.016;
+    piece.rotation.z += ud.rotSpeed.z * 0.016;
+    piece.position.y += Math.sin(t * ud.floatSpeed + ud.floatOffset) * 0.003;
+  });
+  
+  // Counter spotlight intensity (increases during reveal)
+  const spotIntensity = t < 7 ? 0.5 : lerp(0.5, 5.0, easeOutQuad(clamp((t - 7) / 3, 0, 1)));
+  counterSpot.intensity = spotIntensity;
+  
+  // Clerk animation during reveal
+  if (t > 10) {
+    const clerkAnim = (t - 10) / 4;
+    clerkBody.rotation.y = Math.sin(clerkAnim * 3) * 0.2;
+    // Stamp motion
+    if (clerkAnim > 0.5) {
+      const stampT = (clerkAnim - 0.5) * 2;
+      stamp.position.y = 1.05 + Math.abs(Math.sin(stampT * 4)) * 0.1;
+      stampTop.position.y = stamp.position.y + 0.1;
+    }
+  }
+  
+  // Camera shots
+  if (t < 3) {
+    // Shot 1: Wide establishing – high offset looking along ship axis
+    const camT = t / 3;
+    camera.position.set(
+      lerp(22, 18, camT),
+      lerp(14, 12, camT),
+      lerp(55, 50, camT)
+    );
+    camera.lookAt(0, 2, 15);
+  } else if (t < 7) {
+    // Shot 2: Side tracking – offset from actual shipPos
+    const camT = (t - 3) / 4;
+    camera.position.set(
+      shipPos.x + lerp(14, 10, camT),
+      shipPos.y + lerp(4, 2, camT),
+      shipPos.z + lerp(-6, -3, camT)
+    );
+    camera.lookAt(shipPos.x, shipPos.y, shipPos.z);
+  } else if (t < 10) {
+    // Shot 3: Dolly toward counter, building anticipation
+    const camT = (t - 7) / 3;
+    camera.position.set(
+      lerp(6, 5, easeInOutCubic(camT)),
+      lerp(2, 1.5, easeInOutCubic(camT)),
+      lerp(13, 12, easeInOutCubic(camT))
+    );
+    camera.lookAt(
+      lerp(0, 0, camT),
+      lerp(-1, -2, easeInOutCubic(camT)),
+      lerp(5, 5, easeInOutCubic(camT))
+    );
+  } else {
+    // Shot 4: Reveal – off-axis close on tiny counter with clerk
+    const camT = (t - 10) / 4;
+    camera.position.set(
+      lerp(5.5, 4.5, easeOutQuad(camT)),
+      lerp(1.5, 1.0, easeOutQuad(camT)),
+      lerp(12.5, 11, easeOutQuad(camT))
+    );
+    camera.lookAt(0, -2, 5);
+  }
+  
+  // Moon subtle rotation
+  moonHorizon.rotation.y = Math.sin(t * 0.1) * 0.02;
+  moonGlow.rotation.y = moonHorizon.rotation.y;
+  
+  renderer.render(scene, camera);
+}
+
+// --- Audio Score ---
+window.__showcaseScore = [
+  // 0s: Deep bass drone - establishing vastness
+  { at: 0, dur: 3.0, freq: 55, amp: 0.15, type: 'sine' },
+  { at: 0.2, dur: 2.5, freq: 82, amp: 0.08, type: 'sine' },
+  
+  // 1s: Ethereal high tone - ship appearing
+  { at: 1.0, dur: 2.0, freq: 880, amp: 0.06, type: 'triangle' },
+  
+  // 3s: Arrival begins - ceremonial tone
+  { at: 3.0, dur: 1.5, freq: 220, amp: 0.12, type: 'sine' },
+  { at: 3.0, dur: 1.5, freq: 330, amp: 0.08, type: 'sine' },
+  { at: 3.2, dur: 1.2, freq: 440, amp: 0.06, type: 'triangle' },
+  
+  // 4.5s: Engine hum
+  { at: 4.5, dur: 2.0, freq: 110, amp: 0.1, type: 'triangle' },
+  
+  // 5s: Brass fanfare hint
+  { at: 5.0, dur: 1.0, freq: 523, amp: 0.1, type: 'triangle' },
+  { at: 5.3, dur: 0.8, freq: 659, amp: 0.08, type: 'triangle' },
+  
+  // 7s: Transition - anticipation building
+  { at: 7.0, dur: 1.5, freq: 165, amp: 0.1, type: 'sine' },
+  { at: 7.5, dur: 1.0, freq: 330, amp: 0.07, type: 'sine' },
+  
+  // 8s: Rising tension
+  { at: 8.0, dur: 1.5, freq: 440, amp: 0.09, type: 'triangle' },
+  { at: 8.5, dur: 1.0, freq: 587, amp: 0.07, type: 'triangle' },
+  
+  // 9.5s: Pre-reveal click
+  { at: 9.5, dur: 0.15, freq: 1200, amp: 0.15, type: 'triangle' },
+  
+  // 10s: REVEAL - comedic sting
+  { at: 10.0, dur: 0.3, freq: 150, amp: 0.2, type: 'sine' },
+  { at: 10.0, dur: 0.5, freq: 2000, amp: 0.12, type: 'triangle' },
+  
+  // 10.5s: Tiny ding (bureaucratic)
+  { at: 10.5, dur: 0.4, freq: 1568, amp: 0.1, type: 'sine' },
+  { at: 10.7, dur: 0.3, freq: 2093, amp: 0.08, type: 'sine' },
+  
+  // 11.5s: Stamp sound
+  { at: 11.5, dur: 0.1, freq: 80, amp: 0.2, type: 'sine' },
+  { at: 11.5, dur: 0.05, freq: 3000, amp: 0.15, type: 'triangle' },
+  
+  // 12.2s: Second stamp
+  { at: 12.2, dur: 0.1, freq: 75, amp: 0.18, type: 'sine' },
+  { at: 12.2, dur: 0.05, freq: 2800, amp: 0.12, type: 'triangle' },
+  
+  // 13s: Closing bureaucratic drone
+  { at: 13.0, dur: 1.0, freq: 220, amp: 0.08, type: 'sine' },
+  { at: 13.0, dur: 1.0, freq: 165, amp: 0.06, type: 'sine' },
+];
+
+// --- Showcase draw function ---
+window.__showcaseDraw = function(seconds) {
+  drawFrame(seconds);
+};
+
+// --- Resize handler ---
+function onResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+// --- Initial render ---
+drawFrame(0);
+
+// --- Playback loop ---
+if (!captureMode) {
+  document.getElementById('info').style.display = 'block';
+  let startTime = null;
+  let playing = true;
+  
+  function animate(timestamp) {
+    if (!startTime) startTime = timestamp;
+    const elapsed = (timestamp - startTime) / 1000;
+    
+    if (elapsed < DURATION) {
+      drawFrame(elapsed);
+    } else {
+      drawFrame(DURATION);
+    }
+    
+    if (playing) {
+      requestAnimationFrame(animate);
+    }
+  }
+  
+  requestAnimationFrame(animate);
+} else {
+  drawFrame(0);
+}
+
+</script>
+</body>
+</html>
