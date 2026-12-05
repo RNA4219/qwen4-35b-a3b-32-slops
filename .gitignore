@@ -4,6 +4,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.tmp
+/_site/
 
 # Bulky intermediates, raw clips, temporary QA captures, and nested external clones
 qwen4-anime-finale/.work/previs-audio.wav

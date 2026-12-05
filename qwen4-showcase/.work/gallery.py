@@ -4,6 +4,7 @@ import base64
 import gzip
 import json
 import os
+from shutil import copyfile
 import tempfile
 from pathlib import Path
 import re
@@ -13,6 +14,7 @@ TEMPLATE = WORK / "gallery-template.html"
 SINGLEFILE_TEMPLATE = WORK / "gallery-singlefile-template.html"
 MARKER = "__SHOWCASE_CATALOG_JSON__"
 PAYLOAD_MARKER = "__SHOWCASE_PAYLOAD_JSON__"
+ASSET_ORIGIN_MARKER = "__SHOWCASE_ASSET_ORIGIN__"
 PAYLOAD_SCRIPT_RE = re.compile(
     r'(<script\s[^>]*\btype\s*=\s*["\']application/json["\']'
     r'[^>]*\bid\s*=\s*["\']asset-data["\'][^>]*>)'
@@ -81,7 +83,7 @@ def _encode_asset(path):
     return {"type": mime, "encoding": "raw",
             "data": base64.b64encode(raw).decode("ascii")}
 
-def publish(template, christmas):
+def publish(template, christmas, web_output=None):
     catalog=[]
     slot_data=json.loads((WORK/"slots.json").read_text(encoding="utf-8"))
     titles={row[0]:row[2] for rows in slot_data.values() for row in rows}
@@ -117,7 +119,7 @@ def publish(template, christmas):
             raise RuntimeError("Christmas template marker count mismatch")
         (ROOT/"index.html").write_text(source.replace(MARKER,data),encoding="utf-8")
         return len(catalog)
-    # Ordinary single-file publication: embed catalog + payload.
+    # Both formats use the same catalog and viewer.
     if source.count(MARKER) != 1:
         raise RuntimeError("Single-file template catalog marker count mismatch")
     if source.count(PAYLOAD_MARKER) != 1:
@@ -136,21 +138,36 @@ def publish(template, christmas):
             href = link.get("href", "")
             if href:
                 asset_paths.add(href)
-    # Encode each asset, validating existence and MIME.
-    payload = {}
+    assets = {}
     for rel in sorted(asset_paths):
         fpath = (ROOT / rel).resolve()
         if not fpath.is_relative_to(ROOT.resolve()):
             raise RuntimeError(f"Asset {rel!r} resolves outside ROOT")
         if not fpath.is_file():
             raise RuntimeError(f"Catalog references missing asset: {rel}")
-        payload[rel] = _encode_asset(fpath)
+        assets[rel] = fpath
+
+    if web_output is not None:
+        web_output.mkdir(parents=True, exist_ok=True)
+        if any(web_output.iterdir()):
+            raise RuntimeError(f"Web output directory must be empty: {web_output}")
+        for rel, asset in assets.items():
+            target = web_output / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(asset, target)
+        out = source.replace(ASSET_ORIGIN_MARKER, " &#x27;self&#x27;")
+        out = out.replace(PAYLOAD_MARKER, "null").replace(MARKER, data)
+        (web_output / "index.html").write_text(out, encoding="utf-8")
+        return len(catalog)
+
+    # Embed every asset for the standalone offline file.
+    payload = {rel: _encode_asset(asset) for rel, asset in assets.items()}
     payload_json = json.dumps(payload, ensure_ascii=False,
                               separators=(",", ":")).replace("<", "\\u003c")
     # Replace payload marker first (inside the script element), then catalog marker.
     out = PAYLOAD_SCRIPT_RE.sub(
         lambda m: m.group(1) + payload_json + m.group(2), source)
-    out = out.replace(MARKER, data)
+    out = out.replace(ASSET_ORIGIN_MARKER, "").replace(MARKER, data)
     # Atomic write to ROOT/index.html.
     fd, tmp = tempfile.mkstemp(dir=str(ROOT), suffix=".tmp")
     try:
@@ -165,9 +182,11 @@ def publish(template, christmas):
 if __name__=="__main__":
     cli=argparse.ArgumentParser()
     cli.add_argument("--publish-only",action="store_true")
-    cli.add_argument("--christmas",action="store_true")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--christmas",action="store_true")
+    mode.add_argument("--web-output", type=Path, help="Build a static site into an empty directory")
     args=cli.parse_args()
     template = WORK / "gallery-christmas-template.html" if args.christmas else SINGLEFILE_TEMPLATE
     if args.christmas and not args.publish_only and not template.exists():
         author(template, args.christmas)
-    print("Gallery entries",publish(template,args.christmas))
+    print("Gallery entries",publish(template,args.christmas,args.web_output))

@@ -2,6 +2,23 @@
 
 **Qwen 4 35B-A3B** が構成・脚本・コーディング・演出・仕上げスクリプト生成を担当し、MOSS-Image / MiniMax H3 Turbo / [burn-inspector](https://github.com/yzrkbys/burn-inspector) と組み合わせて制作した **32本のクリエイティブ・スラッグ（Slop）作品集＋フィナーレ3分アニメ『三十分の灯』** のリポジトリです。
 
+## オンラインギャラリー
+
+[『くだらない技術博覧会。』を開く](https://rna4219.github.io/qwen4-35b-a3b-32-slops/)
+
+全33作品をブラウザで閲覧できます。動画や3Dモデルは作品を開いたときに読み込みます。
+
+### 公開版を手元で確認する
+
+リポジトリ直下で、空の `_site` ディレクトリに公開用ファイルを生成し、HTTPで配信します。
+
+```sh
+python qwen4-showcase/.work/gallery.py --web-output _site
+python -m http.server 8000 --directory _site
+```
+
+[http://localhost:8000/](http://localhost:8000/) を開きます。`main` への変更は GitHub Actions でビルドされ、GitHub Pages に反映されます。
+
 ## オフライン単体ギャラリー HTML
 
 [`qwen4-showcase/index.html`](qwen4-showcase/index.html)（約 74 MB）は、全33件（作品01〜32＋フィナーレアニメ33）のアセット81点（HTML / MP4 / GLB / PNG / JPG）を `#asset-data` に埋め込んだ単体オフライン HTML です。ブラウザで開くだけで一覧・検索・カテゴリ絞り込み・3D/ゲーム実行・動画再生・GLB/画像保存が完結します。
